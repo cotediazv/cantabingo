@@ -202,6 +202,7 @@
       who.hidden = !showWho;
       if (showWho) {
         who.querySelector('b').textContent = c.name;
+        window.fitRankList([who.querySelector('b')]); requestAnimationFrame(() => window.fitRankList([who.querySelector('b')])); // el nombre completo: se achica la letra, no se parte (revisión de Code 2, 28 dic)
         who.querySelector('.w-who-pl').textContent = c.place ? `📍 ${c.place}` : '';
         if (lastTurn !== null && lastTurn !== st.turn) { who.classList.remove('flash'); void who.offsetWidth; who.classList.add('flash'); }
       }

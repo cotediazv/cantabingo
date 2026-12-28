@@ -130,7 +130,7 @@ test('pedal en vivo: a 90° (parado) freno al 100 %, a 67,5° neutro, a 45° ace
 test('la lámina «Así se juega» del Grand Prix en vivo: el texto de Cote (26 dic) y el logo abajo a la izquierda', () => {
   const ui = lee('public/carrera-ui.js'); const css = lee('public/gp-vivo.css');
   for (const t of ['Suben <b>5 voluntarios del público</b> al escenario. Cada uno representa <b>un color de equipo</b>.',
-    'Cada piloto maneja con su celular <b>como volante</b>, a pantalla completa. A 90 grados: <b>freno al 100 %</b>. A 67,5: <b>neutro</b>. A 45: <b>acelerador al 100 %</b>.',
+    'Cada piloto maneja con su celular <b>como volante</b>, a pantalla completa. A 90 grados: <b>freno al 100\u00a0%</b>. A 67,5: <b>neutro</b>. A 45: <b>acelerador al 100\u00a0%</b>.', // «100 %» con espacio duro: no se parte (Code 2, 28 dic)
     'Son <b>tres carreras</b>. En las dos primeras <b>se elimina el último</b>. La final la corren <b>tres pilotos</b>.',
     'Habrá <b>sesión de práctica</b> para aclimatarse, y una <b>clasificación</b> para determinar en qué posiciones van a largar.',
     // (Cote, 27 dic: «El mismo») las dos frases de los desafíos pasan a ser la de la trivia

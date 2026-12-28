@@ -89,6 +89,7 @@
   .who { float: right; max-width: 58%; margin: 0 0 8px 12px; padding: 8px 14px; border-radius: 14px; border: 3px solid #4fd1ff; background: #0d2633; text-align: right; }
   .who small { display: block; font-size: 14px; color: #a9d8ea; }
   .who b { display: block; font-size: 32px; line-height: 1.1; color: #4fd1ff; word-wrap: break-word; }
+  .who b { word-wrap: normal; overflow-wrap: normal; } /* el nombre del turno sin partir palabras: se achica la letra (fitRank; revisión de Code 2, 28 dic) */
   .who.flash { -webkit-animation: whoFlash 1.8s ease-out 1; animation: whoFlash 1.8s ease-out 1; }
   @-webkit-keyframes whoFlash { 0% { background: #4fd1ff; -webkit-transform: scale(1.08); } 100% { background: #0d2633; -webkit-transform: scale(1); } }
   @keyframes whoFlash { 0% { background: #4fd1ff; transform: scale(1.08); } 100% { background: #0d2633; transform: scale(1); } }
@@ -485,6 +486,7 @@ function render(html) { if (html === lastHtml && $('app').innerHTML) { fijarPaso
 function fitRank() {
   var ls = $('app').querySelectorAll('.ann .rk'), j;
   for (j = 0; j < ls.length; j++) fitRankList(ls[j].querySelectorAll('p > b'));
+  ls = $('app').querySelectorAll('.who > b'); for (j = 0; j < ls.length; j++) fitRankList([ls[j]]); // «Es el turno de»
 }
 function fitRankList(bs) {
   var i, base = [], low = 0, k = 1, kmin, p;

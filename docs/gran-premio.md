@@ -2,6 +2,12 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: segunda tanda de Code 2 (28 dic, Code 1; sin publicar) — VIGENTE
+
+- **«100 %» no se parte**: en `carrera-ui.js` (y sus copias `gppsim/`, `gptsim/`) el número y el % llevan espacio duro en los textos que se ven (la lámina «Así se juega», la batería de las tarjetas y de la lista del panel, el celular). Los dibujos del canvas no cambian.
+- **«ahora:» sin repetir el título**: en el panel decía «La trivia de las 500 Millas: una pregunta cada 15 s · ahora: La trivia de las 500 Millas»; ahora dice «… · ahora: en curso» (si algún día la pregunta trae otro nombre, se muestra ese nombre).
+- Prueba: `test/api/revision-code2-t2.test.js`.
+
 ## Las 500 Millas: revisión de Code 2 de las pantallas del animador (28 dic, Code 1; rama `claude/animador-defectos`, sin publicar) — VIGENTE
 
 - **La pole sin tiempo** (nadie completó la vuelta lanzada: el orden sale de la práctica o de la distancia): la tarjeta «Pole position» del tablero y del GC y «La pole» del panel ya no dicen «… · —»; va el equipo y el piloto, y el tiempo solo si lo hay (lo mismo que pedía el diseñador 2 de `/gps` en la ronda 7). En el desempate del público, donde el auto lleva el nombre de la persona, el nombre va una sola vez (antes «PEDRO … · PEDRO … · —»), también en `/cc`. Juego en vivo y copias `public/gppsim/`, `public/gptsim/` y `public/gpsim/`.

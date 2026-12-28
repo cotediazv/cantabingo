@@ -2,6 +2,10 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las alternativas sin partir palabras (revisión de Code 2, 28 dic) — VIGENTE
+
+- En el panel y en `/animador`, las cuatro alternativas pasan de línea solo entre palabras; si una no cabe, se achica la letra de las cuatro a la vez (`fitRankList` en `desafio-ui.js`). En el celular el botón es de ancho completo y tampoco se parten. Antes: «sobrevivient / es», «Charquicá / n». En `/cc`, el tablero y la pantalla de pie no se partían. Prueba: `test/api/revision-code2-t2.test.js`.
+
 ## Inscripción desde el celular (26 dic)
 
 - **Inscripción desde el celular, como en El Festival** (Cote, 26 dic, en llamada: «Sí»): el sorteo del participante (`#/sorteoctl/desafio`) parte con «📲 Abrir inscripciones» (60 s; Cote, 26 dic; antes 90 s). Solo salen los inscritos que siguen conectados y a todos los que salen, también al reemplazo, se les pregunta «¿Quieres jugar?» en el celular (Cote, 26 dic). Es el mismo mecanismo de El Rosko (`raffle.js`; detalle en `docs/rosko.md`), con **un cupo a la vez**:

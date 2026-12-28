@@ -155,6 +155,8 @@
           ${crowdEnd()}`);
       }
       window.fitRankNames(box); // nombres completos en el ranking: se achica la letra, no se cortan (revisión de Code 2, 28 dic)
+      const fitOpts = () => window.fitRankList([...box.querySelectorAll('.dc-opts button span')]); // las alternativas sin partir palabras («Charquicá / n»): se achica la letra, igual en las cuatro
+      fitOpts(); requestAnimationFrame(fitOpts);
       const form = $('#dc-new');
       if (form) {
         form.onsubmit = async (e) => {

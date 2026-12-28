@@ -2,6 +2,10 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## «Es el turno de»: el nombre sin partir (revisión de Code 2, 28 dic) — VIGENTE
+
+- El nombre del turno arriba a la derecha (panel, `/animador`, `/cc`) pasa de línea solo entre palabras; si una palabra no cabe, se achica la letra (`window.fitRankList` en `wheel-ui.js`, `fitRankList` en `cc.html`), hasta unos 14 px. Antes se partía a mitad de palabra («MAXIMILIAN / O SOTO JARA»). Prueba: `test/api/revision-code2-t2.test.js`.
+
 ## Inscripción desde el celular (26 dic)
 
 - **Inscripción desde el celular, como en El Festival** (Cote, 26 dic, en llamada: «Sí, porque de la otra manera perdemos mucho tiempo llamando gente que no quiere participar»): el sorteo de concursantes (`#/sorteoctl`) parte con el botón verde «📲 Abrir inscripciones» (**60 s**; Cote, 26 dic: «Debe durar 60 segundos»; El Festival sigue en 90; `SIGNUP_MS` en `raffle.js`; antes 90 s).

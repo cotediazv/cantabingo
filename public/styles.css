@@ -5252,3 +5252,22 @@ body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
    cortan a mitad de palabra («MONTENEGR / O»; revisión de Code 2, 28 dic). Pasan de línea solo entre palabras y, si una
    palabra no cabe, se achica la letra (window.fitRankNames en app.js) */
 .rank-ann .rank-ann-list b, #an-rank li b { min-width: 0; overflow-wrap: normal; word-break: normal; }
+/* El Rosko, «Es el turno de»: el nombre completo, sin partir palabras («MAXIMILIAN / O»; revisión de Code 2, 28 dic): si no
+   cabe, se achica la letra (window.fitRankList en wheel-ui.js); la caja puede angostarse para que la palabra se mida */
+.w-topright, .w-who { min-width: 0; }
+.w-who b { overflow-wrap: normal; }
+/* ¿Quién quiere ser ganador?: las alternativas sin partir palabras a la mitad («Charquicá / n», «sobrevivient / es»; revisión
+   de Code 2, 28 dic). En el panel, si una palabra no cabe, se achica la letra de las cuatro (fitRankList en desafio-ui.js);
+   en el celular el botón es de ancho completo y la palabra cabe */
+.dc-opts button span { min-width: 0; overflow-wrap: normal; }
+.pdes-opts button { overflow-wrap: normal; }
+/* «versión de prueba» (El último en pie y El Gran Premio de prueba) en una sola pieza: se partía en dos líneas y la etiqueta
+   quedaba cortada en el borde derecho (revisión de Code 2, 28 dic); si no cabe junto al título, pasa entera a la línea siguiente */
+.ep-test { display: inline-block; white-space: nowrap; }
+/* El enlace «🎛️ Centro de control» va después de #app, así que el espacio que #app deja abajo no lo cuida: en el celular
+   (≤ 820 px), aun bajando hasta el final, el botón verde fijo lo tapaba casi entero (revisión de Code 2, 28 dic). Ahora el
+   enlace deja abajo el mismo espacio del botón verde (o de la barra de botones), y queda a la vista sobre ellos */
+@media (max-width: 820px) {
+  body.con-paso #ctl-home-link { margin-bottom: calc(var(--paso-h, 64px) + 44px + env(safe-area-inset-bottom)); }
+  body.con-barra #ctl-home-link { margin-bottom: calc(var(--barra-h, 0px) + 24px); }
+}
