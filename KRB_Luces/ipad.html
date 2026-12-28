@@ -3482,8 +3482,8 @@ function gamaCapas(G, a){
         { ...inten(pared, 12), ...i100(mini) });                        // mini cabezas del escenario y muy poquita luz de fondo
       if (a === 1) return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2), ...reparte(cabs, t, 4), frontales: null },
         { ...inten(pared, 55), ...inten(mini, 60), ...inten(cabs, 45) });   // Standby: suave y los frontales apagados (Cote, 27 dic)
-      return pasoColor({ ...reparte(pared, t, 0), ...reparte(mini, t, 2) },
-        { ...inten(pared, subePared || 80), ...inten(mini, 80) });   // Previa: el frente y las cabezas van aparte, en blanco
+      return pasoColor({ ...reparte(pared, t, 0) },
+        { ...inten(pared, subePared || 80) });   // Previa: el frente, las cabezas y las mini van aparte
     });
     const out = [{ ...capa('col', col, 0, 0.2), seg: 30 }];
     if (a === 0) out.push({ ...capa('mov', N(6).map(() => pasoPos(djMiniSuave())), 0, 0.8), seg: 20 });
@@ -3491,12 +3491,15 @@ function gamaCapas(G, a){
     if (a === 1) out.push({ ...capa('mov', N(6).map(() => pasoPos({ ...posCab('techo'), ...djMiniSuave() })), 0, 0.8), seg: 20 });
     if (a === 2){ out.push({ ...capa('frente', [pasoColor({ frontales: 'blanco_calido' })], 0, 0), seg: 60 });
       // Cote (4 dic 12:49): de la Previa al final del Show las cabezas grandes van en BLANCO y apuntando al escenario
-      // Cote (27 dic): «entre medio tienen que haber unos destellos de las cabezas móviles»: cada 8 compases, un compás arriba al techo
-      if (F === 'Medianoche') out.push({ ...capa('cabezas', [pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs))], 0, 0), seg: 60 });
-      else out.push(capa('cabezas', N(8).map(k => ({ ...pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs)), ...pasoPos(k < 7 ? posCabEscena() : posCab('techo')) })), 4, 0));
+      out.push({ ...capa('cabezas', [{ ...pasoColor(grupos(cabs, 'blanco_calido'), i100(cabs)), ...(F === 'Medianoche' ? {} : pasoPos(posCabEscena())) }], 0, 0), seg: 60 });
       // Cote (27 dic): «la gracia… es que cuando se mueven y todo el tiempo girando van pintando el techo y la pared… es como un
       // piano bar»: cada mini por su lado, cada compás, con fundido largo (antes, todas juntas cada 16 s: se veían quietas)
-      out.push(capa('mov', N(16).map(k => pasoPos(miniPinta(k))), 4, 0.95)); }
+      // Cote (27 dic): «entre medio tienen que haber unos destellos de las cabezas móviles»: las cabezas grandes se quedan en el
+      // escenario (regla: en la Previa solo sobre el escenario); las mini cabezas móviles, cada 8 compases, un compás en blanco al
+      // techo, más fuerte (destello suave). Los otros compases, los tonos de la gama, cambiando despacio.
+      const Tp = N(G.t.length).map(j => gamaTono(G, j)), techoMini = k => { const o = {}; mini.forEach((id, i) => o[id] = { pan: Math.round(30 + ((k * 37 + i * 90) % 200)), tilt: 5 }); return o; };
+      out.push(capa('mov', N(16).map(k => k % 8 === 7 ? { ...pasoPos(techoMini(k)), ...pasoColor(grupos(mini, 'blanco'), i100(mini)) }
+        : { ...pasoPos(miniPinta(k)), ...pasoColor(reparte(mini, Tp, k), inten(mini, 80)) }), 4, 0.6)); }
     if (F === 'Medianoche' && a >= 2) out.push(capaCantante());
     return out;
   }

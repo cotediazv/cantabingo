@@ -732,8 +732,10 @@ namespace KRB {
     static Stopwatch reloj = Stopwatch.StartNew();
 
     public static void PonerEfecto(string id, Efecto e) {
-      if (e.Entra > 0 && e.Tipo == "sec" && e.Pasos != null) { int[] sal = Salida(); e.Desde = new Dictionary<int, int>();
-        foreach (Dictionary<int, int> p in e.Pasos) foreach (int c in p.Keys) if (c >= 1 && c <= 512) e.Desde[c] = sal[c - 1]; }
+      if (e.Entra > 0 && e.Tipo == "sec" && e.Pasos != null) {
+        int[] d0; lock (L) { if (desdeEscena != null && (DateTime.UtcNow - desdeT).TotalSeconds < 2) d0 = desdeEscena; else { d0 = new int[513]; for (int i = 0; i < 513; i++) d0[i] = previo[i]; } }
+        e.Desde = new Dictionary<int, int>();
+        foreach (Dictionary<int, int> p in e.Pasos) foreach (int c in p.Keys) if (c >= 1 && c <= 512) e.Desde[c] = d0[c]; }
       lock (L) { e.Inicio = reloj.Elapsed.TotalSeconds; e.PulsoBase = Pulsos; efectos[id] = e; }
     }
     // Golpes de la musica (panel del DJ, 25 nov): el panel escucha el bombo y la caja y manda cada golpe.
@@ -807,16 +809,16 @@ namespace KRB {
           double paso = golpes >= 0 ? e.Ritmo * intervaloPulso : e.T;
           // Code 0, 11 dic (Cote: "en la ritmica no se que paso"): con golpes, el paso se alarga a golpes enteros (2, 3...) y sigue
           // la musica; antes pasaba a un reloj fijo de MinPaso que se desfasaba del ritmo. Sin golpes, igual que antes.
-          if (paso < MinPaso && golpes >= 0) { double m = Math.Ceiling(MinPaso / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase }; }
-          else if (paso < MinPaso) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPaso, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
+          if (paso < MinPaso && golpes >= 0) { double m = Math.Ceiling(MinPaso / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase, Entra = e.Entra, Desde = e.Desde }; }
+          else if (paso < MinPaso) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPaso, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0, Entra = e.Entra, Desde = e.Desde }; }
         }
         // Parpadeo del Show fuerte (-x2): nunca mas de 3 destellos por segundo (WCAG 2.3.1, ITU-R BT.1702; consejo, 28 dic). El panel
         // arma los pasos con el BPM que conoce, pero aqui se tocan al tempo real: si un paso dura menos de 1/6 s se alarga a un multiplo
         // entero de golpes (sigue el pulso), y sin golpes a 1/6 s fijo.
         if (kv.Key.EndsWith("-x2") && e.Tipo == "sec" && e.Pasos.Count > 1) {
           double paso = golpes >= 0 ? e.Ritmo * intervaloPulso : e.T;
-          if (paso < MinPasoX2 && golpes >= 0) { double m = Math.Ceiling(MinPasoX2 / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase }; }
-          else if (paso < MinPasoX2) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPasoX2, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
+          if (paso < MinPasoX2 && golpes >= 0) { double m = Math.Ceiling(MinPasoX2 / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase, Entra = e.Entra, Desde = e.Desde }; }
+          else if (paso < MinPasoX2) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPasoX2, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0, Entra = e.Entra, Desde = e.Desde }; }
         }
         if (e.Tipo == "seno") {
           for (int k = 0; k < e.Ch.Length; k++) {
@@ -947,6 +949,10 @@ namespace KRB {
     }
 
     static byte[] ultimo = new byte[513];       // lo ultimo enviado (con efectos)
+    static byte[] previo = new byte[513];
+    static int[] desdeEscena = null; static DateTime desdeT = DateTime.MinValue;
+    // Entrada suave (Previa): el punto de partida se toma al llegar la orden, ANTES de aplicar sus lineas (consejo, 28 dic)
+    public static void FijarDesde() { int[] r = new int[513]; lock (L) { for (int i = 0; i < 513; i++) r[i] = previo[i]; desdeEscena = r; desdeT = DateTime.UtcNow; } }
     public static int[] Salida() {
       int[] r = new int[512];
       lock (L) { for (int i = 0; i < 512; i++) r[i] = ultimo[i + 1]; }
@@ -1082,6 +1088,7 @@ namespace KRB {
           }
           AplicarEfectos(frame);
           Candados(frame);
+          Array.Copy(frame, previo, 513);                     // lo que se ve, antes de la intensidad general y el silencio (entrada suave)
           // Intensidad general (Cote, 26 nov: «no funciona»): se aplica aca, a la salida, para que baje TODO
           // (escenas, momentos de los juegos, efectos y escenas del DJ), no solo lo que manda el iPad directo
           if (Master < 0.999) { int[] mc = MasterCh; for (int k = 0; k < mc.Length; k++) { int c = mc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Round(frame[c] * Master); } }
@@ -1565,6 +1572,7 @@ namespace KRB {
         bool coroAuto; lock (DJL) { coroAuto = Arg(query, "coro") == "1" && djAuto; }   // el coro va con el Automatico de escenas (consejo, 28 dic)
         if (nivAuto && ni < 300 && !coroAuto) { Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado"); Rechazo = "auto"; return true; }
       }
+      if ((Arg(query, "a") ?? "").Contains("entra=")) Dmx.FijarDesde();
       lock (EL) {
         HashSet<int> tom = Tomadas();
         foreach (string linea in (Arg(query, "a") ?? "").Split('\n')) {
