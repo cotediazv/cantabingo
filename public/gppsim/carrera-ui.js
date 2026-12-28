@@ -3404,7 +3404,8 @@
     const ext = (h) => { const o = hs.find((q) => q.horse === h); return o ? o.color : '#ccc'; };
     // el espejo: arriba al medio, los que vienen hasta 25 metros atrás (con la vista 3D, el espejo es de verdad: gp3dDraw)
     if (!sinEspejo) {
-    const mw = W * 0.25; const mh = H * 0.11; const mx = (W - mw) / 2; const my = H * 0.14;
+    // (27 dic: en la vista 2D de respaldo del Grand Prix, donde va el retrovisor de la 3D: arriba al centro, pegado al borde, 8 a 1; gpsEspejoR)
+    const er = gpV() ? gpsEspejoR(W, H) : null; const mw = er ? er.w : W * 0.25; const mh = er ? er.h : H * 0.11; const mx = (W - mw) / 2; const my = er ? 0 : H * 0.14;
     x.save(); x.fillStyle = 'rgba(20,24,40,.82)'; x.strokeStyle = '#111'; x.lineWidth = 3; x.beginPath(); x.rect(mx, my, mw, mh); x.fill(); x.stroke(); x.beginPath(); x.rect(mx, my, mw, mh); x.clip();
     others.map((o) => ({ o, z: S.d - o.d })).filter((q) => q.z > -1.1 && q.z < 25).sort((a, b) => b.z - a.z).forEach((q) => {
       const k = 1 - Math.max(0, q.z) / 25; const w = mw * (0.08 + 0.2 * k); const ln = -((q.o.horse % 5) - 2) * 0.22; // en el espejo, al revés
@@ -3565,14 +3566,15 @@
     if (txt.post) txt.post(x, W, H);
     gpVidOut(); gpVid.drew = now; gpVidCost(performance.now() - t0);
   };
-  // Un auto de Fórmula 3 visto desde atrás (los de adelante en la pista): alerón, ruedas, motor y el color del equipo
+  // Un autito chocador visto desde atrás (los de adelante en la pista, en la vista 2D de respaldo), como en la 3D (Cote, 27
+  // dic): la carrocería redonda del color del equipo, su goma negra gruesa abajo y el conejo con sus orejas (antes, un Fórmula 3)
   const gpCarBack = (ctx, x, y, w, col) => {
-    const h = w * 0.5; ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = '#111'; ctx.fillRect(-w * 0.5, -h * 0.62, w * 0.22, h * 0.62); ctx.fillRect(w * 0.28, -h * 0.62, w * 0.22, h * 0.62); // ruedas
-    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-w * 0.26, 0); ctx.lineTo(-w * 0.2, -h * 0.75); ctx.lineTo(w * 0.2, -h * 0.75); ctx.lineTo(w * 0.26, 0); ctx.closePath(); ctx.fill(); // motor
-    ctx.fillStyle = '#1b1b1f'; ctx.fillRect(-w * 0.05, -h * 1.02, w * 0.1, h * 0.3); // casco
-    ctx.fillStyle = col; ctx.fillRect(-w * 0.42, -h * 1.12, w * 0.84, h * 0.2); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(-w * 0.42, -h * 0.94, w * 0.84, h * 0.05); // alerón
-    ctx.fillStyle = '#ff3b2f'; ctx.fillRect(-w * 0.04, -h * 0.28, w * 0.08, h * 0.1); // la luz de lluvia
+    const h = w * 0.5; ctx.save(); ctx.translate(x, y); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(-w * 0.07, -h * 1.62, w * 0.045, w * 0.15, -0.15, 0, 2 * Math.PI); ctx.fill(); ctx.beginPath(); ctx.ellipse(w * 0.07, -h * 1.62, w * 0.045, w * 0.15, 0.15, 0, 2 * Math.PI); ctx.fill(); // las orejas
+    ctx.beginPath(); ctx.arc(0, -h * 1.12, w * 0.15, 0, 2 * Math.PI); ctx.fill(); // la cabeza del conejo
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.5, w * 0.47, h * 0.5, 0, Math.PI, 2 * Math.PI); ctx.fill(); // la carrocería
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.ellipse(-w * 0.1, -h * 0.78, w * 0.2, h * 0.1, 0, 0, 2 * Math.PI); ctx.fill(); // el brillo
+    ctx.fillStyle = '#0b0b0d'; ctx.fillRect(-w * 0.5, -h * 0.5, w, h * 0.42); // la goma
     ctx.restore();
   };
   // La vista desde la cabina (la del celular del piloto y el recuadro «a bordo» de la pantalla grande): S = { d, lat, steer },
@@ -3593,24 +3595,39 @@
   // bordo 3D nueva (la cabina del FF1600) si el celular puede. Al cargar se mira si hay WebGL; después se miden los cuadros
   // por segundo en ventanas de 3 s (la primera no cuenta: ahí se arma la escena). Con menos de 24 cps primero pasa a la vista
   // liviana (a 1x, sin espejos) y, si sigue lento, a la vista a bordo 2D de siempre (gpScene), sin avisar y sin cortar nada:
-  // el volante, la clasificación por toques y los botones siguen encima
-  const GP_CPS_MIN = 24; const GP_CPS_VENTANA = 3000;
+  // el volante, la clasificación por toques y los botones siguen encima.
+  // La vista mínima (Cote, 27 dic, tras ver en Frida varios Android del público caer a la versión antigua: «buscar una forma
+  // de que el juego les ande más parecido a la realidad»): antes de rendirse, un paso más en 3D: 'minima' (a 0,6x, sin
+  // espejos, sin efectos, sin sombras, sin los haces de luz y con menos público lejos; gp3d.js, S.minima). Un celular de gama
+  // baja anda a unos 20 cps y se juega bien, así que la vista mínima solo cae a la 2D con menos de 17 cps (GP_CPS_2D). Con
+  // menos de 17 cps en la 3D completa salta directo a la mínima. La ventana que sigue a cada cambio no cuenta (se acomoda la
+  // escena), y 5 cuadros seguidos de más de 1/4 s (un celular a 1-4 cps) cuentan como una ventana lenta; una pausa de 1 s o
+  // más (la pestaña oculta) no cuenta
+  const GP_CPS_MIN = 24; const GP_CPS_VENTANA = 3000; const GP_CPS_2D = 17; const GP_Q_MINIMA = 0.6;
   const gpHayWebGL = (doc) => {
     try {
       const c = doc.createElement('canvas'); const g = c.getContext('webgl') || c.getContext('experimental-webgl'); if (!g) return false;
       const x = g.getExtension ? g.getExtension('WEBGL_lose_context') : null; if (x) x.loseContext(); return true;
     } catch (e) { return false; }
   };
-  const gpCpsMide = (e, gap) => { // e: { w, k, n, paso }; paso: '3d', 'liviana' o '2d'
-    if (e.paso === '2d' || !(gap > 0 && gap < 250)) return e.paso;
-    e.w += gap; e.k += 1; if (e.w < GP_CPS_VENTANA) return e.paso;
-    const cps = (e.k * 1000) / e.w; e.w = 0; e.k = 0; e.n += 1;
-    if (e.n === 1 || cps >= GP_CPS_MIN) return e.paso;
-    e.paso = e.paso === '3d' ? 'liviana' : '2d'; return e.paso;
+  const gpCpsMide = (e, gap) => { // e: { w, k, n, paso }; paso: '3d', 'liviana', 'minima' o '2d'
+    const juzga = (cps) => {
+      e.ult = Math.round(cps * 10) / 10; e.n += 1; if (e.n === 1) return e.paso; // la primera ventana (al armar o tras un cambio) no cuenta
+      const antes = e.paso;
+      if (e.paso === '3d') { if (cps < GP_CPS_2D) e.paso = 'minima'; else if (cps < GP_CPS_MIN) e.paso = 'liviana'; }
+      else if (e.paso === 'liviana') { if (cps < GP_CPS_MIN) e.paso = 'minima'; }
+      else if (cps < GP_CPS_2D) e.paso = '2d';
+      if (e.paso !== antes) e.n = 0; return e.paso;
+    };
+    if (e.paso === '2d' || !(gap > 0) || gap >= 1000) { e.lg = 0; return e.paso; }
+    if (gap >= 250) { e.lg = (e.lg || 0) + 1; if (e.lg < 5) return e.paso; e.lg = 0; e.w = 0; e.k = 0; return juzga(1000 / gap); }
+    e.lg = 0; e.w += gap; e.k += 1; if (e.w < GP_CPS_VENTANA) return e.paso;
+    const cps = (e.k * 1000) / e.w; e.w = 0; e.k = 0; return juzga(cps);
   };
   // FIN GP VISTA CEL
   const gp3dCps = { w: 0, k: 0, n: 0, paso: '3d' };
-  let gp3dEng = null; const gp3dPerf = { t: 0, a: 0, n: 0, lite: false }; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
+  let gp3dEng = null; const gp3dPerf = { t: 0, a: 0, n: 0, lite: false, min: false }; let gp3dSt = 0; // 0 sin cargar, 1 cargando, 2 lista, -1 sin 3D
+  const gpCelBajo = () => gp3dCps.paso === 'minima' || gp3dCps.paso === '2d'; // el celular del piloto ya bajó a la vista mínima (o a la 2D desde ella)
   let gp3dQ = 0; // la escala de la vista 3D que pide el video del piloto (la de su lienzo, VQ); 0 = la de siempre (1,5)
   const GP_PISTA_M = 1042; // el largo de la vuelta en la vista 3D: 1 unidad = 4,17 m con 250 por vuelta (750 en 3 vueltas), así la velocidad que se ve es la del indicador (GP_KMH 15; consejo, 20 dic: con 625 m se veía al 60 %)
   const gp3dLoad = () => {
@@ -3689,11 +3706,11 @@
     // un celular lento (consejo, 20 dic): si dibuja a menos de ~22 cuadros por segundo, sin espejos (ya no pasa a la vista sin 3D)
     const tn = performance.now(); const gap = gp3dPerf.t ? tn - gp3dPerf.t : 0; gp3dPerf.t = tn;
     if (gpV() && cel) { if (gap > 0 && gap < 1000) gpsFx.fps = gpsFx.fps * 0.9 + 100 / gap; const era = !gpsFx.liv; gpsFx.liv = !gpsFxPaso(gpsFx.e, gpsFx.fps, Date.now(), gp3dPerf.lite); if (era && gpsFx.liv) { gp3dCps.w = 0; gp3dCps.k = 0; } } // /gps (F3): primero se apagan los efectos; la ventana de 3 s cuenta desde ahí
-    if (cel && !(gpV() && !gpsFx.liv)) { const paso = gpCpsMide(gp3dCps, gap); if (paso === '2d') { gp3dSt = -1; return false; } gp3dPerf.lite = paso === 'liviana'; } // el celular del piloto: 3D, liviana o 2D (GP VISTA CEL)
+    if (cel && !(gpV() && !gpsFx.liv)) { const paso = gpCpsMide(gp3dCps, gap); if (paso === '2d') { gp3dSt = -1; return false; } gp3dPerf.lite = paso !== '3d'; gp3dPerf.min = paso === 'minima'; } // el celular del piloto: 3D, liviana, mínima o 2D (GP VISTA CEL)
     else if (gap > 0 && gap < 250) { gp3dPerf.a = gp3dPerf.a ? gp3dPerf.a * 0.95 + gap * 0.05 : gap; gp3dPerf.n += 1; if (gp3dPerf.n > 90 && gp3dPerf.a > 45) { if (!gp3dPerf.lite) { gp3dPerf.lite = true; gp3dPerf.n = 0; gp3dPerf.a = 0; } } /* lento: sin espejos, pero siempre en 3D */ }
     if (gp3dEng.setW && gpV()) gp3dEng.setW(Math.max(640, Math.min(880, (360 * W) / H))); // /gps: la vista 3D del ancho de la pantalla
-    if (gp3dEng.setQ) gp3dEng.setQ(gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
-    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : {}, cel ? { pocaGente: true } : {}, gpV() && espejo ? { velFx: { liv: gpsFx.liv, turbo: gpsTurbo(S, now) } } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
+    if (gp3dEng.setQ) gp3dEng.setQ(gp3dPerf.min ? GP_Q_MINIMA : gp3dQ || (gp3dPerf.lite ? 1 : 1.5)); // en el video, a la escala del video (1280 x 720 o más; 640 x 360 solo en el modo liviano); si no, lento: a la resolución de antes
+    try { cv = gp3dEng.render(Object.assign({}, S, gp3dPerf.lite ? { sinEspejos: true, sinLados: true } : {}, cel ? { pocaGente: true } : {}, gp3dPerf.min ? { minima: true } : {}, gpV() && espejo ? { velFx: { liv: gpsFx.liv, turbo: gpsTurbo(S, now) } } : {}), others, hs, color, now, M, V, gpNoche(PISTAS[key] || PISTAS.base), key); } catch (e) { gp3dSt = -1; return false; }
     const q = gp3dEng.q || 1; const sw = gp3dEng.gw || 640; const k = Math.max(W / sw, H / 360); const dw = sw * k; const dh = 360 * k;
     ctx.drawImage(cv, 0, 0, sw * q, 360 * q, (W - dw) / 2, (H - dh) / 2, dw, dh);
     if (espejo && gpV() && !gp3dPerf.lite) { gpsEsp.cv = cv; gpsEsp.q = q; gpsEsp.dom = !!cel; } // /gps ronda 7: el espejo va arriba a la izquierda, encima de la franja (gpsEspDraw)
@@ -3800,19 +3817,34 @@
   // el golpe del choque suena (gp-sonido.js escucha 'gp-choque'; fuerza de 0 a 1)
   const gpChoqueSuena = (fuerza) => { try { window.dispatchEvent(new CustomEvent('gp-choque', { detail: { fuerza } })); } catch (e) { /* sin sonido */ } };
   const gpMed = (st) => (st && st.gp && st.gp.med) || { carriles: 4, ancho: 0.45, largo: 3.27, latMuro: 0.775 };
+  // La vista a bordo 2D de respaldo, parecida a la 3D (Cote, 27 dic, tras ver en Frida varios Android caer a la versión
+  // antigua: «Por último, la versión vieja modificarla para que se parezca un poquito más a la versión que tenemos»): de noche
+  // como la 3D (el cielo de gp3d.js), el asfalto gris iluminado por los focos (los colores de la pista de esta carrera,
+  // aclarados como con GP_ASFALTO_NOCHE), los pianos rojos y blancos en toda la vuelta, la línea amarilla adentro, el pasto
+  // verde a los dos lados, la barrera y el muro de bloques rojos y blancos, la tribuna gris con gente y las torres de luz; los
+  // otros autos y el propio, autitos chocadores del color de su equipo (el de los otros con su conejo), y el volante redondo
+  // con los guantes del equipo. Sin los banderines ni el centro morado de antes (no están en la 3D). Solo rellenos planos (sin
+  // sombras ni filtros): corre rápido en un celular lento
+  const GP2D = { cielo: ['#0b0f22', '#3a4670'], pasto: ['#2b8733', '#267a2e'], piano: ['#e3141c', '#f6f4ee'], muro: ['#f2f2f4', '#d9161e'], tribuna: ['#4a4e5e', '#434759'], fondo: '#2c3044', amarilla: '#e9c93a', torre: '#5b606b', foco: '#fffbe8', halo: 'rgba(255,250,225,.16)' };
+  const gp2dAsf = {}; // el asfalto de cada pista, aclarado como con la luz de los focos
+  const gpAclara = (hex, t) => { const n = parseInt(String(hex).slice(1), 16); const f = (c) => Math.round(c + (210 - c) * t); return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   const gpScene = (ctx, W, H, S, others, hs, color, now, M, V, pk) => {
-      const P = PISTAS[pk || pistaOf(pst)] || PISTAS.base;
+      const key = pk || pistaOf(pst); const P = PISTAS[key] || PISTAS.base;
+      const asf = gp2dAsf[key] || (gp2dAsf[key] = [gpAclara(P.a[0], 0.2), gpAclara(P.a[1], 0.2)]);
       const f0 = (S.d / M) * V; const kHere = gpCurve(f0);
       ctx.save(); ctx.clearRect(0, 0, W, H);
       // el peralte: en la curva todo se inclina (el auto va apoyado en la pared del óvalo)
       const roll = kHere * 0.14 - S.steer * 0.02; ctx.translate(W / 2, H * 0.5); ctx.rotate(roll); ctx.translate(-W / 2, -H * 0.5);
       const hy = H * 0.4; const X = W * 0.6; // el horizonte y el ancho de la mirada
-      const sky = ctx.createLinearGradient(0, -H * 0.3, 0, hy); sky.addColorStop(0, '#070a1c'); sky.addColorStop(1, '#2b2350'); ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, hy + H);
-      ctx.fillStyle = '#21183a'; ctx.fillRect(-W, hy, W * 3, H * 2); // el centro del óvalo, morado como en la pantalla grande
-      // las tribunas al fondo, con gente y las torres de luz
-      ctx.fillStyle = '#1a1c30'; ctx.fillRect(-W, hy - H * 0.1, W * 3, H * 0.1);
+      const sky = ctx.createLinearGradient(0, -H * 0.3, 0, hy); sky.addColorStop(0, GP2D.cielo[0]); sky.addColorStop(1, GP2D.cielo[1]); ctx.fillStyle = sky; ctx.fillRect(-W, -H, W * 3, hy + H);
+      ctx.fillStyle = GP2D.pasto[1]; ctx.fillRect(-W, hy, W * 3, H * 2); // el pasto (adentro y afuera, como en la 3D)
+      // al fondo, la tribuna con gente y las torres de luz con su foco
+      ctx.fillStyle = GP2D.fondo; ctx.fillRect(-W, hy - H * 0.1, W * 3, H * 0.1);
       for (let i = 0; i < 90; i++) { const x = ((i * 41 - f0 * 900) % (W * 2) + W * 2) % (W * 2) - W * 0.5; ctx.fillStyle = GP_CROWD[i % GP_CROWD.length]; ctx.fillRect(x, hy - H * 0.085 + (i % 4) * H * 0.018, 3, 3); }
-      for (let i = 0; i < 4; i++) { const x = ((i * W * 0.55 - f0 * 500) % (W * 2) + W * 2) % (W * 2) - W * 0.5; ctx.fillStyle = '#3a3d55'; ctx.fillRect(x, hy - H * 0.26, 3, H * 0.16); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 9, hy - H * 0.28, 21, 6); }
+      for (let i = 0; i < 4; i++) {
+        const x = ((i * W * 0.55 - f0 * 500) % (W * 2) + W * 2) % (W * 2) - W * 0.5; ctx.fillStyle = GP2D.torre; ctx.fillRect(x, hy - H * 0.26, 3, H * 0.16);
+        ctx.fillStyle = GP2D.halo; ctx.beginPath(); ctx.arc(x + 1.5, hy - H * 0.27, H * 0.07, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = GP2D.foco; ctx.fillRect(x - 9, hy - H * 0.28, 21, 6);
+      }
       // la pista, de lejos hacia cerca
       let x = 0; let dx = 0; const pts = [];
       const camX = S.lat * GP_LANE * 1.05;
@@ -3823,29 +3855,28 @@
       }
       const quad = (x1, x2, x3, x4, y1, y2, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.lineTo(x4, y2); ctx.lineTo(x3, y2); ctx.closePath(); ctx.fill(); };
       const band = (a, b, f1, f2, col) => quad(a.sx + a.w * f1, a.sx + a.w * f2, b.sx + b.w * f1, b.sx + b.w * f2, a.sy, b.sy, col); // una franja entre f1 y f2 (en medios anchos)
+      const pared = (a, b, f, alto, col) => { const xa = a.sx + a.w * f; const xb = b.sx + b.w * f; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(xa, a.sy); ctx.lineTo(xb, b.sy); ctx.lineTo(xb, b.sy - b.w * alto); ctx.lineTo(xa, a.sy - a.w * alto); ctx.closePath(); ctx.fill(); }; // de pie en f, alto en medios anchos
       for (let i = GP_N; i > 0; i--) {
-        const a = pts[i]; const b = pts[i - 1]; const seg = Math.floor((S.d + a.z) / GP_SEG); const odd = Math.floor((S.d + a.z) / 1.2) % 2; const curve = a.k > 0.2;
-        band(a, b, -1, 1, odd ? P.a[0] : P.a[1]); // el piso de la pista, con los colores de esta carrera
-        band(a, b, -1.04, -1, P.borde); // los bordes, como en la pantalla grande
-        band(a, b, 1, 1.04, P.borde);
+        const a = pts[i]; const b = pts[i - 1]; const seg = Math.floor((S.d + a.z) / GP_SEG); const odd = Math.floor((S.d + a.z) / 1.2) % 2;
+        const pasto = odd ? GP2D.pasto[0] : GP2D.pasto[1];
+        band(a, b, -1.75, -1.09, pasto); // el pasto de adentro
+        band(a, b, -1, 1, odd ? asf[0] : asf[1]); // el asfalto, con los colores de esta carrera
         /* /gps (Cote, 22 dic: «sin líneas de la pista. Como en la Fórmula 1»): sin las rayas de los 4 carriles (siguen en la física) */
-        if (curve) { const pc = seg % 2 ? P.piano[1] : P.piano[0]; band(a, b, -1.13, -1.04, pc); band(a, b, 1.04, 1.13, pc); } // los pianos de las curvas
-        band(a, b, 1.13, 1.3, odd ? '#1f6b35' : '#1c6230'); // el pasto de afuera
-        // el muro de afuera, bajito, con banderines; en las curvas, encima, la gradería con gente pegada a la pista
-        const wa = a.w * 0.1; const wb = b.w * 0.1; const xa = a.sx + a.w * 1.3; const xb = b.sx + b.w * 1.3;
-        ctx.fillStyle = odd ? '#d9d9de' : '#c9c9d0'; ctx.beginPath(); ctx.moveTo(xa, a.sy); ctx.lineTo(xb, b.sy); ctx.lineTo(xb, b.sy - wb); ctx.lineTo(xa, a.sy - wa); ctx.closePath(); ctx.fill();
-        if (seg % 2 === 0 && i < 60) { ctx.fillStyle = GP_CROWD[(seg >> 1) % GP_CROWD.length]; ctx.beginPath(); ctx.moveTo(xa, a.sy - wa); ctx.lineTo(xa + a.w * 0.06, a.sy - wa); ctx.lineTo(xa + a.w * 0.03, a.sy - wa * 0.45); ctx.closePath(); ctx.fill(); }
-        if (curve) {
-          const ga = a.w * 0.95; const gb = b.w * 0.95; // la gradería sube hacia afuera
-          ctx.fillStyle = odd ? '#2c2f44' : '#272a3d'; ctx.beginPath(); ctx.moveTo(xa, a.sy - wa); ctx.lineTo(xb, b.sy - wb); ctx.lineTo(xb + b.w * 0.9, b.sy - wb - gb); ctx.lineTo(xa + a.w * 0.9, a.sy - wa - ga); ctx.closePath(); ctx.fill();
-          if (i < 40) { // la gente: 3 filas, siempre la misma en cada lugar de la pista
-            const p = a.w * 0.07;
-            for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-              const t = (r + 0.5) / 3; const px = xa + a.w * 0.9 * t + c * a.w * 0.012 + (c - 1) * p * 0.2; const py = a.sy - wa - ga * t;
-              const h0 = (seg * 7 + r * 3 + c * 5) % GP_CROWD.length; const jump = (seg + r + c + Math.floor(now / 260)) % 5 === 0 ? p * 0.35 : 0;
-              ctx.fillStyle = GP_CROWD[h0]; ctx.fillRect(px - p * 0.32 + (c - 1) * p * 0.9, py - p * 1.1 - jump, p * 0.64, p * 0.8);
-              ctx.fillStyle = '#f1c9a5'; ctx.fillRect(px - p * 0.2 + (c - 1) * p * 0.9, py - p * 1.5 - jump, p * 0.4, p * 0.38);
-            }
+        const pc = GP2D.piano[seg % 2]; band(a, b, -1.09, -1, pc); band(a, b, 1, 1.09, pc); // los pianos rojos y blancos, en toda la vuelta
+        band(a, b, -1, -0.975, GP2D.amarilla); band(a, b, 0.975, 1, P.borde); // las líneas del borde: amarilla adentro, la de la pista afuera
+        band(a, b, 1.09, 1.3, pasto); // el pasto de afuera
+        pared(a, b, -1.75, 0.05, GP2D.muro[(seg >> 1) % 2]); // la barrera de adentro, baja
+        pared(a, b, 1.3, 0.14, GP2D.muro[(seg >> 1) % 2]); // el muro de afuera, de bloques rojos y blancos
+        // encima del muro, la tribuna gris que sube hacia afuera, con gente cerca
+        const wa = a.w * 0.14; const wb = b.w * 0.14; const xa = a.sx + a.w * 1.3; const xb = b.sx + b.w * 1.3; const ga = a.w * 0.95; const gb = b.w * 0.95;
+        ctx.fillStyle = GP2D.tribuna[odd]; ctx.beginPath(); ctx.moveTo(xa, a.sy - wa); ctx.lineTo(xb, b.sy - wb); ctx.lineTo(xb + b.w * 0.9, b.sy - wb - gb); ctx.lineTo(xa + a.w * 0.9, a.sy - wa - ga); ctx.closePath(); ctx.fill();
+        if (i > 6 && i < 40 && seg % 2 === 0) { // la gente: 3 filas, siempre la misma en cada lugar de la pista (no la que queda encima de la cámara)
+          const p = a.w * 0.07;
+          for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+            const t = (r + 0.5) / 3; const px = xa + a.w * 0.9 * t + c * a.w * 0.012 + (c - 1) * p * 0.2; const py = a.sy - wa - ga * t;
+            const h0 = (seg * 7 + r * 3 + c * 5) % GP_CROWD.length; const jump = (seg + r + c + Math.floor(now / 260)) % 5 === 0 ? p * 0.35 : 0;
+            ctx.fillStyle = GP_CROWD[h0]; ctx.fillRect(px - p * 0.32 + (c - 1) * p * 0.9, py - p * 1.1 - jump, p * 0.64, p * 0.8);
+            ctx.fillStyle = '#f1c9a5'; ctx.fillRect(px - p * 0.2 + (c - 1) * p * 0.9, py - p * 1.5 - jump, p * 0.4, p * 0.38);
           }
         }
         const fin = Math.floor(((S.d + a.z) / M) * V) !== Math.floor(((S.d + b.z) / M) * V); // la meta a cuadros
@@ -3863,16 +3894,27 @@
       ctx.restore();
       // la cabina: el borde del autito y el volante (no se inclinan: van con el piloto)
       const col = color; const cw = Math.min(W * 0.34, H * 0.62);
-      // sin 3D (WebGL apagado): el borde del autito chocador, no un fórmula (Cote, 20 dic: «no es un autochocador»): el capot
-      // redondeado del color del equipo y su goma negra gruesa alrededor
+      // el borde del autito chocador, no un fórmula (Cote, 20 dic: «no es un autochocador»): el capot redondeado del color del
+      // equipo y su goma negra gruesa alrededor
       { const rx = cw * 1.25; const ry = cw * 0.5; const cy = H + ry * 0.35;
         ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(W / 2, cy, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(W / 2 - rx * 0.15, cy - ry * 0.35, rx * 0.45, ry * 0.18, 0, Math.PI, 2 * Math.PI); ctx.fill();
         ctx.strokeStyle = '#0b0b0d'; ctx.lineWidth = Math.max(8, cw * 0.13); ctx.beginPath(); ctx.ellipse(W / 2, cy, rx, ry, 0, Math.PI, 2 * Math.PI); ctx.stroke(); }
-      ctx.strokeStyle = '#121216'; ctx.lineWidth = Math.max(6, cw * 0.06); ctx.lineCap = 'round';
-      ctx.lineCap = 'butt'; // sin halo (decisión 5 de Cote, 20 dic)
-      // el volante, que gira con el celular
-      ctx.save(); ctx.translate(W / 2, H - cw * 0.08); ctx.rotate(S.steer * 0.9); ctx.fillStyle = '#1a1a1e'; ctx.fillRect(-cw * 0.36, -cw * 0.1, cw * 0.72, cw * 0.2); ctx.fillStyle = col; ctx.fillRect(-cw * 0.05, -cw * 0.1, cw * 0.1, cw * 0.06); ctx.restore();
+      // el volante redondo, que gira con el celular, tomado a las 9 y a las 3 con los guantes del color del equipo y las
+      // mangas blancas (como la cabina 3D); sin halo (decisión 5 de Cote, 20 dic)
+      { const R = cw * 0.34; const cx = W / 2; const cy = H - R * 1.1; const ang = S.steer * 0.9; const co = Math.cos(ang); const si = Math.sin(ang);
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.lineCap = 'round';
+        ctx.strokeStyle = '#141416'; ctx.lineWidth = R * 0.2; ctx.beginPath(); ctx.arc(0, 0, R, 0, 2 * Math.PI); ctx.stroke(); // el aro
+        ctx.fillStyle = '#1c1c20'; ctx.fillRect(-R, -R * 0.07, 2 * R, R * 0.14); ctx.fillRect(-R * 0.07, 0, R * 0.14, R); ctx.beginPath(); ctx.arc(0, 0, R * 0.32, 0, 2 * Math.PI); ctx.fill(); // los rayos y el centro
+        ctx.restore(); ctx.save(); ctx.lineCap = 'round';
+        for (const s of [-1, 1]) { // las mangas blancas desde los hombros (abajo, fijos) hasta el guante, que va con el aro
+          const lx = s * R * 0.98; const ly = -R * 0.1; const gx = cx + lx * co - ly * si; const gy = cy + lx * si + ly * co; const bx = cx + s * R * 2.4; const by = H + R * 0.9;
+          ctx.strokeStyle = '#ececee'; ctx.lineWidth = R * 0.62; ctx.beginPath(); ctx.moveTo(gx, gy + R * 0.2); ctx.lineTo(bx, by); ctx.stroke();
+          ctx.strokeStyle = col; ctx.lineWidth = R * 0.5; ctx.beginPath(); ctx.moveTo(gx, gy + R * 0.15); ctx.lineTo(gx + (bx - gx) * 0.2, gy + (by - gy) * 0.2); ctx.stroke(); // el puño del guante
+          ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(gx, gy, R * 0.3, R * 0.24, s * 0.5 + ang, 0, 2 * Math.PI); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.ellipse(gx - s * R * 0.06, gy - R * 0.08, R * 0.14, R * 0.08, s * 0.5 + ang, 0, 2 * Math.PI); ctx.fill(); // el brillo del guante
+        }
+        ctx.lineCap = 'butt'; ctx.restore(); }
   };
   // GP DIRECTOR: a quién muestra el recuadro a bordo de la pantalla grande, como un director de transmisión (Cote, 20 dic).
   // Si dos autos van a menos de 1 s, la cámara del que ataca (el de atrás), primero las peleas por los primeros lugares; si
@@ -3940,6 +3982,7 @@
     const cv = host.querySelector('canvas'); const ctx = cv.getContext('2d'); let W = 0; let H = 0; let raf = 0; let tmo = 0; let alive1 = true;
     const S = { v: 0, d: 0, lat: 0, hit: 0, hl: 0, off: 0, th: 0, br: 0, k: 1, m: 1, sl: 0, dk: 0, bat: 0, batOn: 0, tok: 0, tu: null, tm: null, kind: 'race', steer: 0, o: [], oAt: Date.now(), flash: 0, lastT: 0, sentAt: 0, busy: false, wall: 0, msg: null, gaps: null };
     if (gpV()) window.__gpsS = S; // /gps: el estado del piloto, para las capturas de prueba (velocidad y turbo)
+    if (gpV()) window.__gpsCps = gp3dCps; // y el paso de la vista (3d, liviana, minima o 2d) con sus últimos cps (GP VISTA CEL)
     if (me0 && me0.gp) { S.v = me0.gp.v || 0; S.hit = me0.gp.hit || 0; }
     { const h0 = ((pst && pst.horses) || []).find((h) => me0 && h.horse === me0.horse); if (h0) S.d = h0.d || 0; } // se recargó la página a mitad de carrera
     if (me0 && me0.horse != null) { const h1 = ((pst && pst.horses) || []).find((h) => h.horse === me0.horse); S.lat = h1 && h1.lat != null ? h1.lat : h1 && h1.grid && h1.grid.lat != null ? h1.grid.lat : gpLaneLat(me0.horse); S.id = me0.horse; } // larga donde lo pone el servidor, como en la pantalla grande: la práctica y la carrera en su cajón de la parrilla, la clasificación en la línea de meta (Cote, 27 dic); antes, siempre en su carril
@@ -3947,7 +3990,7 @@
     const bt = { rel: {}, at: {}, msg: null }; // los adelantamientos
     const cfg = () => (pst && pst.cfg) || { gpVmax: 16, gpAcel: 4, gpFreno: 12, gpRoce: 1.5, vueltas: 3 };
     const myH = () => (pst && pst.me && pst.me.rider ? pst.me.rider.horse : -1);
-    const size = () => { const r = host.getBoundingClientRect(); W = Math.max(1, host.offsetWidth || r.width); H = Math.max(1, host.offsetHeight || r.height); const k = Math.min(2, window.devicePixelRatio || 1, 1280 / Math.max(W, H)); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); }; // (hasta 1280 puntos de ancho: fluido también en celulares medianos)
+    const size = () => { const r = host.getBoundingClientRect(); W = Math.max(1, host.offsetWidth || r.width); H = Math.max(1, host.offsetHeight || r.height); const k = Math.min(2, window.devicePixelRatio || 1, (gpCelBajo() ? 960 : 1280) / Math.max(W, H)); cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); }; // (hasta 1280 puntos de ancho: fluido también en celulares medianos; 960 en la vista mínima y en la 2D de un celular lento)
     size(); window.addEventListener('resize', size);
     // Sin pedales en la pantalla (Cote, 19 dic: «me apareció una versión en vertical… Donde tenía que apretar el acelerador desde
     // la pantalla»): el auto acelera solo y se frena inclinando el celular hacia atrás; sin pantalla completa, solo el botón para entrar
@@ -4046,6 +4089,7 @@
       if (gpV() && window.GPSonido) window.GPSonido.cuadro({ S, on: !!run, go, vmax: c.gpVmax, freno: c.gpFreno, mpu: GP_PISTA_M / (M / V), vuelta: M / V, lim: GP_STEER * 0.9 }, gpAC); // /gps ronda 7: el sonido (gp-sonido.js)
     };
     const draw = (now, c, M, V, go) => {
+      if (!!host._bajo !== gpCelBajo()) { host._bajo = gpCelBajo(); size(); } // la vista mínima o la 2D de un celular lento: el lienzo a 960 puntos
       const el = (Date.now() - S.oAt) / 1000; const mine = myH(); const hs = (pst && pst.horses) || [];
       const raw = S.o.length ? S.o.map((o) => ({ horse: o[0], d: o[1] + o[2] * Math.min(1, el), lat: o[3], v: o[2] })) : hs.filter((h) => !h.out && h.horse !== mine).map((h) => ({ horse: h.horse, d: h.d, lat: h.lat, v: h.v || 0 })); // lat: el carril, si la pista lo manda
       // sin tiritar (Cote, 21 dic: «el auto de adelante va tiritando cuando lo sigues de cerca»): cada lectura del servidor
