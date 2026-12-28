@@ -66,3 +66,21 @@ No se puede probar aquí: el `powercfg`, el registro de Windows y la reconexión
 Corre el servidor real en simulación y revisa que solo UNA estación de ritmo le mande golpes al Dell: dos estaciones a la vez
 (108 BPM, desfasadas medio tiempo) dan 108 y no 216; si la primera se calla, a los 3 s toma la otra; el Tap siempre gana.
 `mcs -r:krb.dll -out:prueba-fuente.exe prueba-fuente.cs && mono prueba-fuente.exe` → «TODO OK».
+
+## Tope de destellos del Show fuerte (`prueba-destellos.cs`)
+
+El parpadeo de la pared («-x2») armado como a 90 BPM y tocado por el Dell con música a 128, 140 y 180 BPM y sin música:
+nunca más de 3 destellos en cualquier segundo (WCAG 2.3.1, ITU-R BT.1702). Tarda ~30 s.
+
+    sed -n "/^\$cs = @'/,/^'@/p" ../krb_luces.ps1 | sed '1d;$d' > krb.cs
+    mcs -langversion:5 -warn:4 -warnaserror -target:library -out:krb.dll krb.cs
+    mcs -r:krb.dll -out:prueba-destellos.exe prueba-destellos.cs && mono prueba-destellos.exe ..
+
+## Automático, 2 minutos y Súper verde (`prueba-auto.cs`)
+
+Tocar una escena no apaga el Automático ni le borra el tiempo; en el Show con el Auto apagado queda manual; en la Previa a
+los 2 minutos sin cambio se prende solo; los botones de base cambian el grupo (modo); Súper verde sale verde en la salida y
+con otra escena vuelve el candado sin verde. Tarda ~5 min. Antes: `node -e "require('./candados')('..')"` (borrar después
+../candados.txt).
+
+    mcs -r:krb.dll -out:prueba-auto.exe prueba-auto.cs && mono prueba-auto.exe ..

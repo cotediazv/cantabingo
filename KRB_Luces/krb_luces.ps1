@@ -709,6 +709,8 @@ namespace KRB {
     public double Inicio;
     public double Ritmo;                      // > 0: avanza con los golpes de la musica (golpes por paso o por vuelta)
     public long PulsoBase;
+    // entrada suave (Previa, consejo 28 dic): los primeros Entra segundos funde desde lo que habia en la salida al empezar
+    public double Entra; public Dictionary<int, int> Desde;
   }
 
   // ---------- Salida DMX: un universo de 512 canales, con fundidos ----------
@@ -730,6 +732,8 @@ namespace KRB {
     static Stopwatch reloj = Stopwatch.StartNew();
 
     public static void PonerEfecto(string id, Efecto e) {
+      if (e.Entra > 0 && e.Tipo == "sec" && e.Pasos != null) { int[] sal = Salida(); e.Desde = new Dictionary<int, int>();
+        foreach (Dictionary<int, int> p in e.Pasos) foreach (int c in p.Keys) if (c >= 1 && c <= 512) e.Desde[c] = sal[c - 1]; }
       lock (L) { e.Inicio = reloj.Elapsed.TotalSeconds; e.PulsoBase = Pulsos; efectos[id] = e; }
     }
     // Golpes de la musica (panel del DJ, 25 nov): el panel escucha el bombo y la caja y manda cada golpe.
@@ -806,6 +810,14 @@ namespace KRB {
           if (paso < MinPaso && golpes >= 0) { double m = Math.Ceiling(MinPaso / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase }; }
           else if (paso < MinPaso) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPaso, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
         }
+        // Parpadeo del Show fuerte (-x2): nunca mas de 3 destellos por segundo (WCAG 2.3.1, ITU-R BT.1702; consejo, 28 dic). El panel
+        // arma los pasos con el BPM que conoce, pero aqui se tocan al tempo real: si un paso dura menos de 1/6 s se alarga a un multiplo
+        // entero de golpes (sigue el pulso), y sin golpes a 1/6 s fijo.
+        if (kv.Key.EndsWith("-x2") && e.Tipo == "sec" && e.Pasos.Count > 1) {
+          double paso = golpes >= 0 ? e.Ritmo * intervaloPulso : e.T;
+          if (paso < MinPasoX2 && golpes >= 0) { double m = Math.Ceiling(MinPasoX2 / Math.Max(0.01, paso)); e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = e.T, Fx = e.Fx, Inicio = e.Inicio, Ritmo = e.Ritmo * m, PulsoBase = e.PulsoBase }; }
+          else if (paso < MinPasoX2) { golpes = -1; e = new Efecto { Tipo = e.Tipo, Pasos = e.Pasos, T = MinPasoX2, Fx = e.Fx, Inicio = e.Inicio, Ritmo = 0 }; }
+        }
         if (e.Tipo == "seno") {
           for (int k = 0; k < e.Ch.Length; k++) {
             double fase = golpes >= 0 ? golpes / e.Ritmo : t / Math.Max(0.5, e.Periodo);
@@ -826,7 +838,9 @@ namespace KRB {
             int a, b;
             if (!e.Pasos[i].TryGetValue(c, out a)) a = frame[c];
             if (!e.Pasos[j].TryGetValue(c, out b)) b = frame[c];
-            Poner(frame, c, a + (b - a) * w);
+            double val = a + (b - a) * w; int d0;
+            if (e.Entra > 0 && t < e.Entra && e.Desde != null && e.Desde.TryGetValue(c, out d0)) val = d0 + (val - d0) * (t / e.Entra);
+            Poner(frame, c, val);
           }
         }
       }
@@ -952,6 +966,8 @@ namespace KRB {
     public static volatile string Modo = "";                     // "Previa" o "Show" (fuera de los juegos y sin Apagar); "" = sin candado de frente
     public static HashSet<int> TomadasCh = new HashSet<int>();
     public static double MinPaso = 0.35;
+    public static volatile bool ConVerde = false;   // la escena puesta es «Super verde» (Cote, 27 dic: «una de verde, verde, verde»)
+    public static double MinPasoX2 = 0.172;   // Show fuerte: 6 pasos por segundo = 3 destellos (luz y oscuridad), el tope
     public static string CargarCandados(string grupos, string seguir, string blanco) {
       List<int> fc = new List<int>(), fv = new List<int>(), pc = new List<int>(), rc = new List<int>(), frc = new List<int>(), frv = new List<int>(), cc = new List<int>(), cv = new List<int>(), ca = new List<int>(), c3c = new List<int>(), c3v = new List<int>();
       int[] bl = new int[] { 255, 140, 60, 255 };
@@ -984,7 +1000,7 @@ namespace KRB {
       int[] fc = FijoCh, fv = FijoV; for (int k = 0; k < fc.Length && k < fv.Length; k++) { int c = fc[k]; if (c >= 1 && c <= 512) frame[c] = (byte)Math.Max(0, Math.Min(255, fv[k])); }
       if (!SinJuego) return;                                       // momento de juego: exento
       int[] pc = PlenoC; for (int k = 0; k < pc.Length; k++) { int c = pc[k]; if (c >= 1 && c <= 512 && frame[c] > 0) frame[c] = 255; }
-      int[] rc = RgbC; for (int k = 0; k + 2 < rc.Length; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];
+      int[] rc = RgbC; for (int k = 0; k + 2 < rc.Length && !ConVerde; k += 3) { int r = rc[k], g = rc[k + 1], b = rc[k + 2];   // Super verde (Cote, 27 dic): sin el candado
         if (r < 1 || g < 1 || b < 1 || r > 512 || g > 512 || b > 512) continue; int m = Math.Max(frame[r], frame[b]); if (frame[g] > m) frame[g] = (byte)m; }
       string modo = Modo; if (modo != "Previa" && modo != "Show") return;
       HashSet<int> tom = TomadasCh;
@@ -1546,7 +1562,8 @@ namespace KRB {
       if ((porAuto || soloNivel) && escArg != null) {
         int ei; int.TryParse(escArg, out ei); int cur, ni; lock (DJL) { cur = djEscena; ni = djInt; }
         if (cur < 0 || ei != cur) { Bitacora.Anotar("Escena " + ei + " ignorada: en el Dell ya esta " + (cur < 0 ? "apagado" : "la escena " + cur)); Rechazo = "escena"; return true; }
-        if (nivAuto && ni < 300) { Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado"); Rechazo = "auto"; return true; }
+        bool coroAuto; lock (DJL) { coroAuto = Arg(query, "coro") == "1" && djAuto; }   // el coro va con el Automatico de escenas (consejo, 28 dic)
+        if (nivAuto && ni < 300 && !coroAuto) { Bitacora.Anotar("Paso del Auto ignorado: el Auto esta apagado"); Rechazo = "auto"; return true; }
       }
       lock (EL) {
         HashSet<int> tom = Tomadas();
@@ -1630,6 +1647,7 @@ namespace KRB {
             e.Fx = Math.Max(0, Math.Min(1, Num(Arg(query, "fx"), 0)));
           }
           e.Ritmo = Math.Max(0, Num(Arg(query, "ritmo"), 0));
+          e.Entra = Math.Max(0, Math.Min(10, Num(Arg(query, "entra"), 0)));
           Dmx.PonerEfecto(id, e);
         }
         return true;
@@ -1743,6 +1761,8 @@ namespace KRB {
     }
     public static void ReponerUltimo() {
       ReponerTomadas();
+      // el programa del DJ (Tradicional, Ritmico, Muy intenso o Jugado) sigue igual despues de un reinicio
+      try { string fp = Path.Combine(Root, "programa.txt"); if (File.Exists(fp)) { string pr = File.ReadAllText(fp).Trim(); if (pr == "trad" || pr == "ritmo" || pr == "intenso" || pr == "jugado") lock (DJL) djProg = pr; } } catch {}
       try { string f = Path.Combine(Root, "ultimo-boton.txt"); if (!File.Exists(f)) return;
         string[] p = File.ReadAllText(f).Split(new char[] { '\n' }, 6);
         if (p.Length < 6 || p[0] != Bitacora.Noche(DateTime.Now)) return;          // solo si es de esta misma noche
@@ -1875,19 +1895,23 @@ namespace KRB {
         if ((v = Arg(query, "escena")) != null) { int.TryParse(v, out djEscena); djCambio = DateTime.UtcNow;
           string nom = Arg(query, "nombre") ?? v; Bitacora.Anotar("DJ: escena " + nom);
           // grupo que eligio el DJ («Previa · Piano bar» -> «Previa»): el Automatico no puede salir de el (Cote, 28 nov)
-          if (Arg(query, "nombre") != null) { int ix = nom.IndexOf(" \u00b7 "); djGrupo = ix > 0 ? nom.Substring(0, ix) : nom; }
+          if (Arg(query, "nombre") != null) { int ix = nom.IndexOf(" \u00b7 "); djGrupo = ix > 0 ? nom.Substring(0, ix) : nom; Dmx.ConVerde = nom.EndsWith("per verde"); }
+          if (djEscena < 0) Dmx.ConVerde = false;
           if (djEscena < 0) djGrupo = "";
           // Cote, 26 nov: la intensidad general baja se mantiene en Standby; al pasar a Previa, Show, Fiesta o Locura vuelve al 100 %
           if (Arg(query, "nombre") != null && !nom.StartsWith("Standby") && Dmx.Master < 0.999) {
             Dmx.Master = 1f; GuardarMaster(); Bitacora.Anotar("Intensidad general de vuelta al 100 % (" + nom + ")"); } }
         // Code 0 (4 dic): tocar una escena = ultimo boton: la escena queda fija y el Automatico se apaga (solo su boton lo prende)
         // Cote (27 dic): «El automatico si deberia ser siempre»: tocar una escena ya no lo apaga (solo auto=0: su boton o Apagar)
-        if ((v = Arg(query, "auto")) != null) { bool a = v == "1"; if (a != djAuto) Bitacora.Anotar("DJ: Automatico " + (a ? "encendido" : "apagado")); djAuto = a; if (djAuto) djCambio = DateTime.MinValue; else djCambio = DateTime.UtcNow; }   // apagado: los 2 minutos cuentan desde ahora
-        if ((v = Arg(query, "prog")) != null && (v == "trad" || v == "ritmo" || v == "intenso" || v == "jugado") && v != djProg) { djProg = v; Bitacora.Anotar("DJ: programa " + v); }
+        // solo al pasar de apagado a prendido (o al reves) cuenta el tiempo de nuevo: tocar una escena no le borra los ~30 s
+        if ((v = Arg(query, "auto")) != null) { bool a = v == "1"; if (a != djAuto) { Bitacora.Anotar("DJ: Automatico " + (a ? "encendido" : "apagado")); djCambio = a ? DateTime.MinValue : DateTime.UtcNow; } djAuto = a; }   // apagado: los 2 minutos cuentan desde ahora
+        // botones de base del celular (cambian solo el nivel): el grupo del Automatico sigue al nivel (consejo, 28 dic)
+        if ((v = Arg(query, "modo")) != null && djEscena >= 0 && (v == "Escenario" || v == "Standby" || v == "Previa" || v == "Show" || v == "Fiesta") && v != djGrupo) { djGrupo = v; Bitacora.Anotar("DJ: el nivel pasa a " + v); }
+        if ((v = Arg(query, "prog")) != null && (v == "trad" || v == "ritmo" || v == "intenso" || v == "jugado") && v != djProg) { djProg = v; Bitacora.Anotar("DJ: programa " + v); try { File.WriteAllText(Path.Combine(Root, "programa.txt"), v); } catch {} }
         // Cote (27 dic): «si despues de 2 minutos o 3 minutos no hay actividad… Si esta en stand-by, no pasa nada. Si esta en previa y
         // paso mas de 2 minutos y no hay algun cambio de escena, empieza a cambiar automatico»: con el Auto apagado y una escena puesta
-        // (que no sea Standby ni la de base), sin juego, a los 2 minutos sin cambios el Automatico se prende solo.
-        if (!djAuto && !juegoManda && djEscena >= 0 && djGrupo != "" && djGrupo != "Standby" && djGrupo != "Escenario" && (DateTime.UtcNow - djCambio).TotalSeconds >= 120) {
+        // en la Previa, sin juego, a los 2 minutos sin cambios el Automatico se prende solo. En el Show, si el DJ lo apago, queda manual.
+        if (!djAuto && !juegoManda && djEscena >= 0 && djGrupo == "Previa" && (DateTime.UtcNow - djCambio).TotalSeconds >= 120) {   // solo en la Previa (consejo, 28 dic)
           djAuto = true; djCambio = DateTime.MinValue; Bitacora.Anotar("DJ: Automatico encendido solo (2 minutos sin cambio de escena)"); }
         // «Auto musica» ya no existe: un aparato viejo que mande musica=1 ya NO prende el Automatico (Cote: la musica no manda nada)
         if (Arg(query, "musica") == "1") Bitacora.Anotar("DJ: un aparato pidio Auto musica (ya no existe; no se cambia nada)");
@@ -1908,7 +1932,7 @@ namespace KRB {
         bool mismoGrupo = grupoPedido != null && djGrupo != "" && grupoPedido == djGrupo;
         long pul = Dmx.Pulsos, org = Dmx.Origen, frase = org + Dmx.GolpesFrase * ((pul - org) / Dmx.GolpesFrase + 1);
         double falta = (frase - pul - Dmx.Fraccion) * 60.0 / Dmx.Bpm;
-        if (lista != null && djAuto && mismoGrupo && !juegoManda && frase != djFrase && falta > 0.5 && falta <= 4.5 && (DateTime.UtcNow - djCambio).TotalSeconds >= 24) {   // Cote (27 dic): un cambio cada ~30 s, en el borde de una frase
+        if (lista != null && djAuto && mismoGrupo && !juegoManda && frase != djFrase && falta > 0.5 && falta <= 4.5 && (DateTime.UtcNow - djCambio).TotalSeconds + falta >= 30 - 16 * 60.0 / Dmx.Bpm) {   // Cote (27 dic): cada ~30 s, en el borde de frase mas cercano a los 30 s
           if (clase != null && clase != "" && clase != djClaseUsada) { Bitacora.Anotar("DJ: la musica esta " + clase + " (" + djGrupo + ")"); djClaseUsada = clase; }
           List<int> op = new List<int>();
           foreach (string x in lista.Split(',')) { int k; if (int.TryParse(x, out k) && k != djEscena) op.Add(k); }
