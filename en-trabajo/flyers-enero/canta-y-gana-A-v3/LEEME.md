@@ -16,8 +16,8 @@ Lo que pidió Cote (por Duet, 28 dic), punto por punto:
 
 ## Otros cambios
 
-- Historia: la fecha y el logo bajan 50 px y el bloque de abajo sube 60 px, para quedar más cerca de las zonas seguras de Instagram.
+- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 270 px y el bloque de abajo sube.
 - Textos y horario sin cambios: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre.
 
 Fuente: `fuente/foto.jpg`, `fuente/flyer.html`, `fuente/render.js`.
-Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-37"}}]'`
+Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-60"}}]'`

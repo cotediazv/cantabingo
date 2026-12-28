@@ -43,7 +43,7 @@ body{width:1080px;position:relative;overflow:hidden;font-family:'JetBrains Mono'
 const q=new URLSearchParams(location.search),H=q.get('f')==='historia',HH=H?1920:1350;
 document.body.style.height=HH+'px';
 // medidas tomadas de los flyers v5 de Frida (post 1080x1350, historia 1080x1920)
-const M=H?{dt:200,lg:160,lw:250,foto:220,fy:+q.get('fyh')||0,fadeA:1170,fadeB:1530,sub:1288,nt:1350,nf:300,tt:1525,lu:1692,kb:1740}
+const M=H?{dt:280,lg:270,lw:220,foto:220,fy:+q.get('fyh')||0,fadeA:1080,fadeB:1440,sub:1196,nt:1250,nf:270,tt:1398,lu:1548,kb:1584}
          :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:700,fadeB:1040,sub:816,nt:876,nf:300,tt:1040,lu:1195,kb:1250};
 const f=document.getElementById('foto');f.src=q.get('foto');const Z=+(q.get('z')||1),CX=+(q.get('cx')||0.5);f.style.width=(1080*Z)+'px';f.style.left=(540-1080*Z*CX)+'px';
 f.style.top=(M.foto-M.fy)+'px';
