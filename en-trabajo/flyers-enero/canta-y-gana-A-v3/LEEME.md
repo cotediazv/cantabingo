@@ -14,10 +14,12 @@ Lo que pidió Cote (por Duet, 28 dic), punto por punto:
 - **Cara del neón de Frida en el post:** con el zoom grande (1,3) la cara queda fuera del cuadro y se ven las rosas y el letrero. Para que se vea la cara habría que bajar el zoom a 1,0 y las cantantes quedarían bajo el título. En la historia sí se ve la cara completa, pero las cantantes se ven más chicas.
 - **Zoom:** la foto nueva es más abierta (más mesas), así que hay menos zoom que en la v2. Más zoom = menos mesas y sin la cara de Frida.
 
+- **Historia de borde a borde:** hoy la foto deja franjas oscuras arriba (0–270) y abajo (1650–1920). Se puede hacer que la foto llene todo el alto, pero entonces la cara de Frida queda detrás de la fecha. Decide Cote.
+
 ## Otros cambios
 
-- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 258 px y el bloque de abajo sube.
+- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 250 px y el bloque de abajo sube. La foto sube para que las mesas que cantan queden sobre el subtítulo.
 - Textos y horario sin cambios: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre.
 
 Fuente: `fuente/foto.jpg`, `fuente/flyer.html`, `fuente/render.js`.
-Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-60"}}]'`
+Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-30"}}]'`
