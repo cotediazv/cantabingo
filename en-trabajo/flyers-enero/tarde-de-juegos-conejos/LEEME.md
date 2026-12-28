@@ -26,3 +26,11 @@ Para que decida Cote:
 Conejos: los de `public/conejo-pantalla/img/` (rojo), pintados en los 5 colores con `fuente/colorear.py`, con los brazos girados
 en su hombro. Siguen con el traje de piloto (es el único dibujo de cuerpo entero que hay). Sin Nano Banana.
 Para armar: en `fuente/`, correr `colorear.py` (ver su primera línea) y luego `node render.js post,historia` (Playwright): deja `tarde-de-juegos-conejos_post.jpg` y `_historia.jpg`.
+
+## Cambios del 28 dic (Cote por Duet)
+
+Pedido: «hay uno que el micrófono le tapa la boca, el micrófono debería estar más abajo, mirando hacia arriba, y la boca como cantando. Gestos distintos de los monos. No todos riéndose, uno hablando, uno cerrando el ojo» y «hay unos que levantan un teléfono y tapan al otro».
+
+1. Morado: el micrófono baja bajo la boca, mirando hacia arriba, y la boca está abierta cantando.
+2. Gestos: rojo cierra un ojo, amarillo habla, morado canta, celeste sonríe y verde tiene los ojos cerrados de felicidad. Los gestos se dibujan en la pantalla del casco (sin Nano Banana).
+3. Celulares: el rojo, el celeste y el verde sostienen el celular delante de su propio cuerpo y ya no tapan al vecino.

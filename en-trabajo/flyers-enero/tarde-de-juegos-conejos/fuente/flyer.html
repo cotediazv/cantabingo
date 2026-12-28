@@ -53,6 +53,9 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 .nt{font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.1em;color:#a59fb0}
 .dz{font-family:var(--disp);font-weight:900;font-size:190px;line-height:.85;color:#f4bf5a}
 .base{position:absolute;width:180px;height:34px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#777,#222 70%)}
+.tapa{position:absolute;background:#0a0a0d;border-radius:40%;filter:blur(3px)}
+.ojo{position:absolute;border:9px solid #4fe6ff;border-color:#4fe6ff transparent transparent transparent;border-radius:50%;box-shadow:0 -4px 14px rgba(79,230,255,.0);filter:drop-shadow(0 0 6px #4fe6ff)}
+.boca{position:absolute;background:#4fe6ff;border-radius:50%;filter:drop-shadow(0 0 8px #4fe6ff)}
 .pie{position:absolute;width:20px;background:linear-gradient(90deg,#222,#666 50%,#222);border-radius:8px}
 .cartel{position:absolute;width:272px;text-align:center;background:#e0338f;color:#fff;font-family:var(--disp);font-weight:900;font-size:58px;padding:8px 0 4px;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .nota{position:absolute;font-size:70px;color:var(--rosa);text-shadow:0 0 20px rgba(255,140,198,.8);font-family:serif}
@@ -89,11 +92,18 @@ el(`<div class="piso" style="top:${M.piso}px"></div>`);
 const PV={der:[184.2,565.8],izq:[388.2,565.8]},HV={der:[-69,240],izq:[68,240]},HM={der:[115,806],izq:[456,806]};
 function mano(l,a){const r=a*Math.PI/180,[vx,vy]=HV[l],[px,py]=PV[l];return [px+vx*Math.cos(r)-vy*Math.sin(r),py+vx*Math.sin(r)+vy*Math.cos(r)]}
 function conejo(c,cx,y,s,o){const k=el(`<div class="k" style="left:${cx-286*s}px;top:${y}px;transform:scale(${s})"></div>`);
-  k.innerHTML=`<div class="sombra"></div>`+(o.atras||'')+`<img class="p" src="k-${c}-cuerpo-sonrie.png">`;
+  k.innerHTML=`<div class="sombra"></div>`+(o.atras||'')+`<img class="p" src="k-${c}-cuerpo-sonrie.png">`+(o.gesto?G[o.gesto]:'');
   const arm=(l,a,src,clip)=>{const [px,py]=PV[l],[hx,hy]=HM[l];k.insertAdjacentHTML('beforeend',`<img class="p" src="k-${c}-${src||('brazo-'+l)}.png" style="transform-origin:${px}px ${py}px;transform:rotate(${a}deg)${clip?`;clip-path:circle(52px at ${hx}px ${hy-6}px)`:''}">`)};
   arm('der',o.der||0);arm('izq',o.izq||0,o.abierta?'brazo-izq-abierta':null);
   if(o.prop)k.insertAdjacentHTML('beforeend',o.prop(mano));
   (o.agarra||[]).forEach(l=>arm(l,o[l],null,1));return k}
+
+// gestos (Cote, 28 dic: «Gestos distintos de los monos. No todos riéndose, uno hablando, uno cerrando el ojo»). Ojos en (220,365) y (355,365); boca en (285,420).
+const G={
+ guino:`<div class="tapa" style="left:186px;top:318px;width:72px;height:96px"></div><div class="ojo" style="left:192px;top:356px;width:58px;height:40px"></div>`,
+ habla:`<div class="tapa" style="left:236px;top:398px;width:100px;height:46px"></div><div class="boca" style="left:250px;top:406px;width:70px;height:30px;border-radius:8px 8px 40px 40px"></div>`,
+ canta:`<div class="tapa" style="left:236px;top:398px;width:100px;height:46px"></div><div class="boca" style="left:263px;top:398px;width:44px;height:52px;background:#0a0a0d;border:9px solid #4fe6ff"></div>`,
+ felices:`<div class="tapa" style="left:186px;top:318px;width:72px;height:96px"></div><div class="tapa" style="left:320px;top:318px;width:72px;height:96px"></div><div class="ojo" style="left:192px;top:356px;width:58px;height:40px"></div><div class="ojo" style="left:326px;top:356px;width:58px;height:40px"></div>`};
 // celulares: una sola cosa grande en cada pantalla
 const PANT={
  bingo:`<div class="pt" style="color:#f4bf5a">BINGO</div><div class="bg">${[[5,26,42,57,74],[7,22,'★',54,64],[9,30,43,58,73]].map(r=>r.map(n=>`<span class="${[26,54,58,7].indexOf(n)>=0?'on':''}">${n}</span>`).join('')).join('')}</div>`,
@@ -101,13 +111,13 @@ const PANT={
  obj:`<div class="pt" style="color:#ff8cc6;font-size:46px">EL OBJETO<br>MÁS EXTRAÑO</div><div class="nt">TU NOTA</div><div class="dz">10</div>`};
 const cel=(p,x,y,w,h,rot)=>`<div class="cel" style="left:${x}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v">${PANT[p]}</div></div>`;
 const S=M.ks,Y=M.ky,XS=F=='historia'?[135,330,540,720,895]:[145,335,540,715,880];
-const kr=conejo('rojo',XS[0],Y+10,S,{der:-72,agarra:['der'],prop:m=>{const[x,y]=m('der',-72);return cel('bingo',x-24,y-40,300,500,-4)}});
-conejo('amarillo',XS[1],Y-20,S,{der:0,izq:0,agarra:['der','izq'],prop:()=>{const cx=286,cy=770,R=168;
+const kr=conejo('rojo',XS[0],Y+10,S,{gesto:'guino',der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('bingo',x-40,y-30,280,460,-4)}});
+conejo('amarillo',XS[1],Y-20,S,{gesto:'habla',der:0,izq:0,agarra:['der','izq'],prop:()=>{const cx=286,cy=770,R=168;
   return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:${R*.34}px">G</span><span style="font-size:${R*.8}px">47</span></div></div>`}});
-const kc=conejo('celeste',XS[3],Y-20,S,{der:-72,agarra:['der'],prop:m=>{const[x,y]=m('der',-72);return cel('gana',x-24,y-40,300,500,4)}});
-conejo('verde',XS[4],Y+10,S,{abierta:1,der:-72,agarra:['der'],prop:m=>{const[x,y]=m('der',-72);return cel('obj',x-24,y-40,300,500,-4)}});
-const km=conejo('morado',540,M.kmy,M.km,{der:125,abierta:1,
-  prop:()=>`<div class="pie" style="left:276px;top:470px;height:470px"></div><div class="base" style="left:196px;top:925px"></div><div class="cartel" style="left:150px;top:640px">EL FESTIVAL</div><div class="mic" style="left:236px;top:395px;width:96px;height:96px;transform:rotate(-12deg)"><div class="cab"></div></div>`+
+const kc=conejo('celeste',XS[3],Y-20,S,{der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('gana',x-40,y-30,280,460,4)}});
+conejo('verde',XS[4],Y+10,S,{gesto:'felices',abierta:1,der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('obj',x-40,y-30,280,460,-4)}});
+const km=conejo('morado',540,M.kmy,M.km,{gesto:'canta',der:125,abierta:1,
+  prop:()=>`<div class="pie" style="left:276px;top:560px;height:380px"></div><div class="base" style="left:196px;top:925px"></div><div class="cartel" style="left:150px;top:640px">EL FESTIVAL</div><div class="mic" style="left:244px;top:470px;width:84px;height:84px"><div class="cab"></div></div>`+
   `<span class="nota" style="left:500px;top:40px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:80px;font-size:110px">♫</span>`});
 km.style.zIndex=6;kr.style.zIndex=7;kc.style.zIndex=7;
 el(`<div class="sub" style="top:${M.sub[0]}px;font-size:${M.sub[1]}px">Con Gonzalo de Santa María</div>`);
