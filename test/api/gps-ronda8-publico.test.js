@@ -88,7 +88,7 @@ test('/gps ronda 8: la tribuna 3D sigue siendo una sola malla instanciada, sin l
   const pub = cuerpo(g3, 'function publico(S, now)');
   assert.doesNotMatch(pub.replace(/S\.gtab\.slice\(\)\.sort\(function \(a, b\) \{ return a\.pos - b\.pos; \}\)/, ''), /new \w|= \[|\.push\(|function \(/, 'el cuadro no crea objetos (la tabla se ordena solo cuando llega una nueva)');
   assert.match(pub, /if \(S\.gtab !== pubAnt\.tab\)/);
-  assert.match(g3, /crowd\.count = S\.pocaGente \? nP3 : nP; setLuces\(S\.luces\); publico\(S, now\);/, 'en el celular del piloto');
+  assert.match(g3, /crowd\.count = minOn \? nP8 : S\.pocaGente \? nP3 : nP; setLuces\(S\.luces\); publico\(S, now\);/, 'en el celular del piloto'); // (27 dic: un octavo en la vista mínima)
   assert.match(g3, /crowdM\.uniforms\.uT\.value = \(now % 100000\) \/ 1000; setLuces\(luces \|\| 0\); publico\(null, now\);/, 'en la tele del tablero');
   // el destello y los brazos: piezas de la misma persona (parte 5 y 6), plegadas o en su lugar en el shader
   assert.match(g3, /\[0\.13, 0\.13, 0\.05, 0\.16, 1\.42, 0\.16, 5\]/); assert.equal((g3.match(/, 6\], /g) || []).length + (g3.match(/, 6\]\]/g) || []).length, 2, 'dos brazos');

@@ -1088,6 +1088,15 @@
       if (povKey.shadow.map) { povKey.shadow.map.dispose(); povKey.shadow.map = null; }
       return true;
     }
+    // La vista mínima (Cote, 27 dic, tras ver Android del público caer a la versión antigua en Frida: «buscar una forma de que el
+    // juego les ande más parecido a la realidad»): el último paso antes de la vista 2D en el celular del piloto. Sin la sombra
+    // del auto propio (de una vez, sin los 2 s de sombraBaja), sin los haces de luz de las torres ni los rojos de las tribunas y
+    // con un octavo del público (el orden ya va revuelto: las tribunas no quedan vacías). La resolución la baja carrera-ui.js (setQ)
+    var minOn = false; var nP8 = Math.ceil(nP / 8);
+    function minima(b) {
+      minOn = b; beamM.visible = !b && !perf.lite; if (hazM) hazM.visible = !b && !perf.lite;
+      if (b && povKey) { povKey.castShadow = false; sombraP = 2; if (povKey.shadow.map) { povKey.shadow.map.dispose(); povKey.shadow.map = null; } }
+    }
     R.compile(scene, cam); // los shaders, antes de la largada
     var LANE = o.lane; var laneLat = o.laneLat;
     var dyn = { t: 0, pitch: 0, fwd: 0, id: null }; var latS = {}; // el movimiento de la cabeza y el carril de cada rival (suavizado)
@@ -1175,7 +1184,8 @@
           if (c.cur && AUTO && AUTO.ruedas) AUTO.ruedas(c.cur, q.d / lapU * TRACK_M / c.cur.userData.k); // las ruedas chicas giran con lo que avanza
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
-        crowdM.uniforms.uT.value = (now % 100000) / 1000; crowd.count = S.pocaGente ? nP3 : nP; setLuces(S.luces); publico(S, now);
+        if (!!S.minima !== minOn) minima(!!S.minima); // la vista mínima del celular lento (GP VISTA CEL)
+        crowdM.uniforms.uT.value = (now % 100000) / 1000; crowd.count = minOn ? nP8 : S.pocaGente ? nP3 : nP; setLuces(S.luces); publico(S, now);
         confeti.visible = !!S.festejo; // ronda 6 (Code 0): el confeti solo con el festejo, no durante la carrera
         cfM.uniforms.uT.value = (now % 600000) / 1000; me.g.updateMatrixWorld(); cam.getWorldPosition(cfM.uniforms.uCam.value); cfM.uniforms.uPx.value = (GH * this.q) / (2 * Math.tan((cam.fov * D2R) / 2));
         scene.updateMatrixWorld();

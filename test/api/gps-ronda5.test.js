@@ -84,7 +84,7 @@ test('/gps ronda 5 (fiesta, F2 y F3): los efectos con margen 24/28 y apagándose
   for (let k = 0; k < 2; k++) { t += 1000; assert.equal(paso(e, 29, t), false); }
   t += 2000; assert.equal(paso(e, 29, t), true, 'tras 3 s sobre 28, vuelven');
   // F3: un celular que da 25 cps con efectos (y 30 sin ellos): los efectos se apagan y quedan apagados; la vista sigue en 3D
-  const S = {}; const gpCpsMide = new Function('GP_CPS_MIN', 'GP_CPS_VENTANA', `return ${ui.match(/const gpCpsMide = (\(e, gap\) => \{[\s\S]*?\n {2}\});/)[1]};`)(24, 3000);
+  const S = {}; const gpCpsMide = new Function('GP_CPS_MIN', 'GP_CPS_VENTANA', 'GP_CPS_2D', `return ${ui.match(/const gpCpsMide = (\(e, gap\) => \{[\s\S]*?\n {2}\});/)[1]};`)(24, 3000, 17); // (27 dic: más la vista mínima, bajo 17 cps la 2D)
   const cps = { w: 0, k: 0, n: 0, paso: '3d' }; e = { on: true, desde: 0, ok: 0, bloq: false }; let fps = 30; t = 0; let liv = false;
   for (let k = 0; k < 900; k++) { // 30 s
     const gap = liv ? 1000 / 30 : 1000 / 25; t += gap; fps = fps * 0.9 + 100 / gap;
