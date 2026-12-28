@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: la transmisión más fluida y lineal (28 dic, Cote por llamada; rama `claude/500-fluidez`, sin publicar) — VIGENTE
+
+Pedido de Cote: la transmisión en vivo «le gusta, pero la quiere un poco más fluida y más lineal. A ratos los autos se pegan "como unos caballazos extraños"».
+
+- **Regla: los autos se dibujan con la velocidad cambiando de a poco** (`gpSigue` en `carrera-ui.js` y sus copias `gppsim/`, `gptsim/`; sección `GP SUAVE`). Cada auto sigue dónde va (lo que manda el servidor, estirado a su velocidad) como un resorte amortiguado: la diferencia se corrige en unos 0,3 s, la aceleración que se ve tiene tope (`GP_SUAVE.acel`, 40 toques/s²), corriendo nunca baja de la mitad de su velocidad (no se queda quieto esperando el dato) y nunca va hacia atrás. Más de media vuelta de diferencia (se reconectó): salta hacia adelante, como antes. Lo usan el tablero (la transmisión en 3D a pantalla completa y la pista 2D), el GC de OBS y la tele.
+- **Cuánto se estira la estimación** (`gpExtraSeg`, «sin saltos» del 27 dic): ahora cuenta también lo viejo que llega el dato (el atraso de la red), no solo el espacio entre llegadas; así, con 200 a 600 ms de atraso, la estimación no se detiene antes de que llegue el dato siguiente.
+- **Detrás de otro auto** (autitos chocadores, 20 dic): se sigue pegando al tiro y nunca se dibuja encima; al soltarse ya no sale disparado: acelera suave (`gpSuelta`).
+- **La cámara de atrás** (`detras` en `gp3d.js`): si un auto la tapa a ratos, sube, baja y cambia la mirada de a poco (antes saltaba de un cuadro a otro).
+- No cambia la física del servidor, el orden ni el resultado: solo cómo se dibuja.
+- Medido (carrera real de 5 autos que aceleran y frenan distinto, 40 s, tablero 1280x720 con la transmisión 3D y GC de OBS; «salto» = la velocidad que se ve cambia más de 4 toques/s, unos 60 km/h, de un cuadro a otro). Con las posiciones atrasadas 200 a 600 ms, irregulares: en el tablero, de 1014 a 29-45 saltos por minuto, el mayor de 674 a ~245 km/h y los cuadros con el auto quieto de 5,4 % a 2,1 %; lejos de otros autos, de 587 a 1,5 por minuto. Sin atraso: de 104 a 33-61 por minuto y el mayor de 435 a ~250 km/h. GC de OBS: de 23 y 247 a 19 y 29 por minuto. La cámara (sin contar los cortes de toma), con atraso: de 75 a 9 saltos por minuto.
+- **Lo que queda**: los adelantamientos por el mismo carril. Como un auto nunca se dibuja encima de otro (Cote, 20 dic) ni hacia atrás (Cote, 21 dic), el que es pasado se queda quieto un momento (unos 0,25 s) hasta que el otro lo deja atrás. Quitarlo pide dejar que se toquen un momento: eso lo decide Cote.
+- Prueba: `test/api/carrera-suave.test.js` (auto que acelera, frena y usa el turbo, datos 4 por segundo con 200 a 600 ms de atraso irregular, 30 cuadros desparejos: a lo más 2 toques/s de cambio de velocidad por cuadro, nunca quieto ni hacia atrás; lo de antes daba más de 20).
+
 ## Las 500 Millas: segunda tanda de Code 2 (28 dic, Code 1; sin publicar) — VIGENTE
 
 - **«100 %» no se parte**: en `carrera-ui.js` (y sus copias `gppsim/`, `gptsim/`) el número y el % llevan espacio duro en los textos que se ven (la lámina «Así se juega», la batería de las tarjetas y de la lista del panel, el celular). Los dibujos del canvas no cambian.

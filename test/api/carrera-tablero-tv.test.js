@@ -64,7 +64,7 @@ test('los autos sin saltos: siguen a su velocidad lo que tardan de verdad en lle
     assert.equal(gpExtraSeg([5000]), 1.5, `${f}: nunca más de 1,5 s`);
     assert.match(ui, /s\.sd \+ s\.sv \* Math\.min\(xSeg, Math\.max\(0, \(now - s\.st\) \/ 1000\)\)/, `${f}: la cuenta usa el tope medido`);
     assert.match(ui, /const xSeg = g\.gp \? gpExtraSeg\(llega\.g\) : 1;/, f);
-    assert.match(ui, /if \(llega\.t\) \{ llega\.g\.push\(tn - llega\.t\); llega\.at\.push\(tn\); \}/, `${f}: mide cada cuánto llegan`);
+    assert.match(ui, /if \(llega\.t\) \{ llega\.g\.push\(Math\.max\(tn - llega\.t, sn - llega\.st\)\); llega\.at\.push\(tn\); \}/, `${f}: mide cada cuánto llegan (y, desde el 28 dic, lo viejo que llega el dato: el atraso de la red; GP SUAVE)`);
   }
 });
 

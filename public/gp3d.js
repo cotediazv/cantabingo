@@ -1052,8 +1052,12 @@
     function detras(lq, now) { // la cámara que va detrás del auto del líder, más alta que él (plano: «por detrás»)
       var p = detrasPos(lq); if (!p) return false; var k = p.k;
       var inc = (ATR.inclinacion || -11) * D2R; vF.set(HX[k] * Math.cos(inc), Math.sin(inc), HZ[k] * Math.cos(inc));
-      ecam.up.set(0, 1, 0); ecam.position.set(p.x, p.y, p.z); ecam.near = 1; ecam.fov = ATR.fov || 50; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix();
-      if (p.sube) vL.copy(OCL.lp); else vL.set(p.x + vF.x * 50, p.y + vF.y * 50, p.z + vF.z * 50); ecam.lookAt(vL); camS.n = 'atras'; camS.last = now; return true; // (más alta: mira al líder)
+      // (28 dic, Cote: «más fluida y más lineal»): si un auto la tapa a ratos, la cámara subía y bajaba de un cuadro a otro; ahora
+      // sube, baja y cambia la mirada de a poco (en unos 0,3 s), salvo al cortar a esta toma
+      var cut = camS.n !== 'atras'; var dtA = camS.last ? Math.min(0.5, Math.max(0, (now - camS.last) / 1000)) : 1; var kA = cut ? 1 : 1 - Math.exp(-dtA * 6);
+      camS.ay = cut || camS.ay == null ? p.y : camS.ay + (p.y - camS.ay) * kA; camS.as = cut || camS.as == null ? (p.sube ? 1 : 0) : camS.as + ((p.sube ? 1 : 0) - camS.as) * kA;
+      ecam.up.set(0, 1, 0); ecam.position.set(p.x, camS.ay, p.z); ecam.near = 1; ecam.fov = ATR.fov || 50; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix();
+      vL.set(p.x + vF.x * 50, camS.ay + vF.y * 50, p.z + vF.z * 50); vL.lerp(OCL.lp, camS.as); ecam.lookAt(vL); camS.n = 'atras'; camS.last = now; return true; // (más alta: mira al líder)
     }
     var bajoV = 0; function sinCorrer() { if (ecam.view) ecam.view.enabled = false; } // bajoV: la parte de abajo que tapa la franja del tablero (de 0 a 1)
     function setECam(c) { if (c) Object.keys(c).forEach(function (k) { CAMS.dron[k] = c[k]; }); ecam.aspect = CW / CH; ecam.updateProjectionMatrix(); }

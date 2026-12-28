@@ -1075,7 +1075,8 @@
         const err = est - s.p;
         // Nunca hacia atrás (Cote, 21 dic: «en ningún momento los autos van a andar para atrás»): si el servidor lo corrige hacia
         // atrás, se queda donde iba hasta que la lectura lo alcance; solo salta hacia adelante (más de media vuelta: se reconectó)
-        if (g.gp && run) { const np0 = Math.abs(err) > (M / laps()) * 0.5 ? (err > 0 ? est : s.p) : Math.max(s.p, s.p + err * Math.min(1, dt * 8)); if (np0 !== s.p) moving = true; s.u = vel; s.p = gpV() ? np0 : Math.min(M, np0); continue; } // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
+        // (Grand Prix, desde el 28 dic: no se queda quieto, frena de a poco hasta que la lectura lo alcanza; gpSigue, GP SUAVE)
+        if (g.gp && run) { const ag = s.st ? Math.max(0, (now - s.st) / 1000) : 0; const vE = s.st && ag < xSeg && est >= s.sd + s.sv * ag - 1e-6 ? vel : 0; const p0 = s.p; gpSigue(s, est, vE, dt, M / laps()); if (s.p !== p0) moving = true; if (!gpV()) s.p = Math.min(M, s.p); continue; } // (GP SUAVE) vE: lo rápido que avanza la estimación (0 si ya no se estira o llegó al tope) // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
         if (Math.abs(err) > (M / laps()) * 0.5 && (err > 0 || !run)) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta, pero corriendo nunca hacia atrás (Cote, 19 dic)
         // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
         // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
@@ -1202,7 +1203,7 @@
         for (const a of cs.slice().sort((x, y) => y.s.p - x.s.p || x.h.horse - y.h.horse)) {
           const s = a.s; const gl = s.gl == null ? 0 : s.gl; let p = s.p;
           for (let k = 0; k < 6; k++) { const q = hg.find((o) => Math.abs(o.p - p) < Lc && Math.abs(o.gl - gl) < Wl); if (!q) break; p = q.p - Lc * 1.001; }
-          const want = p - s.p; s.gpo = s.gpo == null || !racing ? want : s.gpo + (want - s.gpo) * Math.min(1, dt * 6);
+          const want = p - s.p; if (s.gpo == null || !racing) { s.gpo = want; s.gpv = 0; } else gpSuelta(s, want, dt); // (GP SUAVE: se suelta de a poco, sin tirón)
           if (s.gpo > want) s.gpo = want; // tope: nunca se ve encima, ni mientras vuelve a su lugar
           if (Math.abs(want - s.gpo) > 0.01) settling = true;
           hg.push({ p: s.p + s.gpo, gl });
@@ -1397,7 +1398,7 @@
       }
     };
     const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    const llega = { t: 0, g: [], at: [] }; // (GP FLUIDO) cada cuánto llegan de verdad las posiciones (los últimos 4 s)
+    const llega = { t: 0, st: 0, g: [], at: [] }; // (GP FLUIDO) cada cuánto llegan de verdad las posiciones (los últimos 4 s); (GP SUAVE) y lo viejo que está el dato anterior al llegar el nuevo (el atraso de la red)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => size()) : null;
     if (ro) { ro.observe(host); ro.observe(bg); } else addEventListener('resize', size);
     if (document.fonts && document.fonts.load) document.fonts.load('800 20px "Big Shoulders Display"').then(() => { for (const k of Object.keys(tagSprites)) delete tagSprites[k]; if (g) { drawTrack(bctx, g, venue, pista); kick(); } }).catch(() => {});
@@ -1418,7 +1419,7 @@
           }
         }
         if (next.phase === 'race' && next.run) {
-          { const tn = performance.now(); if (llega.t) { llega.g.push(tn - llega.t); llega.at.push(tn); } llega.t = tn; while (llega.at.length && tn - llega.at[0] > 4000) { llega.at.shift(); llega.g.shift(); } } // (GP FLUIDO)
+          { const tn = performance.now(); const sn = snow(); if (llega.t) { llega.g.push(Math.max(tn - llega.t, sn - llega.st)); llega.at.push(tn); } llega.t = tn; llega.st = next.now || sn; while (llega.at.length && tn - llega.at[0] > 4000) { llega.at.shift(); llega.g.shift(); } } // (GP FLUIDO)
           const t = next.now || snow(); const M = next.meta || 400;
           for (const h of next.horses) {
             if (h.out) continue;
@@ -2089,6 +2090,35 @@
   // lecturas de los últimos 4 s (entre 0,6 y 1,5 s): donde llegan 4 por segundo queda igual que antes (0,6 s)
   const gpExtraSeg = (gaps) => { let m = 0; for (const x of gaps || []) if (x > m) m = x; return Math.max(0.6, Math.min(1.5, (m * 1.3) / 1000)); };
   // FIN GP FLUIDO
+  // GP SUAVE (lo prueba test/api/carrera-suave.test.js). Cote (llamada, 28 dic): la transmisión de Las 500 Millas «un poco más
+  // fluida y más lineal. A ratos los autos se pegan "como unos caballazos extraños"». Medido en el tablero: el auto dibujado
+  // perseguía la posición estimada con un filtro de primer orden (8 por segundo), así que cada dato nuevo del servidor le
+  // cambiaba la velocidad de un cuadro a otro (hasta unos 500 km/h de golpe), y si el dato venía atrás quedaba quieto hasta que
+  // la estimación lo alcanzaba; al soltarse de detrás de otro auto (autitos chocadores) salía disparado. Ahora lo sigue como un
+  // resorte amortiguado: la velocidad que se ve cambia de a poco (a lo más GP_SUAVE.acel toques por segundo en cada segundo),
+  // la diferencia se corrige en unos 0,3 s, nunca va hacia atrás y al soltarse acelera suave. Solo cambia el dibujo: dónde va
+  // cada auto y quién gana lo sigue diciendo el servidor.
+  const GP_SUAVE = { w: 5, acel: 40, piso: 0.5, wSuelta: 4, acelSuelta: 20, paso: 1 / 120 };
+  const gpSigue = (s, est, vE, dt, vuelta) => { // s.p: dónde se dibuja; s.u: a qué velocidad; est: dónde va (estimado), que avanza a vE
+    const err = est - s.p;
+    if (Math.abs(err) > vuelta * 0.5) { if (err > 0) { s.p = est; s.u = vE; } return; } // más de media vuelta (se reconectó): salta, nunca hacia atrás
+    if (!(s.u >= 0)) s.u = vE;
+    const W = GP_SUAVE.w; const A = GP_SUAVE.acel; let left = Math.max(0, Math.min(0.5, dt || 0));
+    while (left > 1e-9) {
+      const h = Math.min(GP_SUAVE.paso, left); left -= h;
+      const e = est - vE * left - s.p; // la estimación en ese instante del cuadro
+      let a = Math.max(-A, Math.min(A, W * W * e + 2 * W * (vE - s.u)));
+      if (s.u + a * h < vE * GP_SUAVE.piso) a = Math.min(A, (vE * GP_SUAVE.piso - s.u) / h); // corriendo, nunca bajo la mitad de su velocidad (no se queda quieto esperando el dato)
+      s.u = Math.max(0, s.u + a * h); s.p += s.u * h;
+    }
+  };
+  const gpSuelta = (s, want, dt) => { // s.gpo: lo que se queda atrás para no montarse sobre otro (want <= 0); se pega al tiro (nunca encima), se suelta suave (antes salía disparado)
+    if (want <= s.gpo) { s.gpo = want; s.gpv = 0; return; }
+    const W = GP_SUAVE.wSuelta; const A = GP_SUAVE.acelSuelta; let left = Math.max(0, Math.min(0.5, dt || 0)); let v = s.gpv || 0;
+    while (left > 1e-9) { const h = Math.min(GP_SUAVE.paso, left); left -= h; const a = Math.max(-A, Math.min(A, W * W * (want - s.gpo) - 2 * W * v)); v += a * h; s.gpo += v * h; }
+    if (s.gpo >= want) { s.gpo = want; v = 0; } s.gpv = v;
+  };
+  // FIN GP SUAVE
   const towerRows = (st) => {
     const tb = st.tb; const now = st.now || snow(); const meta = tb.meta || 1;
     if (TW.gen !== `${st.gen}:${tb.start}`) { TW.gen = `${st.gen}:${tb.start}`; TW.hist = {}; TW.pos = {}; TW.mv = {}; TW.last = 0; TW.order = []; TW.at = 0; }
