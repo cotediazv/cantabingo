@@ -33,7 +33,7 @@ test('Las reglas están en su lugar (Rosko, desafío, versión de prueba, 500 Mi
     assert.ok(ui.includes("h.batOn ? '⚡ 100\u00a0%' : `${h.bat || 0}\u00a0%`"), `${f}: la batería de la tarjeta`);
     assert.ok(ui.includes('batería ${Math.round(h.bat || 0)}\u00a0%'), `${f}: la batería en la lista del panel`);
     assert.ok(!ui.includes("` · ahora: ${esc(st.gp.des.nombre || '')}`"), `${f}: «ahora:» no repite el título`);
-    assert.ok(ui.includes("st.gp.des.nombre !== 'La trivia de las 500 Millas' ? esc(st.gp.des.nombre) : 'en curso'"), `${f}: «ahora: en curso»`);
+    assert.ok(ui.includes("${st.gp.des && st.gp.des.nombre && st.gp.des.nombre !== 'La trivia de las 500 Millas' ? ` · ahora: ${esc(st.gp.des.nombre)}` : ''}"), `${f}: sin «ahora: La trivia…» repetido`); assert.ok(!ui.includes("'en curso'"), `${f}: sin palabras nuevas`);
   }
 });
 

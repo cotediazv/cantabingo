@@ -5,7 +5,7 @@
 ## Las 500 Millas: segunda tanda de Code 2 (28 dic, Code 1; sin publicar) — VIGENTE
 
 - **«100 %» no se parte**: en `carrera-ui.js` (y sus copias `gppsim/`, `gptsim/`) el número y el % llevan espacio duro en los textos que se ven (la lámina «Así se juega», la batería de las tarjetas y de la lista del panel, el celular). Los dibujos del canvas no cambian.
-- **«ahora:» sin repetir el título**: en el panel decía «La trivia de las 500 Millas: una pregunta cada 15 s · ahora: La trivia de las 500 Millas»; ahora dice «… · ahora: en curso» (si algún día la pregunta trae otro nombre, se muestra ese nombre).
+- **«ahora:» sin repetir el título**: en el panel decía «La trivia de las 500 Millas: una pregunta cada 15 s · ahora: La trivia de las 500 Millas»; ahora dice «La trivia de las 500 Millas: una pregunta cada 15 s», sin el «· ahora: …» repetido (la pregunta en juego sale grande justo debajo, en «📢 Pregunta de la trivia»; si algún día la pregunta trae otro nombre, se muestra «· ahora: <ese nombre>»).
 - Prueba: `test/api/revision-code2-t2.test.js`.
 
 ## Las 500 Millas: revisión de Code 2 de las pantallas del animador (28 dic, Code 1; rama `claude/animador-defectos`, sin publicar) — VIGENTE
