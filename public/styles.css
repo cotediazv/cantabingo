@@ -5227,3 +5227,24 @@ body.gc-screen.crg-nopista-on .venue-mark.vm-obs { top: 10vh; right: 10vh; }
 .cr-trivq small { display: block; font-weight: 700; opacity: .8; margin-bottom: 6px; }
 .cr-trivq b { display: block; font-size: 1.45rem; line-height: 1.25; }
 .cr-trivq ol { margin: 10px 0 0; padding-left: 1.6em; list-style: upper-alpha; font-size: 1.2rem; line-height: 1.45; }
+
+/* Control de luces del GC Light, diseño nuevo (Cote, 27 dic, aprobado el dibujo: «Está bien»): Programa y Colores a la
+   izquierda, la escalera de intensidad a la derecha y abajo Estrobo, Cabezas al escenario, Auto y Apagar del mismo tamaño */
+.lm-sc.lm-nuevo { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.lm-sc.lm-nuevo .lm-fam { margin: 2px 0 0; }
+.lm-pg, .lm-cg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.lm-cg { grid-template-columns: repeat(3, 1fr); }
+.lm-sc .lm-pg button { min-height: 46px; border-left: 1px solid rgba(255, 255, 255, .14); background: #232232; font-size: .85rem; font-weight: 800; }
+.lm-sc .lm-cg button { min-height: 46px; border: 2px solid transparent; background: var(--g, #333); font-size: .8rem; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.lm-sc .lm-pg button.on { outline: 2px solid #f4bf5a; outline-offset: -2px; background: #3a2f63; }
+.lm-sc .lm-cg button.on { border-color: #fff; outline: none; }
+.lm-b { display: none; }
+.lm-bar.lm-open .lm-b { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px; }
+.lm-bar.lm-open .lm-i { display: none; }
+.lm-bar.lm-open .lm-b button { display: block; min-height: 44px; padding: 4px; border-radius: 10px; font-size: .75rem; font-weight: 800; line-height: 1.15; color: #fff; background: #232232; border: 1px solid rgba(255, 255, 255, .16); }
+.lm-bar.lm-open .lm-b .lm-est { border-color: #e5413a; background: rgba(229, 65, 58, .25); flex: none; }
+.lm-bar.lm-open .lm-b .lm-est.on { background: #e5413a; }
+.lm-bar.lm-open .lm-b .lm-au2.on { background: #7350c8; border-color: #b9a8ee; }
+.lm-bar.lm-open .lm-b .lm-off2 { background: #5a1f24; }
+.lm-sc.lm-nuevo .lm-fam { align-self: flex-start; }
+.lm-sc .lm-cg button, .lm-sc .lm-cg button.on { border-left-width: 2px; }
