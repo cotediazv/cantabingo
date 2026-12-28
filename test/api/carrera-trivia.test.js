@@ -38,12 +38,12 @@ const sale = async (get, prevN) => {
   return st;
 };
 
-test('en vivo: 10 s para responder, una pregunta cada 30 s y el resultado recién al terminar los 10 s', async () => {
+test('en vivo: 10 s para responder, una pregunta cada 15 s y el resultado recién al terminar los 10 s', async () => {
   const srv = await startServer({ env: ENV });
   try {
     const { sid, get, pub } = await hastaLaPractica(srv);
     let st = await sale(get, 0); const d = st.gp.des;
-    assert.equal(st.cfg.gpDesSeg, 30, 'el panel parte con una pregunta cada 30 s'); assert.equal(st.gp.int, 30);
+    assert.equal(st.cfg.gpDesSeg, 15, 'el panel parte con una pregunta cada 15 s (Cote, 27 dic en la noche)'); assert.equal(st.gp.int, 15);
     assert.equal(d.tipo, 'trivia'); assert.equal(d.nombre, 'La trivia de las 500 Millas');
     assert.equal(d.dur, 10000, '10 segundos para responder'); assert.equal(d.cierre, d.at + 10000 + 1000, 'la respuesta se espera 1 s más (lo que tarda en llegar)');
     assert.equal(d.alts.length, 4); assert.equal(d.ok, undefined, 'la correcta no va a las pantallas');
@@ -69,26 +69,26 @@ test('en vivo: 10 s para responder, una pregunta cada 30 s y el resultado recié
     assert.equal(fa.pts, 100); assert.equal(fa.bien, ok, 'al terminar los 10 s: el resultado y la correcta');
     assert.equal(fb.pts, 0, 'la incorrecta: 0 (vale la primera respuesta)'); assert.equal(fb.bien, ok);
     const meA = (await srv.ok('GET', `/api/carrera?token=${a.token}`)).me; if (meA.des) assert.deepEqual(meA.des, { n: d.n, pts: 100 }, 'al terminar los 10 s, me.des con su puntaje');
-    // la siguiente: 30 s después de esta
+    // la siguiente: 15 s después de esta
     st = await sale(get, d.n);
-    assert.equal(st.gp.des.at - d.at, 30000, 'una pregunta cada 30 s');
+    assert.equal(st.gp.des.at - d.at, 15000, 'una pregunta cada 15 s');
     assert.equal(st.gp.des.dur, 10000);
     const me = (await srv.ok('GET', `/api/carrera?token=${a.token}`)).me; assert.equal(me.pts, 0, 'la práctica no da puntos');
     assert.equal(st.gp.bat[ra.h], 33, 'pero la correcta carga la batería del equipo');
   } finally { await srv.stop(); }
 });
 
-for (const [v0, cfg0] of [[15, { gpDesSeg: 15, modo: 'gp' }], [25, { gpDesSeg: 25, modo: 'gp', cfgV: 27 }]]) test(`la configuración guardada de antes (una pregunta cada ${v0} s) pasa a 30; si después el panel elige otro valor, queda`, async () => {
+for (const [v0, cfg0] of [[30, { gpDesSeg: 30, modo: 'gp', cfgV: 30 }], [25, { gpDesSeg: 25, modo: 'gp', cfgV: 27 }]]) test(`la configuración guardada de antes (una pregunta cada ${v0} s) pasa a 15; si después el panel elige otro valor, queda`, async () => {
   const srv = await startServer({ env: ENV, data: { projects: {}, sessions: {}, carrera: { cfg: cfg0 } } });
   try {
     await srv.openRoom({ theme: 'kennedy', count: 5 });
-    let st = await srv.admin.get('/api/carrera/host'); assert.equal(st.cfg.gpDesSeg, 30);
-    st = await srv.admin.post('/api/carrera/host', { action: 'cfg', cfg: { gpDesSeg: 15 } }); assert.equal(st.cfg.gpDesSeg, 15, 'el panel lo puede cambiar');
-    st = await srv.admin.post('/api/carrera/host', { action: 'new' }); assert.equal(st.cfg.gpDesSeg, 15, 'y queda al empezar otro juego');
+    let st = await srv.admin.get('/api/carrera/host'); assert.equal(st.cfg.gpDesSeg, 15);
+    st = await srv.admin.post('/api/carrera/host', { action: 'cfg', cfg: { gpDesSeg: 20 } }); assert.equal(st.cfg.gpDesSeg, 20, 'el panel lo puede cambiar');
+    st = await srv.admin.post('/api/carrera/host', { action: 'new' }); assert.equal(st.cfg.gpDesSeg, 20, 'y queda al empezar otro juego');
   } finally { await srv.stop(); }
 });
 
-test('en vivo, /gpp y /gpt: la misma trivia (10 s, cada 30 s, las 45 preguntas, el conejo y el tururín)', () => {
+test('en vivo, /gpp y /gpt: la misma trivia (10 s, cada 15 s, las 45 preguntas, el conejo y el tururín)', () => {
   const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
   assert.equal(PREGUNTAS.length, 45, 'las 45 preguntas');
   // el servidor de cada una
@@ -96,7 +96,7 @@ test('en vivo, /gpp y /gpt: la misma trivia (10 s, cada 30 s, las 45 preguntas, 
     const c = lee(f);
     assert.ok(c.includes(`const TRIV_MS = Number(process.env.${env}) || 10000;`), `${f}: 10 s`);
     assert.ok(c.includes(`require('${req}')`), `${f}: las preguntas de gpt/trivia.js`);
-    assert.match(c, /gpDesSeg: 30,/, `${f}: cada 30 s`); assert.ok(c.includes("nombre: 'La trivia de las 500 Millas'"), `${f}: el nombre de la trivia`);
+    assert.match(c, /gpDesSeg: 15,/, `${f}: cada 15 s`); assert.ok(c.includes('const meta = V * L;') && !c.includes('const ult = (V - 1) * L;'), `${f}: también en la última vuelta`); assert.ok(c.includes("nombre: 'La trivia de las 500 Millas'"), `${f}: el nombre de la trivia`);
     assert.match(c, /const tipo = 'trivia'; const dur = TRIV_MS;/, `${f}: siempre la trivia`);
     assert.match(c, /const gan = p > 0 && kindOf\(run\) !== 'prac' \? GP_DES_PTS \* d\.vale : 0;/, `${f}: la práctica sin puntos`);
     assert.match(c, /return res\.json\(yaSe \? \{ ok: true, pts: p, h, bien: d\.ok \} : \{ ok: true, h, espera: d\.at \+ d\.dur \}\);/, `${f}: sin resultado antes de tiempo`);
@@ -115,7 +115,7 @@ test('en vivo, /gpp y /gpt: la misma trivia (10 s, cada 30 s, las 45 preguntas, 
     assert.match(ui, /if \(t < 1500\) window\.GPTururin\.play\(\);/, `${f}: el tururín en el tablero`);
     assert.ok(ui.includes('if (d && now < d.at + d.dur + 500 && !(r && now - r.at < 6000 && now < d.at))'), `${f}: la franja muestra el resultado antes de anunciar la siguiente`);
     assert.ok(ui.includes("const turMudo = new URLSearchParams(location.search).has('mudo') || innerHeight > innerWidth;") && ui.includes('if (turMudo || !d ||'), `${f}: el tururín no suena con ?mudo=1 ni con el tablero de pie (como el resto del sonido)`);
-    assert.ok(ui.includes("['gpDesSeg', 'Las 500 Millas: segundos entre una pregunta de la trivia de las 500 Millas y la siguiente (10 a 30; 10 para responder y 20 de juego = 30)'],"));
+    assert.ok(ui.includes("['gpDesSeg', 'Las 500 Millas: segundos entre una pregunta de la trivia de las 500 Millas y la siguiente (10 a 30; 10 para responder y 5 de juego = 15)'],"));
     assert.ok(ui.includes("const nm = () => (lastModo === 'gp' ? 'Las 500 Millas' : 'El Gran Premio');"), `${f}: el juego se llama Las 500 Millas`);
   }
   assert.equal(lee('public/gppsim/carrera-ui.js').split('\n').slice(1).join('\n'), lee('public/gptsim/carrera-ui.js').split('\n').slice(1).join('\n'), '/gpp y /gpt: el mismo celular');

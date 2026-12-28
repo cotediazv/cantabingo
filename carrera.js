@@ -107,8 +107,8 @@ const CFG = {
   gpBatSeg: 2, // y por cuántos segundos su piloto anda al 100 %, de inmediato y solo (sin batería, al 70 %; Cote, 20 dic: «yo pedí que fuera inmediato y durara 2 segundos»)
   gpFreno: 12, // lo que baja por segundo al frenar
   gpRoce: 1.5, // lo que baja por segundo sin acelerar ni frenar
-  gpDesSeg: 30, // cada cuántos segundos una pregunta de la trivia del público (el panel lo cambia; Cote, 27 dic: «démosle 10 segundos a las preguntas, 20 segundos de juego… Así es hay más tiempo»: 10 + 20 = 30; antes 25 y, hasta el 27 dic, 15)
-  cfgV: 30, // la versión de la configuración guardada: si es anterior (o no tiene), sus 15 o 25 s pasan a 30 (fixCfg)
+  gpDesSeg: 15, // cada cuántos segundos una pregunta de la trivia del público (el panel lo cambia). Cote, 27 dic en la noche, por Duet: «Sí, cada 15 segundos» (viendo la transmisión: «aparece una pregunta de la trivia, después desaparece y no vuelve a aparecer más»): 10 para responder + 5 de juego, también en la última vuelta. Reemplaza su «10 + 20» = 30 de ese mismo día
+  cfgV: 31, // la versión de la configuración guardada: si es anterior (o no tiene), sus 25 o 30 s pasan a 15 (fixCfg)
 };
 // Grand Prix, la largada en dos filas como en la Fórmula 1 (lista de Cote del 20 dic, punto 5): la fila de adentro
 // (la de la pole) en lat -0,4 y la de afuera en +0,4
@@ -149,7 +149,7 @@ const cruzan = (st, meta, reach) => st.map((x, i) => ({ x, i })).filter(({ x }) 
 module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () => '', placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, festejo = () => {}, findPlayer, playersOf = () => ({}), notify = () => {}, venue = () => 'frida', push = () => {}, momento = (name) => require('./momentos.js').emit(name), unaCarrera = false }) {
   const blank = (cfg) => ({ sid: sidOf(), tb3: true, r13: true, r13b: true, r13c: true, r13d: true, r13e: true, r13f: true, r19: true, r19b: true, r20g: true, r20h: true, rev: 1, gen: Date.now(), phase: 'lobby', race: 0, races: 0, riders: [], vols: {}, wallets: {}, team: {}, betsUntil: 0, run: null, results: [], champion: null, best: null, reveal: null, tb: null, cfg: fixCfg(cfg || {}) }); // (fixCfg completa con CFG; la guardada de antes del 27 dic pasa a una pregunta cada 25 s)
   // Juegos guardados con la versión de las apuestas: se quedan con la configuración nueva
-  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; if ((Number(c.cfgV) || 0) < CFG.cfgV && (Number(c.gpDesSeg) === 15 || Number(c.gpDesSeg) === 25)) o.gpDesSeg = CFG.gpDesSeg; o.cfgV = CFG.cfgV; return o; }; // (Cote, 27 dic) la de antes, con una pregunta cada 15 o 25 s, pasa a 30
+  const fixCfg = (c) => { const o = {}; for (const k of Object.keys(CFG)) o[k] = c[k] != null ? c[k] : CFG[k]; if (!parseTabla(o.tabla)) o.tabla = TABLA; if ((Number(c.cfgV) || 0) < CFG.cfgV && (Number(c.gpDesSeg) === 25 || Number(c.gpDesSeg) === 30)) o.gpDesSeg = CFG.gpDesSeg; o.cfgV = CFG.cfgV; return o; }; // (Cote, 27 dic en la noche) la de antes, con una pregunta cada 25 o 30 s, pasa a 15
   const g = () => {
     if (!db.carrera || !db.carrera.team) db.carrera = blank(db.carrera && db.carrera.cfg);
     // Nunca un juego de otra sala (Cote, 13 dic: en Frida, al poner El Gran Premio salió unos 15 s el juego de prueba de la
@@ -659,11 +659,12 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (kind === 'prac') {
       if (at + dur + 1000 > run.end) return moved;
     } else {
-      if (V < 2) return moved; // una sola vuelta: es la última, sin juegos
       const st = standings(s, now); if (!st.length) return moved;
       const lead = st[0].d; const v = Math.max(6, velOf(s, st[0].r, now)); const proj = (t) => lead + (v * Math.max(0, t - now)) / 1000;
-      const ult = (V - 1) * L; // la última vuelta, sin juegos
-      if (proj(at + dur + 500) >= ult) return moved;
+      // también en la última vuelta (Cote, 27 dic: «cada 15 segundos»; antes la última vuelta iba sin juegos y casi nunca cabía la
+      // segunda pregunta): solo no se abre una que el primero ya no alcance a responder antes de cruzar la meta
+      const meta = V * L;
+      if (proj(at + dur + 500) >= meta) return moved;
     }
     G.n += 1;
     const tq = triviaNueva(G);
