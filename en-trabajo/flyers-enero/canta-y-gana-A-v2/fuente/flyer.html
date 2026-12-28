@@ -44,7 +44,7 @@ const q=new URLSearchParams(location.search),H=q.get('f')==='historia',HH=H?1920
 document.body.style.height=HH+'px';
 // medidas tomadas de los flyers v5 de Frida (post 1080x1350, historia 1080x1920)
 const M=H?{dt:150,lg:110,lw:250,foto:220,fy:+q.get('fyh')||0,fadeA:1230,fadeB:1590,sub:1348,nt:1410,nf:300,tt:1585,lu:1752,kb:1800}
-         :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:720,fadeB:1060,sub:846,nt:906,nf:280,tt:1070,lu:1222,kb:1266};
+         :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:700,fadeB:1040,sub:816,nt:876,nf:300,tt:1040,lu:1195,kb:1250};
 const f=document.getElementById('foto');f.src=q.get('foto');const Z=+(q.get('z')||1),CX=+(q.get('cx')||0.5);f.style.width=(1080*Z)+'px';f.style.left=(540-1080*Z*CX)+'px';
 f.style.top=(M.foto-M.fy)+'px';
 const fa=document.getElementById('fa');fa.style.top='0px';fa.style.height=(M.foto+140)+'px';
@@ -55,7 +55,7 @@ document.getElementById('top').style.top=M.dt+'px';document.getElementById('top'
 const lg=document.getElementById('logo');lg.style.top=M.lg+'px';lg.style.width=M.lw+'px';
 const s=document.getElementById('sub');s.style.top=M.sub+'px';s.style.fontSize='46px';s.style.letterSpacing='.12em';
 document.getElementById('nom').style.top=M.nt+'px';document.getElementById('tab').style.top=M.tt+'px';
-document.getElementById('lugar').style.top=M.lu+'px';document.getElementById('krb').style.top=M.kb+'px';if(!H)document.getElementById('krb').style.width='104px';
+document.getElementById('lugar').style.top=M.lu+'px';document.getElementById('krb').style.top=M.kb+'px';
 Promise.all([document.fonts.ready,new Promise(r=>{if(f.complete)r();else f.onload=r})]).then(()=>{
  const h=document.querySelector('.nom h1');let z=M.nf;h.style.fontSize=z+'px';while(h.scrollWidth>960&&z>60){z-=2;h.style.fontSize=z+'px'}
  document.body.setAttribute('data-listo',1)});

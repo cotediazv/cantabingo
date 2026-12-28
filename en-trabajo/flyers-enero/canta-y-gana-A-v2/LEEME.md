@@ -5,7 +5,7 @@ debería ser más grande, por ende debería verse todo mucho más con un zoom m�
 
 Cambios respecto de `../canta-y-gana-AC/` (A):
 1. Foto más grande: zoom 1,6 en el post y 2,0 en la historia, centrada en las tres cantantes.
-2. Título más abajo: «La Lotería del Despecho» + «CANTA Y GANA» y la tabla bajan unos 55 px en el post y 40 en la historia.
+2. Título más abajo: «La Lotería del Despecho» + «CANTA Y GANA» y la tabla bajan unos 26 px en el post (lo que deja el pie igual al v5) y 40 en la historia.
 3. Limpieza (Code 0): se borraron a mano las letras inventadas de la banda de la reina.
 
 Fallas de IA que NO se pudieron limpiar a mano (necesitan relleno generativo, Photoshop o similar):
