@@ -1910,8 +1910,10 @@ namespace KRB {
         if ((v = Arg(query, "prog")) != null && (v == "trad" || v == "ritmo" || v == "intenso" || v == "jugado") && v != djProg) { djProg = v; Bitacora.Anotar("DJ: programa " + v); try { File.WriteAllText(Path.Combine(Root, "programa.txt"), v); } catch {} }
         // Cote (27 dic): «si despues de 2 minutos o 3 minutos no hay actividad… Si esta en stand-by, no pasa nada. Si esta en previa y
         // paso mas de 2 minutos y no hay algun cambio de escena, empieza a cambiar automatico»: con el Auto apagado y una escena puesta
-        // en la Previa, sin juego, a los 2 minutos sin cambios el Automatico se prende solo. En el Show, si el DJ lo apago, queda manual.
-        if (!djAuto && !juegoManda && djEscena >= 0 && djGrupo == "Previa" && (DateTime.UtcNow - djCambio).TotalSeconds >= 120) {   // solo en la Previa (consejo, 28 dic)
+        // sin juego, a los 2 minutos sin cambios el Automatico se prende solo (en la Previa y en el Show).
+        // Cote (28 dic, por Duet): «En todo, menos en el stand-by y en las cabezas»: no en Standby, ni en el nivel de las mini cabezas
+        // (Escenario), ni mientras alguien tiene tomadas las cabezas grandes.
+        if (!djAuto && !juegoManda && djEscena >= 0 && djGrupo != "" && djGrupo != "Standby" && djGrupo != "Escenario" && tomadas.Count == 0 && (DateTime.UtcNow - djCambio).TotalSeconds >= 120) {
           djAuto = true; djCambio = DateTime.MinValue; Bitacora.Anotar("DJ: Automatico encendido solo (2 minutos sin cambio de escena)"); }
         // «Auto musica» ya no existe: un aparato viejo que mande musica=1 ya NO prende el Automatico (Cote: la musica no manda nada)
         if (Arg(query, "musica") == "1") Bitacora.Anotar("DJ: un aparato pidio Auto musica (ya no existe; no se cambia nada)");

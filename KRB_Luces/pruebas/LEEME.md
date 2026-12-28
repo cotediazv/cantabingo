@@ -84,3 +84,10 @@ con otra escena vuelve el candado sin verde. Tarda ~5 min. Antes: `node -e "requ
 ../candados.txt).
 
     mcs -r:krb.dll -out:prueba-auto.exe prueba-auto.cs && mono prueba-auto.exe ..
+
+## Ciclos del Show (`prueba-ciclos.js`)
+
+A 90, 100 y 128 BPM: el parpadeo de Show fuerte (Rítmico y Muy intenso) y la ráfaga de Jugado caen dentro de la frase de
+32 tiempos, también después del freno del Dell, así que se ven aunque el Automático cambie la escena en cada frase.
+
+    node prueba-ciclos.js http://127.0.0.2:8791/ipad.html

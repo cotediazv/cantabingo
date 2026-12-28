@@ -704,6 +704,7 @@ const VERDE_MAX = 50;
 function sinTurquesa(col){ if (!col) return col;
   if (col.r < 100 && col.g > VERDE_MAX) col.g = VERDE_MAX;
   // Cote, 18 dic: «evita el verde amarilloso»: los amarillos sin azul no pasan de 45 % de verde respecto del rojo (quedan dorados)
+  // (excepción a propósito: el color «amarillo» va a 255/190/0 en valoresGrupo; Cote, 27 dic: «Déjalo amarillo». No «arreglarlo»)
   if (col.r >= 150 && col.b < 80 && col.g > col.r * 0.45) col.g = Math.round(col.r * 0.45);
   return col; }
 function sinVerde(c){ if (!c || !c.colores) return; if (c.colores.azul) c.colores.verde = { ...c.colores.azul }; if (c.colores.rosa) c.colores.lima = { ...c.colores.rosa };
@@ -3557,14 +3558,17 @@ function jugadoCapas(G, a){
   const abajo = djAbajo(), arriba = djArriba(), mini = djMini(), cabs = djCabezas(), c12 = djCab12(), c3 = cabs.filter(id => !c12.includes(id));
   const T = N(G.t.length).map(j => gamaTono(G, j)), n = T.length, rafaga = [4, 8, 8, 12][a - 3], calma = 32 - rafaga;
   const cada = a >= 5 ? 2 : 4, miniCada = a >= 4 ? 1 : 2, pasos = [];
-  for (let h = 0; h < calma * 2; h++){ const g = Math.floor(h / 2), f = Math.floor(g / cada);
+  // pasos de medio tiempo; si medio tiempo dura menos de 0,36 s el Dell los alargaría (MinPaso) y la frase duraría el doble: entonces
+  // pasos de un tiempo, para que la ráfaga caiga siempre dentro de la frase de 32 tiempos (consejo, 28 dic)
+  const medio = 30 / Math.max(60, djEstado.bpm || 100) >= 0.36, PT = medio ? 2 : 1;
+  for (let h = 0; h < calma * PT; h++){ const g = Math.floor(h / PT), f = Math.floor(g / cada);
     pasos.push(pasoColor({ ...grupos(abajo, T[0]), ...grupos(arriba, f % 2 ? T[(1 + Math.floor(f / 2)) % n] : T[0]),
-      ...grupos(mini, Math.floor(h / miniCada) % 2 ? T[(2 + f) % n] : T[1 % n]) }, { ...grupos(abajo, 100), ...grupos(arriba, 100), ...grupos(mini, 100) })); }
-  for (let h = 0; h < rafaga * 2; h++){ const on = h % 2 === 0;
-    pasos.push(pasoColor({ ...grupos(abajo, on ? T[0] : null), ...grupos(arriba, on ? null : T[(1 + Math.floor(h / 4)) % n]), ...grupos(mini, on ? 'blanco' : T[1 % n]) },
+      ...grupos(mini, Math.floor(h * 2 / PT / miniCada) % 2 ? T[(2 + f) % n] : T[1 % n]) }, { ...grupos(abajo, 100), ...grupos(arriba, 100), ...grupos(mini, 100) })); }
+  for (let h = 0; h < rafaga * PT; h++){ const on = h % 2 === 0;
+    pasos.push(pasoColor({ ...grupos(abajo, on ? T[0] : null), ...grupos(arriba, on ? null : T[(1 + Math.floor(h * 2 / PT / 4)) % n]), ...grupos(mini, on ? 'blanco' : T[1 % n]) },
       { ...grupos(abajo, on ? 100 : 0), ...grupos(arriba, on ? 0 : 100), ...grupos(mini, 100) })); }
   const blanco = grupos(c12, 'blanco_calido'), solo = (o, ids) => { const x = {}; ids.forEach(id => { if (o[id]) x[id] = o[id]; }); return x; };
-  const out = [capa('col', pasos, 0.5, 0),
+  const out = [capa('col', pasos, 1 / PT, 0),
     capa('mini', N(16).map(() => pasoPos(grupos(mini, posMini()))), a >= 5 ? 1 : 2, 0.3),
     { ...capa('cabezas', [pasoPos(solo(posCabEscena(), c12))], 0, 0), seg: 60 },
     capa('blanco', [pasoColor(blanco, grupos(c12, 100)), pasoColor(blanco, grupos(c12, a >= 5 ? 45 : 70))], 32, 0.6)];
@@ -3618,8 +3622,10 @@ function showRitmo(G, a){
   // destellos por segundo), a 100 BPM K = 3 (2,5), a 90 BPM K = 4 (3,0), a 128 BPM K = 2 (2,1).
   const bpm = Math.max(60, Math.min(180, djEstado.bpm || 100));
   let K = Math.max(1, Math.round(360 / bpm)); while (K > 1 && bpm * K / 120 > 2.9) K--;
-  const CLIMAX = 56, pasos = []; let sub = 0;
-  for (let k = 0; k < 64; k++){
+  // ciclo de una frase (32 tiempos) con el clímax en el último par de compases: el Automático cambia en el borde de una frase,
+  // así que el parpadeo siempre alcanza a verse (consejo, 28 dic; antes 64 tiempos y el cambio llegaba antes del clímax)
+  const CLIMAX = 24, pasos = []; let sub = 0;
+  for (let k = 0; k < 32; k++){
     const [p0, p1, m, partida] = BARRAS[Math.floor(k / 4) % 4], x = k % 2 ? p1 : p0, y = partida ? (k % 2 ? p0 : p1) : x;
     const xm = m === AM ? (k % 2 ? AM : RO) : m;                      // rojo con rayos amarillos: las mini alternan amarillo y rojo
     for (let h = 0; h < K; h++, sub++){ const prende = k < CLIMAX || sub % 2 === 0, cx = k >= CLIMAX ? (k % 2 ? RO : AZ) : x, cy = k >= CLIMAX ? cx : y;

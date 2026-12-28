@@ -1,11 +1,12 @@
 // Prueba del Automatico de Kennedy (Cote, 27 dic; consejo, 28 dic), con el codigo real del Dell en simulacion, sin cable:
 //   1) con el Auto prendido, tocar una escena no le borra el tiempo: el Automatico no la cambia antes de ~19 s (borde de frase
 //      mas cercano a los 30 s) y tocar no apaga el Auto;
-//   2) Show con el Auto apagado: a los 2 minutos sigue manual (Cote: «Si el DJ le quita el auto… manual»);
-//   3) Previa con el Auto apagado: a los 2 minutos sin cambio de escena el Auto se prende solo;
-//   4) los botones de base cambian el grupo del Automatico (modo=Show);
+//   2) Standby con el Auto apagado: a los 2 minutos no pasa nada;
+//   3) Show con el Auto apagado: a los 2 minutos sin cambio de escena el Auto se prende solo (Cote, 28 dic: «En todo, menos
+//      en el stand-by y en las cabezas»);
+//   4) los botones de base cambian el grupo del Automatico (modo=Standby: ya no vuelve solo);
 //   5) Super verde sale verde en la salida (excepcion al candado «sin verde»); otra escena: el candado vuelve.
-// Uso (desde KRB_Luces/pruebas; tarda ~5 min):
+// Uso (desde KRB_Luces/pruebas; tarda ~7 min):
 //   node -e "require('./candados')('..')"   (arma ../candados.txt; borrarlo despues)
 //   sed -n "/^\$cs = @'/,/^'@/p" ../krb_luces.ps1 | sed '1d;$d' > krb.cs
 //   mcs -langversion:5 -warn:4 -warnaserror -target:library -out:krb.dll krb.cs
@@ -45,21 +46,24 @@ class PruebaAuto {
     double t1 = Esperar("Previa", 50);
     Ok(t1 >= 18.5, "la escena tocada dura " + t1.ToString("0.0") + " s antes del Automatico (debe ser ~19 a 38 s, nunca poco)");
 
-    // 2) Show con el Auto apagado: sigue manual a los 2 minutos
-    Get("/api/dj?escena=3&nombre=" + E("Show · Tres") + "&int=100"); Get("/api/dj?auto=0");
+    // 2) Standby con el Auto apagado: a los 2 minutos no pasa nada (Cote: «menos en el stand-by»)
+    Get("/api/dj?escena=3&nombre=" + E("Standby · Tres") + "&int=100"); Get("/api/dj?auto=0");
     Thread.Sleep(125000);
-    string r2 = Get("/api/dj?turno=1,2,3,4&grupo=Show");
-    Ok(Val(r2, "auto") == "false", "Show con el Auto apagado: a los 2 minutos sigue manual (auto " + Val(r2, "auto") + ")");
+    string r2 = Get("/api/dj?turno=1,2,3,4&grupo=Standby");
+    Ok(Val(r2, "auto") == "false", "Standby con el Auto apagado: a los 2 minutos sigue apagado (auto " + Val(r2, "auto") + ")");
 
-    // 4) boton de base: el grupo pasa a Previa con modo=Previa
-    Get("/api/dj?modo=Previa");
-    // 3) Previa con el Auto apagado: a los 2 minutos se prende solo
-    Get("/api/dj?auto=1"); Get("/api/dj?auto=0");                    // apagado ahora: cuenta desde aqui
+    // 3) Show con el Auto apagado: a los 2 minutos sin cambio se prende solo (Cote, 28 dic: «En todo, menos en el stand-by y en las cabezas»)
+    Get("/api/dj?escena=4&nombre=" + E("Show · Cuatro") + "&int=100");
     Thread.Sleep(60000);
-    Ok(Val(Get("/api/dj"), "auto") == "false", "Previa: al minuto sigue apagado");
+    Ok(Val(Get("/api/dj"), "auto") == "false", "Show: al minuto sigue apagado");
     Thread.Sleep(62000);
     string r3 = Get("/api/dj");
-    Ok(Val(r3, "auto") == "true", "Previa (grupo puesto con modo=Previa): a los 2 minutos sin cambio el Automatico se prende solo (auto " + Val(r3, "auto") + ")");
+    Ok(Val(r3, "auto") == "true", "Show: a los 2 minutos sin cambio el Automatico se prende solo (auto " + Val(r3, "auto") + ")");
+
+    // 4) boton de base: modo=Standby cambia el grupo y el Auto apagado ya no vuelve
+    Get("/api/dj?modo=Standby"); Get("/api/dj?auto=0");
+    Thread.Sleep(125000);
+    Ok(Val(Get("/api/dj"), "auto") == "false", "boton de base a Standby (modo): a los 2 minutos sigue apagado");
 
     // 5) Super verde en la salida: perimetrales (direccion 81: r 82, g 83, b 84)
     Get("/api/dj?escena=5&nombre=" + E("Previa · Súper verde") + "&int=100");
