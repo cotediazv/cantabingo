@@ -124,9 +124,18 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const nombre = venue === 'frida' && dow === 0 ? 'TARDE DE JUEGOS' : 'NOCHE DE JUEGOS';
     return String(txt).split(/\s*\+\s*/).map((p) => (JUEGO_RE.test(up(p)) ? nombre : p)).join(' + ');
   };
+  // Cartelera oficial de enero 2027 (Cote, 28 dic: la pegó en el chat de Code 0 y pidió «Cárgalos tú»): mientras el GC Show no
+  // mande la pestaña de enero, la semana y el «A continuación» toman de aquí el show de cada día. Apenas llegue la pestaña de
+  // la GLOSA, manda la GLOSA. Los dobles van sin el intérprete (Cote, 22 dic: sin «por»); los tributos, con su banda.
+  const ENE27 = {
+    kennedy: { 2: 'TRIBUTO A AEROSMITH (CRAZY)', 8: 'ESPECIAL BALADA ITALIANA (MATÍAS FAJARDO)', 9: 'TRIBUTO A JULIETA VENEGAS (DANNA SÁNCHEZ & KARAROCK BAND)', 15: 'ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)', 16: 'TRIBUTO A CREEDENCE (CREEDENCE SHOW)', 22: 'ESPECIAL 90S (CARLOS CLEAVER)', 23: 'TRIBUTO A CRANBERRIES (FRUTOS ROJOS)', 29: 'ESPECIAL 70S & ONDA DISCO (CRISTIAN PINCHEIRA)', 30: 'TRIBUTO A GIPSY KINGS (CALLE FLAMENCA)' },
+    tobalaba: { 8: 'NOCHE DE JUEGOS XL + ESPECIAL KRB ROCK LATINO', 15: 'NOCHE DE JUEGOS XL + ESPECIAL KRB 90S', 22: 'NOCHE DE JUEGOS XL + ESPECIAL KRB POP LATINO', 29: 'NOCHE DE JUEGOS XL + ESPECIAL KRB HITS 2000' },
+    frida: { 2: 'CANTA Y GANA', 3: 'TARDE DE JUEGOS', 8: 'DOBLE DE MARC ANTHONY', 9: 'CANTA Y GANA', 10: 'TARDE DE JUEGOS', 15: 'DOBLE DE CELIA CRUZ', 16: 'CANTA Y GANA', 17: 'TARDE DE JUEGOS', 22: 'DOBLE DE THALÍA', 23: 'CANTA Y GANA', 24: 'TARDE DE JUEGOS', 29: 'DOBLE DE SELENA', 30: 'CANTA Y GANA', 31: 'TARDE DE JUEGOS' },
+  };
   const showOf = (data, n, venue) => {
     const t = tabFor(data, n.m);
-    const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d) : null;
+    const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d && clean(x.show, 160)) : null;
+    if (!row && n.y === 2027 && n.m === 1) return (ENE27[venue] || {})[n.d] || ''; // enero 2027 sin ese día en la GLOSA
     return row ? conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show))) : '';
   };
   // Mes de la pestaña leída, ej. «NOVIEMBRE26 MASTER TOTAL» → 11
@@ -236,7 +245,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       const n = night(i);
       // Solo el mes en curso, hasta que Cote diga (Cote por Duet, 19 dic: «Todavía no hay que mostrar enero»); antes (27 nov)
       // la semana seguía con los primeros días del mes siguiente
-      if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE !== '1') break; // CARTELERA_MES_SIGUIENTE=1 (en Render) lo vuelve a mostrar
+      if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE === '0') break; // (Cote, 28 dic: «Cárgalos tú»: ya se muestra enero) CARTELERA_MES_SIGUIENTE=0 lo vuelve a esconder
       if (cerr(n)) continue; // el día cerrado no sale (antes, 19 dic, salía «CERRADO»); no cuenta entre los 6 días con actividades
       const hours = hoursOf(data, n.dow, n, venue);
       const show = showOf(data, n, venue);

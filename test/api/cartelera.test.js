@@ -126,3 +126,19 @@ test('sin horarios en la GLOSA: se usan las horas del mes anterior y vuelven las
   assert.equal(c.horasRespaldo, false);
   assert.equal((await srv2.ok('GET', '/api/light?local=frida')).horasRespaldo, false);
 });
+
+// Cartelera de enero 2027 (Cote, 28 dic: pegó la cartelera oficial y pidió «Cárgalos tú»): sin la pestaña de enero en la
+// GLOSA, la semana ya muestra los primeros días de enero con su show
+test('cartelera: enero 2027 se ve desde diciembre aunque la GLOSA no traiga su pestaña', async () => {
+  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-28T16:00:00-03:00' } });
+  srvs.push(srv);
+  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [], horarios };
+  const k = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  const sab2 = k.week.find((d) => d.date === 2 && d.month === 1);
+  assert.ok(sab2, 'el sábado 2 de enero sale en la semana');
+  assert.match(sab2.show, /AEROSMITH/);
+  const f = await srv.ok('GET', '/api/light/cartelera?local=frida');
+  assert.equal((f.week.find((d) => d.date === 3 && d.month === 1) || {}).show, 'TARDE DE JUEGOS');
+  // el viernes 1 no tiene show
+  assert.ok(!f.week.some((d) => d.date === 1 && d.month === 1 && d.show));
+});
