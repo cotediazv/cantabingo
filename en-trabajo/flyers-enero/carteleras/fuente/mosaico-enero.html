@@ -49,7 +49,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 <script>
 const Q=new URLSearchParams(location.search),l=Q.get('l')||'kennedy',story=Q.get('f')==='historia',H=story?1920:1350,B='ene/2027-01-';
 const set=(k,v)=>document.documentElement.style.setProperty(k,v);set('--H',H+'px');
-// [fecha, línea chica, nombre, recorte del flyer, centro de la cara x, y (fracción del recorte)]
+// [fecha, línea chica, nombre, recorte del flyer, centro de la cara x, y: con `ay` en el local, y = lo más alto de la cabeza o de las manos (fracción del recorte); sin `ay`, centro de la cara]
 // Textos tal como en cada flyer de enero; horarios de cada local como en sus flyers de enero (cartelera-2027.js).
 const LOC={
  kennedy:{ay:.06,ac:'#a58bf0',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,520],
