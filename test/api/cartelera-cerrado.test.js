@@ -38,11 +38,11 @@ test('Información: el «Show de hoy» sale con el GC del show (artista y foto)'
   assert.match(ui.slice(i, f), /if \(title === '⭐ Show de hoy' && t2on\(\)\) \{\s+\/\/[^\n]*\n[^\n]*\n\s+box\.innerHTML = gvHTML\(c, st\.venue\);/);
 });
 
-// Cote por Duet, 19 dic: «Todavía no hay que mostrar enero»: la semana se queda en el mes en curso (con
-// CARTELERA_MES_SIGUIENTE=1 vuelve a seguir con el mes siguiente, como desde el 27 nov)
-test('la cartelera de la semana no muestra enero todavía', async () => {
+// Cote por Duet, 19 dic: «Todavía no hay que mostrar enero»; desde el 28 dic (Cote: «Cárgalos tú») enero sí se muestra.
+// CARTELERA_MES_SIGUIENTE=0 deja la semana en el mes en curso, como entre el 19 y el 28 dic
+test('con CARTELERA_MES_SIGUIENTE=0 la cartelera de la semana se queda en el mes en curso', async () => {
   resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', horarios, cartelera: [{ dia: 'SABADO 26', show: 'DOBLE DE LUIS MIGUEL' }] };
-  const s2 = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-26T15:00:00-03:00' } });
+  const s2 = await startServer({ env: { CARTELERA_MES_SIGUIENTE: '0', GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-26T15:00:00-03:00' } });
   try {
     const c = await s2.ok('GET', '/api/light/cartelera?local=kennedy');
     assert.ok(c.week.length > 0); assert.ok(c.week.every((d) => d.month === 12), JSON.stringify(c.week.map((d) => [d.date, d.month])));

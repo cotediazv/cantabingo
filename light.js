@@ -124,10 +124,22 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     const nombre = venue === 'frida' && dow === 0 ? 'TARDE DE JUEGOS' : 'NOCHE DE JUEGOS';
     return String(txt).split(/\s*\+\s*/).map((p) => (JUEGO_RE.test(up(p)) ? nombre : p)).join(' + ');
   };
+  // Cartelera oficial de enero 2027 (Cote, 28 dic: la pegó en el chat de Code 0 y pidió «Cárgalos tú»): mientras el GC Show no
+  // mande la pestaña de enero, la semana y el «A continuación» toman de aquí el show de cada día. Apenas llegue la pestaña de
+  // la GLOSA, manda la GLOSA. Los dobles van sin el intérprete (Cote, 22 dic: sin «por»); los tributos, con su banda.
+  const ENE27 = {
+    kennedy: { 2: 'TRIBUTO A AEROSMITH (CRAZY)', 8: 'ESPECIAL BALADA ITALIANA (MATÍAS FAJARDO)', 9: 'TRIBUTO A JULIETA VENEGAS (DANNA SÁNCHEZ & KARAROCK BAND)', 15: 'ESPECIAL SALSA (MIGUEL ÁNGEL CABALLERO)', 16: 'TRIBUTO A CREEDENCE (CREEDENCE SHOW)', 22: 'ESPECIAL 90S (CARLOS CLEAVER)', 23: 'TRIBUTO A CRANBERRIES (FRUTOS ROJOS)', 29: 'ESPECIAL 70S & ONDA DISCO (CRISTIAN PINCHEIRA)', 30: 'TRIBUTO A GIPSY KINGS (CALLE FLAMENCA)' },
+    tobalaba: { 8: 'NOCHE DE JUEGOS XL + ESPECIAL KRB ROCK LATINO', 15: 'NOCHE DE JUEGOS XL + ESPECIAL KRB 90S', 22: 'NOCHE DE JUEGOS XL + ESPECIAL KRB POP LATINO', 29: 'NOCHE DE JUEGOS XL + ESPECIAL KRB HITS 2000' },
+    frida: { 2: 'CANTA Y GANA', 3: 'TARDE DE JUEGOS', 8: 'DOBLE DE MARC ANTHONY', 9: 'CANTA Y GANA', 10: 'TARDE DE JUEGOS', 15: 'DOBLE DE CELIA CRUZ', 16: 'CANTA Y GANA', 17: 'TARDE DE JUEGOS', 22: 'DOBLE DE THALÍA', 23: 'CANTA Y GANA', 24: 'TARDE DE JUEGOS', 29: 'DOBLE DE SELENA', 30: 'CANTA Y GANA', 31: 'TARDE DE JUEGOS' },
+  };
   const showOf = (data, n, venue) => {
     const t = tabFor(data, n.m);
-    const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d) : null;
-    return row ? conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show))) : '';
+    const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d && clean(x.show, 160)) : null;
+    if (!row && n.y === 2027 && n.m === 1) return (ENE27[venue] || {})[n.d] || ''; // enero 2027 sin ese día en la GLOSA
+    if (!row) return '';
+    const nom = conJuegos(venue, n.dow, conTipo(venue, n, showName(row.show)));
+    // Dobles sin «por» (Cote, 22 dic: «solo el nombre del intérprete» en los flyers; en las pantallas, solo el doble)
+    return n.y === 2027 && /^DOBLE DE /.test(up(nom)) ? clean(nom.replace(/\s*\([^()]*\)\s*$/, ''), 160) : nom;
   };
   // Mes de la pestaña leída, ej. «NOVIEMBRE26 MASTER TOTAL» → 11
   const MONTHS = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
@@ -144,7 +156,18 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // Si la cartelera de Programación trae horarios para ese mes, no se usan las horas de respaldo (consejo, 22 dic)
   const conCartelera = (venue, n) => { const f = n || night(0); try { return [0, 1, 2, 3, 4, 5, 6].some((d) => (progHoras(venue, f.y, f.m, d) || []).length); } catch (e) { return false; } };
   const sinHorarios = (data, n, venue) => !!data && !fromGlosa(data, n).length && !(venue && conCartelera(venue, n));
+  // Horarios de enero 2027 en Frida y Tobalaba (Cote, 28 dic: la cartelera oficial que pegó; con lo que dijo el 22 dic: en
+  // Frida sin «Karaoke y fiesta» ni cierre de noche): mandan sobre los de la GLOSA y Programación, que traían los del viernes
+  // en el sábado de Frida, el domingo sin cierre y Tobalaba sin cierre
+  const HE = (t) => t.split(' · ').map((x) => { const m = x.match(/^(.*) (\d{1,2}:\d{2})$/); return { time: m[2], label: m[1].toUpperCase() }; });
+  const H_ENE27 = {
+    frida: { 5: HE('Música 19:00 · Previa en vivo 19:30 · Karaoke 20:00 · Dobles 21:00 · Karaoke interactivo 22:00'), 6: HE('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00'), 0: HE('Música 13:30 · Tarde de juegos 14:15 · Cierre 16:15') },
+    tobalaba: { 5: HE('Música 18:30 · Previa 19:00 · Noche de juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30') },
+  };
   const hoursOf = (data, dow, n, venue) => {
+    const f0 = n || night(0);
+    const fija = f0.y === 2027 && f0.m === 1 && ((H_ENE27[venue] || {})[dow]);
+    if (fija) return fija.map((x) => ({ ...x }));
     let list;
     // La cartelera manda (Cote, 22 dic: «Lo que está en la cartelera es lo oficial. El resto, todo tiene que cambiar en base a
     // eso»; Code 0: la Sala, la tele y la web toman los horarios de la cartelera de Programación): si el mes tiene horarios en la
@@ -236,7 +259,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       const n = night(i);
       // Solo el mes en curso, hasta que Cote diga (Cote por Duet, 19 dic: «Todavía no hay que mostrar enero»); antes (27 nov)
       // la semana seguía con los primeros días del mes siguiente
-      if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE !== '1') break; // CARTELERA_MES_SIGUIENTE=1 (en Render) lo vuelve a mostrar
+      if (n.m !== today.m && process.env.CARTELERA_MES_SIGUIENTE === '0') break; // (Cote, 28 dic: «Cárgalos tú»: ya se muestra enero) CARTELERA_MES_SIGUIENTE=0 lo vuelve a esconder
       if (cerr(n)) continue; // el día cerrado no sale (antes, 19 dic, salía «CERRADO»); no cuenta entre los 6 días con actividades
       const hours = hoursOf(data, n.dow, n, venue);
       const show = showOf(data, n, venue);

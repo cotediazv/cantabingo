@@ -126,3 +126,33 @@ test('sin horarios en la GLOSA: se usan las horas del mes anterior y vuelven las
   assert.equal(c.horasRespaldo, false);
   assert.equal((await srv2.ok('GET', '/api/light?local=frida')).horasRespaldo, false);
 });
+
+// Cartelera de enero 2027 (Cote, 28 dic: pegó la cartelera oficial y pidió «Cárgalos tú»): sin la pestaña de enero en la
+// GLOSA, la semana ya muestra los primeros días de enero con su show
+test('cartelera: enero 2027 se ve desde diciembre aunque la GLOSA no traiga su pestaña', async () => {
+  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-28T16:00:00-03:00' } });
+  srvs.push(srv);
+  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [], horarios };
+  const k = await srv.ok('GET', '/api/light/cartelera?local=kennedy');
+  const sab2 = k.week.find((d) => d.date === 2 && d.month === 1);
+  assert.ok(sab2, 'el sábado 2 de enero sale en la semana');
+  assert.match(sab2.show, /AEROSMITH/);
+  const f = await srv.ok('GET', '/api/light/cartelera?local=frida');
+  assert.equal((f.week.find((d) => d.date === 3 && d.month === 1) || {}).show, 'TARDE DE JUEGOS');
+  // el viernes 1 no tiene show
+  assert.ok(!f.week.some((d) => d.date === 1 && d.month === 1 && d.show));
+});
+
+test('cartelera de enero 2027: horarios oficiales de Frida y Tobalaba, y los dobles sin «por»', async () => {
+  const srv = await startServer({ env: { GLOSA_TEST_URL: `http://localhost:${mock.address().port}/glosa`, KRB_FECHA: '2026-12-28T16:00:00-03:00' } });
+  srvs.push(srv);
+  const ENE = { pestana: 'ENERO27 MASTER TOTAL', cartelera: [{ dia: 'VIERNES 8', show: 'DOBLE DE MARC ANTHONY "GASPAR MONDACA"' }] };
+  resp = { pestana: 'DICIEMBRE26 MASTER TOTAL', cartelera: [], horarios, meses: [ENE] };
+  const f = await srv.ok('GET', '/api/light/cartelera?local=frida');
+  const d = (x) => f.week.find((w) => w.date === x && w.month === 1);
+  assert.equal(d(8).show, 'DOBLE DE MARC ANTHONY');
+  assert.deepEqual(d(2).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO', '20:00 JUEGOS Y DESPECHO', '22:00 KARAOKE INTERACTIVO']);
+  assert.deepEqual(d(3).hours.map((h) => h.time), ['13:30', '14:15', '16:15']);
+  const t = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
+  assert.equal(t.week.find((w) => w.date === 8 && w.month === 1).hours.at(-1).label, 'CIERRE');
+});
