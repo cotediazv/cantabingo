@@ -81,3 +81,9 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 1. «tiene que salir quien hace los tributos, el doble… en el costado opuesto»: en la línea de «Doble de / Tributo a / Especial» va, al lado contrario, el nombre de quien lo hace, sin «por», tal como aparece en los flyers aprobados (lista que entregó Code 0).
 2. Tobalaba, «no me gusta cómo se ve con tanta gente»: un solo artista por viernes (el del centro de cada ilustración), sacado de la ilustración original, entero, sin zoom y con su fondo. Para que quepa entero, las cajas van en 4 columnas verticales en vez de 2 filas de 2. El viernes 8 usa el dibujo corregido de Jorge González (pelo blanco) en las dos piezas. Ya no hay marco crema.
 3. Sin año en ninguna parte (revisado).
+
+## Correcciones del 29 dic, 22:14 (Cote por Duet)
+
+1. Frida: el nombre de quien hace el doble va arriba a la izquierda de la caja, en el espacio libre y al costado opuesto al artista. Se lee bien y no lo tapa.
+2. Kennedy: todos los nombres de quienes hacen el tributo o el especial van del mismo tamaño. Cuando un nombre es largo («Danna Sánchez & Kararock Band») pasa a una segunda línea en vez de achicarse.
+3. Tobalaba: vuelve a 2×2 y sin placa detrás del texto. Por ahora muestra la ilustración original completa (3 artistas), hasta que Cote decida cómo se deja un solo artista: sin que se asome nadie, eso exige borrar a los de al lado y rehacer el fondo con IA, y eso necesita su autorización.
