@@ -50,3 +50,9 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 - A la izquierda van los 4 viernes. A la derecha, una caja de los sábados («Sábados 2 · 9 · 16 · 23 · 30», La Lotería del Despecho, Canta y Gana, con la foto del flyer de Canta y Gana) a la altura de los 2 primeros viernes, y una caja de los domingos («Domingos 3 · 10 · 17 · 24 · 31», Con Gonzalo de Santa María, Tarde de juegos, con los 5 conejos) a la altura de los 2 últimos.
 - Las letras de los títulos no se achicaron.
 - Recortes nuevos: `ene/2027-01-sab_frida-kahlo_canta-y-gana.jpg` (de la foto de Canta y Gana A v3, de 300,700 a 1500,2200) y `ene/2027-01-dom_frida-kahlo_tarde-de-juegos.jpg` (del flyer de los conejos, sin sus textos, de 0,150 a 1080,832).
+
+## Correcciones de Cote a Frida (29 dic, por Duet)
+
+1. «el fondo es completo, no tiene que ser así»: detrás de cada caja va la misma foto, a todo el ancho y difuminada, así que ya no quedan franjas ni bordes rectos a los lados. Se aplica en los 3 locales, porque Kennedy y Tobalaba tenían las mismas líneas.
+2. Domingo en la historia: los 5 conejos se ven enteros y centrados, sobre su propio fondo difuminado, sin franja lisa arriba ni corte con vacío abajo.
+3. Viernes de Frida: cada doble se ve con todo el alto de su recorte (más cuerpo que antes). El orden de las cajas y el tamaño de los títulos no cambiaron.
