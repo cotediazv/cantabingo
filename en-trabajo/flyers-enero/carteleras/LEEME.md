@@ -68,3 +68,10 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 - Frida, domingos: se usa la escena original de los conejos, sin los textos del flyer, en el formato de cada pieza (post e historia). No quedan franjas ni vacíos.
 - Tobalaba: cada viernes usa la ilustración original completa (los 3 artistas), no un recorte de la cara. El texto queda abajo, sobre los cuerpos.
 - Kennedy: no se tocó (Cote: le gustó la historia). Sus cajas ya usan la foto del artista, sin texto de flyer.
+
+## Cambios de Cote del 29 dic, 22:00–22:02 (por Duet)
+
+1. «sin efecto de oscurecimiento en los bordes. No, nada de eso»: se quitaron todos los degradados oscuros de las cajas, en los 3 locales, post e historia. El texto se lee gracias a su propia sombra. En Tobalaba, como la ilustración tiene mucho color, el texto va sobre una placa oscura solo del tamaño del texto.
+2. Tobalaba: la ilustración original llena la caja completa. En la historia se usa la versión vertical original de cada ilustración, sin su parte negra de abajo.
+3. Kennedy: «los colores de los viernes deberían ser distintos de los sábados» / «Un rojizo, algunos amarillos, otros morados»: los sábados quedan morados; los viernes 8 y 22 en rojizo y los viernes 15 y 29 en amarillo. Solo cambia el color de fondo de la foto (`fuente/recortes/*-v.jpg`). La disposición es la misma.
+4. Frida: «Todos los sábados» y «Todos los domingos», sin las fechas («así debería ser siempre»: vale también para las próximas carteleras).

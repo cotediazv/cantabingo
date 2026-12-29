@@ -24,9 +24,9 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .eg .e1{display:block;color:#fff;font-size:64px}.eg .e2{display:block;color:#f8b133;font-size:44px;margin-top:4px}.eg .e3{display:inline-block;margin-top:10px;background:#e4003a;color:#fff;font-size:22px;padding:4px 18px 6px;border-radius:999px}
 .mos{position:absolute;left:48px;right:48px}
 .fila{display:flex;gap:var(--g);margin-bottom:var(--g)}
-.tj{position:relative;overflow:hidden;flex:none;background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 62%,transparent) 0,color-mix(in srgb,var(--lc) 18%,transparent) 50%,transparent 78%),linear-gradient(180deg,rgba(16,16,34,.42),rgba(11,10,18,.78))}
+.tj{position:relative;overflow:hidden;flex:none;background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 62%,transparent) 0,color-mix(in srgb,var(--lc) 18%,transparent) 50%,transparent 78%),rgba(40,22,60,.55)}
 .tj img{position:absolute;display:block}
-.tj img.bg{left:-6%;top:-6%;width:112%;height:112%;object-fit:cover;filter:blur(22px) brightness(.62) saturate(1.15);-webkit-mask-image:none!important;mask-image:none!important}
+.tj img.bg{left:-6%;top:-6%;width:112%;height:112%;object-fit:cover;filter:blur(22px) saturate(1.1);-webkit-mask-image:none!important;mask-image:none!important}
 .tob .tj img.zb{-webkit-mask-image:linear-gradient(90deg,transparent 0,transparent 8%,#000 28%,#000 72%,transparent 92%);mask-image:linear-gradient(90deg,transparent 0,transparent 8%,#000 28%,#000 72%,transparent 92%)}
 .tj img.fl{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%)}
 .tj img.ilu{-webkit-mask-image:linear-gradient(180deg,#000 0,#000 78%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 0,#000 78%,transparent 100%)!important}
@@ -58,6 +58,11 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .tob .banda div{background-size:auto 100%;background-repeat:no-repeat}
 .banda.ar{top:0;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
 .banda.ab{bottom:0;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 55%,transparent 100%)}
+.tob .tj .tx{right:auto;left:12px;bottom:12px;max-width:calc(100% - 24px);box-sizing:border-box;background:rgba(14,8,12,.82);padding:10px 14px 11px;border-radius:10px}
+/* Sin oscurecimiento en los bordes (Cote, 29 dic): sin degradados oscuros; el texto se lee con sombra propia */
+.tj::after,.tj.osc::after,.tj.izq::before{display:none!important}
+.tj.dom img{-webkit-mask-image:none!important;mask-image:none!important}
+.tj .tx{text-shadow:0 2px 3px rgba(0,0,0,.95),0 0 14px rgba(0,0,0,.85),0 0 30px rgba(0,0,0,.6)!important}
 </style></head><body>
 <div class="fondo"></div>
 <div class="cab" id="cab"></div>
@@ -74,33 +79,33 @@ const LOC={
   lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
   hor:[['Viernes y sábado','19:00 Música · 20:30 Previa · 21:00 Show · 22:00 Karaoke']],
   F:[['Sábado 2','Tributo a','Aerosmith','02_mercado-kennedy_tributo-a-aerosmith.jpg',.45,0.15],
-     ['Viernes 8','Especial','Balada Italiana','08_mercado-kennedy_karaoke-night-show-balada-italiana.jpg',.5,0.15],
+     ['Viernes 8','Especial','Balada Italiana','08_mercado-kennedy_karaoke-night-show-balada-italiana-v.jpg',.5,0.15],
      ['Sábado 9','Tributo a','Julieta Venegas','09_mercado-kennedy_tributo-a-julieta-venegas.jpg',.45,0.15],
-     ['Viernes 15','Especial','Salsa','15_mercado-kennedy_karaoke-night-show-salsa.jpg',.5,0.13],
+     ['Viernes 15','Especial','Salsa','15_mercado-kennedy_karaoke-night-show-salsa-v.jpg',.5,0.13],
      ['Sábado 16','Tributo a','Creedence','16_mercado-kennedy_tributo-a-creedence.jpg',.55,0.15],
-     ['Viernes 22','Especial','90<span class="min">s</span>','22_mercado-kennedy_karaoke-night-show-90s.jpg',.45,0.14],
+     ['Viernes 22','Especial','90<span class="min">s</span>','22_mercado-kennedy_karaoke-night-show-90s-v.jpg',.45,0.14],
      ['Sábado 23','Tributo a','Cranberries','23_mercado-kennedy_tributo-a-cranberries.jpg',.5,0.16],
-     ['Viernes 29','Especial','70<span class="min">s</span> & Onda Disco','29_mercado-kennedy_karaoke-night-show-70s-onda-disco.jpg',.4,0.17],
+     ['Viernes 29','Especial','70<span class="min">s</span> & Onda Disco','29_mercado-kennedy_karaoke-night-show-70s-onda-disco-v.jpg',.4,0.17],
      ['Sábado 30','Tributo a','Gipsy Kings','30_mercado-kennedy_tributo-a-gipsy-kings.jpg',.5,0.15]],
   rows:[[[0,1,2],[3,4,5],[6,7,8]],[[0,1,2],[3,4],[5,6],[7,8]]]},
  frida:{ay:.06,zb:[.45,.6],alto:1,ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,420],
   lugar:'Qinto · <span>Cenco Costanera</span>',
   hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Sábado','19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre'],['Domingo','14:00 Tarde de juegos · 16:15 Cierre']],
-  F:[['Domingos 3 · 10 · 17 · 24 · 31','Con Gonzalo de Santa María','Tarde de juegos','dom_frida-kahlo_tarde-de-juegos.jpg',.5,0,'dom osc',{z:1,dy:0,x:null,anc:1,alto:1}],
+  F:[['Todos los domingos','Con Gonzalo de Santa María','Tarde de juegos','dom_frida-kahlo_tarde-de-juegos.jpg',.5,0,'dom osc',{z:1,dy:0,x:null,anc:1,alto:1}],
      ['Viernes 8','Doble de','Marc Anthony','cut_marc-anthony.png',.5,0.11,'',{ori:'fig',fl:1}],
      ['Viernes 15','Doble de','Celia Cruz','cut_celia-cruz.png',.5,0.07,'',{ori:'fig'}],
      ['Viernes 22','Doble de','Thalía','cut_thalia.png',.5,0.16,'',{ori:'fig'}],
      ['Viernes 29','Doble de','Selena','cut_selena.png',.4,0.08,'osc',{ori:'fig'}],
-     ['Sábados 2 · 9 · 16 · 23 · 30','La Lotería del Despecho','Canta y Gana','sab_frida-kahlo_canta-y-gana.jpg',.5,0,'cg osc',{z:1,dy:0,x:null,anc:1}]],
+     ['Todos los sábados','La Lotería del Despecho','Canta y Gana','sab_frida-kahlo_canta-y-gana.jpg',.5,0,'cg osc',{z:1,dy:0,x:null,anc:1}]],
   cols:{izq:[1,2,3,4],der:[5,0]},
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
  tobalaba:{zb:.82,ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.5],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
   hor:[['Viernes','18:30 Música · 19:00 Previa · 19:30 Noche de juegos · 21:15 Karaoke · 22:30 Cierre']],
-  F:[['Viernes 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','tob_08_original.jpg',.5,.1,'',{ori:'ilu'}],
-     ['Viernes 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','tob_15_original.jpg',.5,.1,'',{ori:'ilu'}],
-     ['Viernes 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','tob_22_original.jpg',.5,.1,'',{ori:'ilu'}],
-     ['Viernes 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','tob_29_original.jpg',.5,.1,'',{ori:'ilu'}]],
+  F:[['Viernes 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','tob_08_original.jpg',.5,.1,'',{ori:'ilu',alto:1}],
+     ['Viernes 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','tob_15_original.jpg',.5,.1,'',{ori:'ilu',alto:1}],
+     ['Viernes 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','tob_22_original.jpg',.5,.1,'',{ori:'ilu',alto:1}],
+     ['Viernes 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','tob_29_original.jpg',.5,.1,'',{ori:'ilu',alto:1}]],
   rows:[[[0,1],[2,3]],[[0,1],[2,3]]]}};
 const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
 /* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
@@ -114,9 +119,9 @@ const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML(
   radial-gradient(circle calc(var(--H)*.30) at 26% 2%,rgba(244,191,90,.30) 0,transparent 70%),
   linear-gradient(180deg,#3a1342 0,#2a0f35 45%,#1c0a24 100%) !important}
 html,body{background:#1c0a24 !important}
-.tj{background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 70%,transparent) 0,color-mix(in srgb,var(--lc) 24%,transparent) 50%,transparent 78%),linear-gradient(180deg,rgba(40,16,52,.30),rgba(20,8,26,.62)) !important}
+.tj{background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 70%,transparent) 0,color-mix(in srgb,var(--lc) 24%,transparent) 50%,transparent 78%),rgba(70,30,90,.45) !important}
 .tj img{filter:brightness(1.16) contrast(1.04) saturate(1.06)}
-.tj::after{background:linear-gradient(180deg,transparent 0,rgba(20,8,26,.45) 45%,rgba(20,8,26,.90) 100%) !important}
+.tj::after{display:none!important}
 </style>`);
 // «Cenco Costanera» más claro y más grande (Cote por Duet, 28 dic), igual que en los flyers de enero
 if(L.acl)document.head.insertAdjacentHTML('beforeend',`<style>.lugar{font-size:24px;font-weight:700}.lugar span{color:${L.acl}}</style>`);
@@ -141,7 +146,7 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   let ci=0;
   const card=(fe,idx,w0,h)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];if(I3[idx]&&w0/h<1)im=I3[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]?' '+f[6]:'');t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
-      let img='',sinbg=0;if(im&&f[7]&&f[7].ori==='fig'){const s=(h*.97)/im.naturalHeight,iw=im.naturalWidth*s,ih=im.naturalHeight*s;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${w-iw}px;top:${h-ih}px" class="${f[7].fl?'fl':''}">`;sinbg=1}else if(im&&f[7]&&f[7].ori==='ilu'){const s=Math.max(w/im.naturalWidth,(h*.8)/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;img=`<img class="ilu" src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:0px">`}else if(im&&f[7]&&f[7].anc&&/dom/.test(f[6]||'')){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:${(h-ih)*.35}px">`}else if(im&&f[7]&&f[7].anc){const dm=/dom/.test(f[6]||''),s2=dm?Math.min(w/im.naturalWidth,(h-120)/im.naturalHeight):Math.max(w/im.naturalWidth,(h*.86)/im.naturalHeight),iw=im.naturalWidth*s2,ih=im.naturalHeight*s2,ty=dm?Math.max(0,(h-130-ih)/2):0;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:${ty}px">`}else if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const zb=(P.dom||L.alto)?Math.min(1,(h/im.naturalHeight)/Math.max(w/im.naturalWidth,h/im.naturalHeight)):((L.zb&&!(idx===0&&l==='frida')&&!P.cg)?(Array.isArray(L.zb)?L.zb[story?1:0]:L.zb):1);const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z*zb,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
+      let img='',sinbg=0;if(im&&f[7]&&f[7].ori==='fig'){const s=(h*.97)/im.naturalHeight,iw=im.naturalWidth*s,ih=im.naturalHeight*s;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${w-iw}px;top:${h-ih}px" class="${f[7].fl?'fl':''}">`;sinbg=1}else if(im&&f[7]&&f[7].ori==='ilu'){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:0px">`}else if(im&&f[7]&&f[7].anc&&/dom/.test(f[6]||'')){const s=Math.max(w/im.naturalWidth,h/im.naturalHeight),iw=im.naturalWidth*s,ih=im.naturalHeight*s;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:${(h-ih)*.35}px">`}else if(im&&f[7]&&f[7].anc){const dm=/dom/.test(f[6]||''),s2=dm?Math.min(w/im.naturalWidth,(h-120)/im.naturalHeight):Math.max(w/im.naturalWidth,(h*.86)/im.naturalHeight),iw=im.naturalWidth*s2,ih=im.naturalHeight*s2,ty=dm?Math.max(0,(h-130-ih)/2):0;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:${ty}px">`}else if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const zb=(P.dom||L.alto)?Math.min(1,(h/im.naturalHeight)/Math.max(w/im.naturalWidth,h/im.naturalHeight)):((L.zb&&!(idx===0&&l==='frida')&&!P.cg)?(Array.isArray(L.zb)?L.zb[story?1:0]:L.zb):1);const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z*zb,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
         const x=P.x!==null?P.x*(w-iw):(iw<=w?Math.max(0,Math.min(w-iw,w/2-f[4]*iw)):Math.min(0,Math.max(w-iw,w/2-f[4]*iw))),y=Math.min(0,Math.max(h-ih,(L.ay&&!(idx===0&&l==='frida'))?(L.ay*h-f[5]*ih):(h*.3-f[5]*ih)))+P.dy*h;
         img=`<img class="${zb<1&&!P.dom?'zb':''}" src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${y}px">`}
       const bg=(im&&!sinbg)?`<img class="bg" src="${im.src}">`:'';t.innerHTML=`${bg}${img}<div class="tx"><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)};
