@@ -37,6 +37,9 @@ texto dentro de la zona segura (entre 282 y 1645 px de alto).
 
 ## Carteleras del mes
 
+Lo que se repite todas las semanas dice **«Todos los sábados»** o **«Todos los domingos»**, sin la lista de fechas
+(Cote, 28 dic: «en vez de decir sábados 2 9 16 23 y 30 pones todos los sábados… así debería ser siempre»).
+
 Cada miniatura es la misma foto de su flyer, más chica, sin zoom; la misma línea chica y el mismo título que el flyer
 (mismos colores). La historia de la cartelera también llena todo el alto.
 
