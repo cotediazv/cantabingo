@@ -83,17 +83,13 @@ const LOC={
  frida:{ay:.06,zb:[.45,.6],ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,420],
   lugar:'Qinto · <span>Cenco Costanera</span>',
   hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Sábado','19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre'],['Domingo','14:00 Tarde de juegos · 16:15 Cierre']],
-  F:[['Domingos 3 · 10 · 17 · 24 · 31','Con Gonzalo de Santa María','Tarde de juegos','03_frida-kahlo_tarde-de-juegos-conejos.jpg',0,0,'izq dom',{z:1,dy:0,x:null,dom:1}],
+  F:[['Domingos 3 · 10 · 17 · 24 · 31','Con Gonzalo de Santa María','Tarde de juegos','dom_frida-kahlo_tarde-de-juegos.jpg',.5,0,'dom osc',{z:1,dy:0,x:null,anc:1}],
      ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.5,0.11],
      ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,0.07],
      ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,0.16],
      ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0.08,'osc',{z:1,dy:0,x:null,src:1}],
-     ['Sáb 2','La Lotería del Despecho','Canta y Gana','02_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 9','La Lotería del Despecho','Canta y Gana','09_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 16','La Lotería del Despecho','Canta y Gana','16_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 23','La Lotería del Despecho','Canta y Gana','23_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 30','La Lotería del Despecho','Canta y Gana','30_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}]],
-  cols:{izq:[1,2,3,4],der:[5,6,7,8,9],abajo:0},
+     ['Sábados 2 · 9 · 16 · 23 · 30','La Lotería del Despecho','Canta y Gana','sab_frida-kahlo_canta-y-gana.jpg',.5,0,'cg osc',{z:1,dy:0,x:null,anc:1}]],
+  cols:{izq:[1,2,3,4],der:[5,0]},
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
  tobalaba:{zb:.82,ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.5],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
@@ -142,16 +138,16 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   let ci=0;
   const card=(fe,idx,w0,h)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];if(I3[idx]&&w0/h<1)im=I3[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]?' '+f[6]:'');t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
-      let img='';if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const zb=P.dom?Math.min(1,(h/im.naturalHeight)/Math.max(w/im.naturalWidth,h/im.naturalHeight)):((L.zb&&!(idx===0&&l==='frida')&&!P.cg)?(Array.isArray(L.zb)?L.zb[story?1:0]:L.zb):1);const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z*zb,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
+      let img='';if(im&&f[7]&&f[7].anc){const dm=/dom/.test(f[6]||''),s2=dm?w/im.naturalWidth:Math.max(w/im.naturalWidth,(h*.86)/im.naturalHeight),iw=im.naturalWidth*s2,ih=im.naturalHeight*s2,ty=dm?Math.max(0,(h-150-ih)/2):0;img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${(w-iw)/2}px;top:${ty}px">`}else if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const zb=P.dom?Math.min(1,(h/im.naturalHeight)/Math.max(w/im.naturalWidth,h/im.naturalHeight)):((L.zb&&!(idx===0&&l==='frida')&&!P.cg)?(Array.isArray(L.zb)?L.zb[story?1:0]:L.zb):1);const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z*zb,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
         const x=P.x!==null?P.x*(w-iw):(iw<=w?Math.max(0,Math.min(w-iw,w/2-f[4]*iw)):Math.min(0,Math.max(w-iw,w/2-f[4]*iw))),y=Math.min(0,Math.max(h-ih,(L.ay&&!(idx===0&&l==='frida'))?(L.ay*h-f[5]*ih):(h*.3-f[5]*ih)))+P.dy*h;
         img=`<img class="${zb<1&&!P.dom?'zb':''}" src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${y}px">`}
       t.innerHTML=`${img}<div class="tx"><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)};
-  if(L.cols){const C=L.cols,hb=Math.round((bot-top)*(story?.21:.30)),hc=bot-top-hb-g,wc=Math.floor((W-g)/2);
+  if(L.cols){const C=L.cols,hb=C.abajo===undefined?0:Math.round((bot-top)*(story?.21:.30)),hc=C.abajo===undefined?bot-top:bot-top-hb-g,wc=Math.floor((W-g)/2);
     const fr=document.createElement('div');fr.className='fila';m.appendChild(fr);
     [C.izq,C.der].forEach(list=>{const col=document.createElement('div');col.style.cssText=`display:flex;flex-direction:column;gap:${g}px;width:${wc}px`;fr.appendChild(col);
       const h=Math.floor((hc-g*(list.length-1))/list.length);list.forEach(idx=>card(col,idx,wc,h))});
-    const fb=document.createElement('div');fb.className='fila';m.appendChild(fb);card(fb,C.abajo,W,hb);
-    const sm=Math.floor((hc-g*4)/5);set('--fd',Math.round(Math.max(20,sm*.17))+'px');set('--fn',Math.round(Math.max(30,sm*.26))+'px');
+    if(C.abajo!==undefined){const fb=document.createElement('div');fb.className='fila';m.appendChild(fb);card(fb,C.abajo,W,hb)}
+    const sm=Math.floor((hc-g*(C.izq.length-1))/C.izq.length*.8);set('--fd',Math.round(Math.max(20,sm*.17))+'px');set('--fn',Math.round(Math.max(30,sm*.26))+'px');
   }else rows.forEach((r,ri)=>{const h=Hs[ri],w0=Math.floor((W-g*(r.length-1))/r.length);
     const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
     r.forEach(idx=>card(fe,idx,w0,h))});

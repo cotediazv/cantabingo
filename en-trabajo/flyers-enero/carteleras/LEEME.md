@@ -43,3 +43,10 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 2. Domingo de Frida: «A las 14. Y no ponga música 13:30»: dice «14:00 Tarde de juegos · 16:15 Cierre».
 3. Historias (los 3 locales): «sacar toda la mierda que le pusieron al flyer. Y ocupar el largo del flyer como corresponde. Agrandar las cajas y dejar de dejar a los cantantes como un asomado»: se quitaron las franjas de fotos de arriba y abajo. El contenido va de y 110 a y 1820 y las cajas son más altas, así que los cantantes muestran más cuerpo. En Frida, la caja del domingo es más baja para que las de los dobles crezcan.
    - Por eso la zona segura de 282–1645 ya no se cumple en las historias: el logo de arriba y el KRB de abajo quedan donde Instagram pone su barra. Es lo que pidió Cote.
+
+## Orden de Frida (Cote por Duet, 29 dic, 21:48)
+
+«Al lado izquierdo… el primer viernes, segundo viernes, tercer viernes y cuarto viernes. Al lado derecho, donde está el primer y segundo viernes, se ve la información del día sábado. Y donde está el tercer y cuarto viernes… la información del domingo… tiene que ocupar el espacio completo»:
+- A la izquierda van los 4 viernes. A la derecha, una caja de los sábados («Sábados 2 · 9 · 16 · 23 · 30», La Lotería del Despecho, Canta y Gana, con la foto del flyer de Canta y Gana) a la altura de los 2 primeros viernes, y una caja de los domingos («Domingos 3 · 10 · 17 · 24 · 31», Con Gonzalo de Santa María, Tarde de juegos, con los 5 conejos) a la altura de los 2 últimos.
+- Las letras de los títulos no se achicaron.
+- Recortes nuevos: `ene/2027-01-sab_frida-kahlo_canta-y-gana.jpg` (de la foto de Canta y Gana A v3, de 300,700 a 1500,2200) y `ene/2027-01-dom_frida-kahlo_tarde-de-juegos.jpg` (del flyer de los conejos, sin sus textos, de 0,150 a 1080,832).
