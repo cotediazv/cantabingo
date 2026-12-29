@@ -79,6 +79,7 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 </style></head><body><div class="L" id="L"><div class="fondo"></div><div class="focos"></div></div>
 <script>
 const q=new URLSearchParams(location.search);const F=q.get('f')||'post';
+const QG=(new URLSearchParams(location.search).get('f')==='historia')?[20,16]:[15,13],QB=(new URLSearchParams(location.search).get('f')==='historia')?40:34;
 const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:418,sub:[847,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
  historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:754,km:.44,kmy:710,sub:[1168,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
 const L=document.getElementById('L');L.style.height=M.H+'px';document.body.style.height=M.H+'px';
@@ -124,8 +125,14 @@ const km=conejo('morado',540,M.kmy,M.km,{gesto:'canta',der:125,abierta:1,
 km.style.zIndex=6;kr.style.zIndex=7;kc.style.zIndex=7;
 el(`<div class="sub" style="top:${M.sub[0]}px;font-size:${M.sub[1]}px">Con Gonzalo de Santa María</div>`);
 el(`<div class="titulo" style="top:${M.tit[0]}px;font-size:${M.tit[1]}px">Tarde de <b>juegos</b></div>`);
-el(`<div class="juegos" style="top:${M.jg[0]}px;font-size:${M.jg[1]}px"><span>Bingo</span><i></i><span>El Rosko</span><i></i><span>El Festival</span><i></i><span>El objeto más extraño</span><br><span>¿Quién quiere ser ganador?</span></div>`);
+el(`<div class="juegos" style="top:${M.jg[0]}px;font-size:${M.jg[1]}px"><span>Bingo</span><i></i><span>El Rosko</span><i></i><span>El Festival</span><i></i><span>El objeto más extraño</span><i></i><span>¿Quién quiere ser ganador?</span></div>`);
 el(`<div class="tab" style="top:${M.tab}px"><div><small>Música</small><b>13:30</b></div><div class="on"><small>Tarde de juegos</small><b>14:00</b></div></div>`);
 el(`<div class="lugar" style="top:${M.lu}px">QINTO · <span>CENCO COSTANERA</span></div>`);
 el(`<img class="krb" src="krb-stage.svg" style="top:${M.kb[0]}px;height:${M.kb[1]}px">`);
+// Bloque de títulos (Cote, 29 dic): título de lado a lado; los 5 juegos en una línea; «Con Gonzalo» arriba, a la misma distancia del título que la línea de los juegos
+document.fonts.ready.then(()=>{const W=960,t=document.querySelector('.titulo'),j=document.querySelector('.juegos'),u=document.querySelector('.sub');
+ const fit=(e,px)=>{e.style.left='0';e.style.right='auto';e.style.whiteSpace='nowrap';e.style.fontSize=px+'px';let k=W/e.scrollWidth;e.style.fontSize=(px*k)+'px';e.style.left='';e.style.right='';return px*k};
+ t.style.display='inline-block';fit(t,M.tit[1]);t.style.display='';j.style.display='inline-block';fit(j,M.jg[1]);j.style.display='';j.style.lineHeight='1';
+ const G=QG,jh=j.offsetHeight,th=t.offsetHeight,uh=u.offsetHeight;
+ const jt=M.tab-QB-jh;j.style.top=jt+'px';const tt=jt-G[0]-th;t.style.top=tt+'px';u.style.top=(tt-G[1]-uh)+'px';document.body.dataset.ok=1})
 </script></body></html>

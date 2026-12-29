@@ -38,3 +38,9 @@ Pedido: «hay uno que el micrófono le tapa la boca, el micrófono debería esta
 ## Cambio del 29 dic (Cote por Duet, 21:11)
 
 «Con Gonzalo de Santa María … ¿Por qué está tan pegado? … mantengan la relación de distancia entre las palabras»: la línea tiene más espacio entre palabras (word-spacing) y queda más separada del título (post: 847; historia: 1168, con los conejos 16 px más arriba). Hay unos 24 px entre la línea y el título en el post y unos 36 px en la historia. Además, ya no cae confeti sobre los textos.
+
+## Cambios del 29 dic, 21:15–21:19 (Cote por Duet)
+
+1. «Y tarde de juegos, como es un título de ir de lado a lado»: el título ocupa el ancho completo (960 px, con los mismos márgenes que la tabla).
+2. «El bingo, el rosco, el festival, el objeto más extraño, quién quiere ser ganador en una sola línea»: los cinco juegos van en una línea.
+3. «Con Gonzalo de Santa María tiene que ir en la línea superior. A la misma distancia de tarde de juegos… tienen que siempre tener la misma distancia»: la línea de Gonzalo va arriba del título, y entre ella y el título hay la misma distancia que entre el título y los juegos (medido en la letra: 22 px en el post y 26 px en la historia).
