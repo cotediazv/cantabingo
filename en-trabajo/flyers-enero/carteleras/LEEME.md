@@ -110,3 +110,10 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 - Frida: Selena del mismo tamaño que los demás dobles, con el brazo pegado al borde derecho, sin corte a la vista (su foto original llega solo al pecho). La distancia de la línea del medio se mide hasta las letras, sin el tilde (Thalía). En el post, «Todos los domingos» ya no toca los pies de los conejos.
 - Tobalaba: sin cambios, salvo la franja gris del borde derecho de la foto de Juanes, que se quitó.
 - Medido en las imágenes finales: la línea del medio queda a 0–2 px de la misma distancia en todas las cajas.
+
+## Kennedy con los recortes del GC (Cote, 29 dic, 23:17–23:19, por Duet)
+
+- No se usan más los recortes de los flyers. Cada caja lleva el mismo recorte transparente del artista que usa el GC (`fuente/recortes/2027-01-kc_*.png`; sábados desde `public/gc-vivo/foto/`, viernes desde las figuras del GC) y el fondo se recrea como en el GC: oscuro, con la luz del color del día arriba a la derecha (sábados morado, viernes 8 y 22 rojizo, viernes 15 y 29 amarillo). Sin difuminados ni desvanecidos.
+- Una sola línea sobre el título: la fecha al comienzo y «Especial» / «Tributo a» al final, alineado con el final del título. Mismos portes y colores.
+- Títulos completos: «Especial Salsa», «Especial 90s», «Especial 70s & Onda Disco» (en dos líneas para que quepa grande).
+- La persona parte bajo el nombre de quien hace el show y llega al borde de abajo, como en el GC. La historia también va en 3 × 3.
