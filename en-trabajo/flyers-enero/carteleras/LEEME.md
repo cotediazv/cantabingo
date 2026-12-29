@@ -95,3 +95,11 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 3. Frida: los cuatro dobles a medio cuerpo y del mismo alto. Marc Anthony usa la misma figura de su flyer y su GC, con los brazos (`fuente/recortes/2027-01-cut_marc-anthony.png`, sacada de la figura del GC).
 4. «Canta y Gana» y «Tarde de juegos» 1,75 veces más grandes; los conejos más arriba.
 5. La línea del medio a la misma distancia de la fecha y del título en todas las cajas. Se calcula sobre las letras y se corrige con lo medido en la imagen final (diferencia de 0 a 2 px).
+
+## Tobalaba con fotos reales (Cote, 29 dic)
+
+6. Una foto real de show por viernes, sacada de la web (Flickr), de la cintura para arriba y del mismo tamaño las cuatro: 8 Jorge González (en vivo, al teclado), 15 Kurt Cobain (en vivo, con la guitarra completa), 22 Luis Miguel (en vivo, con micrófono) y 29 Juanes (en vivo, con la guitarra completa). Recortes en `fuente/recortes/2027-01-tobfoto_*.jpg`. A la de Juanes se le extendió el fondo oscuro a los lados (difuminado de su propio borde) para que la guitarra no quede cortada.
+   - El recorte no se pudo hacer con Adobe: la red de este entorno bloquea el servidor de carga de Adobe (acp-aep-cs-blobstore-prod-va6-data.adobe.io). Se encuadró aquí.
+   - «Noche de juegos XL + Full premios»: más grande, en blanco y con sombra fuerte en las letras, sin placa ni oscurecer bordes.
+   - Las fotos son de fotógrafos de Flickr; antes de publicar en redes conviene confirmar el permiso de uso.
+   - Nano Banana: solo alcanzó a generarse una imagen (viernes 8 de Tobalaba); no se usa.
