@@ -128,3 +128,9 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 - Kennedy: el título llega de lado a lado de la caja en todas (Aerosmith, Especial 90s, Creedence, Gipsy Kings y las demás). «Tributo a» / «Especial» vuelven a su porte de antes (la letra chica), a la derecha de la fecha. «Especial 70s & Onda Disco» en una línea de lado a lado.
 - Kennedy, fotos: sin estirar, sin acercar y sin cortar a los lados. Julieta Venegas, Cranberries, Aerosmith y Creedence usan el mismo recorte del GC con su cuerpo completo (`fuente/recortes/2027-01-kf_*.png`, de cintura para arriba). Gipsy Kings, Especial Salsa y Especial 90s no tienen más cuerpo en su recorte: van enteros, sin inventar.
 - Frida: nada cortado arriba, la persona apoyada en el borde de abajo y ninguna letra encima (se mide con la imagen). Celia con las mangas sólidas (solo se quitó la transparencia del recorte).
+
+## Correcciones de las 23:39 (Code 0)
+
+- Kennedy: «Especial 70s & Onda Disco» vuelve a 2 líneas grandes de lado a lado; la foto de Pincheira sube y se achica para que la guitarra quede sobre el título. En Aerosmith la foto también sube para que la guitarra no quede bajo el título.
+- «Tributo a» / «Especial» con el mismo porte en el post y en la historia (proporcional al ancho de la caja, como en 025901d).
+- Frida, historia: si el título choca con la persona, se achica primero el título de esa caja (hasta 62 %), no la persona; el nombre de quien hace el show puede quedar sobre un brazo.

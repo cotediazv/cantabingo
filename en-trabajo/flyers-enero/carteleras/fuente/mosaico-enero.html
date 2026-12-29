@@ -71,7 +71,7 @@ body.tob .tj .a{font-size:1.32em;color:#fff;font-weight:900;text-shadow:0 0 3px 
 .tj.kn{background:radial-gradient(ellipse 75% 65% at 88% 10%,color-mix(in srgb,var(--kc) 85%,transparent) 0,color-mix(in srgb,var(--kc) 30%,transparent) 48%,transparent 75%),linear-gradient(125deg,#0c0a12 0,#0c0a12 38%,color-mix(in srgb,var(--kc) 55%,#0c0a12) 100%)!important}
 .tj.kn img.kc{position:absolute;z-index:1;-webkit-mask-image:none!important;mask-image:none!important;filter:none!important}
 .tj.kn .kd{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
-.tj.kn .kd .lb{color:var(--ac);font:700 var(--fa,14px)/1 var(--mono);letter-spacing:.22em;align-self:center;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000,0 0 12px rgba(0,0,0,.9)}
+.tj.kn .kd .lb{color:var(--ac);font:700 .44em/1 var(--mono);letter-spacing:.22em;align-self:center;text-shadow:0 0 3px #000,0 0 6px #000,0 1px 2px #000,0 0 12px rgba(0,0,0,.9)}
 /* Sin oscurecimiento en los bordes (Cote, 29 dic): sin degradados oscuros; el texto se lee con sombra propia */
 .tj::after,.tj.osc::after,.tj.izq::before{display:none!important}
 .tj.dom img{-webkit-mask-image:none!important;mask-image:none!important}
@@ -92,14 +92,14 @@ const LOC={
   lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
   hor:[['Viernes y sábado','19:00 Música · 20:30 Previa · 21:00 Show · 22:00 Karaoke']],
   // Cote, 29 dic: el mismo recorte transparente del GC y el fondo recreado como en el GC; fecha al comienzo y «Especial»/«Tributo a» al final, en la misma línea sobre el título
-  F:[['Sábado 2','Tributo a','Aerosmith','kf_02.png',.5,0,'',{kc:'#7350c8'}],
+  F:[['Sábado 2','Tributo a','Aerosmith','kf_02.png',.5,0,'',{kc:'#7350c8',g:.72}],
      ['Viernes 8','Especial','Balada Italiana','kc_08.png',.5,0,'',{kc:'#c8503c'}],
      ['Sábado 9','Tributo a','Julieta Venegas','kf_09.png',.5,0,'',{kc:'#7350c8'}],
      ['Viernes 15','','Especial Salsa','kc_15.png',.5,0,'',{kc:'#c89632'}],
      ['Sábado 16','Tributo a','Creedence','kf_16.png',.5,0,'',{kc:'#7350c8'}],
      ['Viernes 22','','Especial 90<span class="min">s</span>','kc_22.png',.5,0,'',{kc:'#c8503c'}],
      ['Sábado 23','Tributo a','Cranberries','kf_23.png',.5,0,'',{kc:'#7350c8'}],
-     ['Viernes 29','','Especial 70<span class="min">s</span> & Onda Disco','kc_29.png',.5,0,'',{kc:'#c89632'}],
+     ['Viernes 29','','Especial 70<span class="min">s</span><br>& Onda Disco','kc_29.png',.5,0,'',{kc:'#c89632',g:.74}],
      ['Sábado 30','Tributo a','Gipsy Kings','kc_30.png',.5,0,'',{kc:'#7350c8'}]],
   rows:[[[0,1,2],[3,4,5],[6,7,8]],[[0,1,2],[3,4,5],[6,7,8]]]},
  frida:{ay:.06,zb:[.45,.6],alto:1,ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,420],
@@ -123,7 +123,7 @@ const LOC={
   rows:[[[0,1],[2,3]],[[0,1],[2,3]]]}};
 // Quién hace cada doble o tributo (Cote, 29 dic: «tiene que salir quien hace los tributos, el doble… en el costado opuesto»). Nombres de los flyers aprobados, sin «por».
 const POR={'Marc Anthony':'Gaspar Mondaca','Celia Cruz':'Nurys Felizola','Thalía':'Fresia Casas','Selena':'Francisca Campos',
- 'Aerosmith':'Crazy','Balada Italiana':'Matías Fajardo','Julieta Venegas':'Danna Sánchez &amp; Kararock Band','Especial Salsa':'Miguel Ángel Caballero','Creedence':'Creedence Show','Especial 90<span class="min">s</span>':'Carlos Cleaver','Cranberries':'Frutos Rojos','Especial 70<span class="min">s</span> & Onda Disco':'Cristian Pincheira','Gipsy Kings':'Calle Flamenca'};
+ 'Aerosmith':'Crazy','Balada Italiana':'Matías Fajardo','Julieta Venegas':'Danna Sánchez &amp; Kararock Band','Especial Salsa':'Miguel Ángel Caballero','Creedence':'Creedence Show','Especial 90<span class="min">s</span>':'Carlos Cleaver','Cranberries':'Frutos Rojos','Especial 70<span class="min">s</span><br>& Onda Disco':'Cristian Pincheira','Gipsy Kings':'Calle Flamenca'};
 const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
 /* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
 .fondo{background:
@@ -197,10 +197,14 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
     const R=t.getBoundingClientRect(),W=R.width,H=R.height,pf=t.querySelector('.pf'),pB=pf?pf.getBoundingClientRect().bottom-R.top+4:6,nw=im.naturalWidth,nh=im.naturalHeight;
     const rg=document.createRange();let txR=0;t.querySelectorAll('.tx .d,.tx .a,.tx .n').forEach(e=>{rg.selectNodeContents(e);txR=Math.max(txR,rg.getBoundingClientRect().right-R.left)});
     // rectángulos de las letras (título, fecha y nombre de quien hace el show): la persona no puede quedar debajo
-    const rects=[];t.querySelectorAll('.tx .d,.tx .a,.tx .n,.pf').forEach(e=>{rg.selectNodeContents(e);for(const q of rg.getClientRects())rects.push([q.left-R.left-3,q.top-R.top-3,q.right-R.left+3,q.bottom-R.top+3])});
+    const rects=[],mide=()=>{rects.length=0;t.querySelectorAll('.tx .d,.tx .a,.tx .n').forEach(e=>{rg.selectNodeContents(e);for(const q of rg.getClientRects())rects.push([q.left-R.left-3,q.top-R.top-3,q.right-R.left+3,q.bottom-R.top+3])})};mide();
     const cv=document.createElement('canvas');cv.width=nw;cv.height=nh;const c=cv.getContext('2d');c.drawImage(im,0,0);const A=c.getImageData(0,0,nw,nh).data;
     const choca=(x0,y0,iw,ih)=>{let k=0;for(const[l,tp,r,b]of rects)for(let y=Math.max(tp,y0);y<Math.min(b,y0+ih);y+=2)for(let x=Math.max(l,x0);x<Math.min(r,x0+iw);x+=2){const u=Math.floor((x-x0)*nw/iw),v=Math.floor((y-y0)*nh/ih);if(A[(v*nw+u)*4+3]>60)k++}return k};
     let ih=(H-pB)/(1-fo.ht);if(pB-fo.ht*ih<4)ih=H-4;let iw,x0,y0;
+    // primero se achica el título de la caja (Code 0: «achica el título de esa caja, no a la persona»), hasta 62 %
+    {const nn=t.querySelector('.tx .n'),f0=parseFloat(getComputedStyle(nn).fontSize);let k=0;
+     const pos=()=>{let w=nw*ih/nh,h=ih;if(w>W){w=W;h=nh*w/nw}return[W-w-(fo.der?0:W*.02),H-h,w,h]};
+     while(k<40){const[a,b,c2,d]=pos();mide();if(choca(a,b,c2,d)<6)break;const f=parseFloat(getComputedStyle(nn).fontSize);if(f<f0*.62)break;nn.style.fontSize=(f-1)+'px';k++}mide()}
     for(let i=0;i<40;i++){iw=nw*ih/nh;if(iw>W){iw=W;ih=nh*iw/nw}x0=W-iw-(fo.der?0:W*.02);y0=H-ih;if(choca(x0,y0,iw,ih)<6)break;ih*=.97}
     im.style.cssText=`width:${iw}px;height:${ih}px;left:${x0}px;top:${y0}px`});
   // Kennedy (Cote, 29 dic): el título llega de lado a lado de la caja; «Tributo a»/«Especial» con su porte de antes, a la derecha;
@@ -211,7 +215,10 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
     for(let i=0;i<4;i++){const f=parseFloat(getComputedStyle(n).fontSize);n.style.fontSize=(f*w/ancho())+'px'}
     while(ancho()>w){n.style.fontSize=(parseFloat(getComputedStyle(n).fontSize)-.25)+'px'}
     const im=t.querySelector('img.kc');if(!im)return;const R=t.getBoundingClientRect(),W=R.width,H=R.height,pf=t.querySelector('.pf'),pB=pf?pf.getBoundingClientRect().bottom-R.top+4:6,nw=im.naturalWidth,nh=im.naturalHeight;
-    let ih=H-pB,iw=nw*ih/nh;if(iw>W){iw=W;ih=nh*iw/nw}
-    const x=Math.max(0,Math.min(W-iw,(W-iw)/2+W*.08));im.style.cssText=`width:${iw}px;height:${ih}px;left:${x}px;top:${H-ih}px`});
+    let ih=H-pB,iw=nw*ih/nh;if(iw>W){iw=W;ih=nh*iw/nw}let top=H-ih;
+    // guitarra y cuerpo sobre el título (fo.g = hasta dónde llega la guitarra en el recorte)
+    const fo=L.F[+t.dataset.i][7],txTop=(kd||n).getBoundingClientRect().top-R.top;const lb=t.querySelector('.lb');if(lb)lb.style.fontSize=(W*.044)+'px';
+    if(fo.g&&top+fo.g*ih>txTop-4){ih=Math.min(ih,(txTop-4-pB)/fo.g);iw=nw*ih/nh;top=Math.max(pB,txTop-4-fo.g*ih)}
+    const x=Math.max(0,Math.min(W-iw,(W-iw)/2+W*.08));im.style.cssText=`width:${iw}px;height:${ih}px;left:${x}px;top:${top}px`});
   setTimeout(()=>document.body.dataset.listo=1,250)})();
 </script></body></html>
