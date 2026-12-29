@@ -1,0 +1,62 @@
+<!doctype html><html><head><meta charset=utf-8>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+html,body{margin:0;background:#0b0a10}
+body{width:1080px;position:relative;overflow:hidden;font-family:'JetBrains Mono',monospace}
+#foto{position:absolute;left:0;width:1080px}
+.fade{position:absolute;left:0;right:0}
+.top{position:absolute;left:60px;right:60px;display:flex;align-items:center;gap:22px}
+.top h2{margin:0;font-family:'Big Shoulders Display';font-weight:800;font-size:66px;line-height:1;color:#f3ece0;text-transform:uppercase;white-space:nowrap}
+.top h2 b{color:#ff8cc6;font-weight:800}
+.top i{flex:1;min-width:150px;height:2px;background:linear-gradient(90deg,#f4bf5a,rgba(244,191,90,.15))}
+.logo{position:absolute;right:52px}
+.sub{position:absolute;left:60px;right:60px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.95),0 0 24px rgba(0,0,0,.8);letter-spacing:.2em;text-transform:uppercase;color:#f3eee6;white-space:nowrap;word-spacing:0}
+.nom{position:absolute;left:60px;width:960px}
+.nom h1{margin:0;font-family:'Big Shoulders Display';font-weight:900;text-transform:uppercase;line-height:.84;color:#ff6fb5;white-space:nowrap;text-shadow:0 8px 40px rgba(0,0,0,.7)}
+.nom h1 em{font-style:normal;color:#ff6fb5}
+.tab{position:absolute;left:60px;width:960px;display:flex;gap:3px}
+.tab div{flex:1;background:#17151d;padding:22px 18px 0;height:118px;position:relative}
+.tab div:last-child{clip-path:polygon(0 0,100% 0,100% 82%,calc(100% - 22px) 100%,0 100%)}
+.tab small{display:block;font-size:15px;font-weight:500;letter-spacing:1px;color:#a9a3ad;text-transform:uppercase;line-height:1.35;height:42px}
+.tab b{display:block;font-family:'Big Shoulders Display';font-weight:800;font-size:52px;line-height:1;color:#f3ece0;margin-top:6px}
+.tab .on{background:#2c2424}
+.tab .on:before{content:'';position:absolute;left:0;right:0;top:0;height:4px;background:#f4bf5a}
+.tab .on b{color:#f4bf5a}
+.lugar{position:absolute;left:0;right:0;text-align:center;font-size:30px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#f3eee6}
+.lugar span{color:#ff8cc6}
+.krb{position:absolute;left:50%;transform:translateX(-50%);width:124px}
+</style></head><body>
+<img id="foto" alt="">
+<div class="fade" id="fa"></div><div class="fade" id="fb"></div>
+<div class="top" id="top"><h2>Sábados · <b>enero 2027</b></h2><i></i></div>
+<img class="logo" id="logo" src="frida-logo.png" alt="">
+<div class="sub" id="sub">La Lotería del Despecho</div>
+<div class="nom" id="nom"><h1>Canta <em>y</em> gana</h1></div>
+<div class="tab" id="tab">
+<div><small>Previa</small><b>19:30</b></div>
+<div class="on"><small>Juegos<br>y despecho</small><b>20:00</b></div>
+<div><small>Karaoke<br>interactivo</small><b>22:00</b></div>
+<div><small>Cierre</small><b>00:00</b></div></div>
+<div class="lugar" id="lugar">Qinto · <span>Cenco Costanera</span></div>
+<img class="krb" id="krb" src="krb.png" alt="">
+<script>
+const q=new URLSearchParams(location.search),H=q.get('f')==='historia',HH=H?1920:1350;
+document.body.style.height=HH+'px';
+// medidas tomadas de los flyers v5 de Frida (post 1080x1350, historia 1080x1920)
+const M=H?{dt:280,lg:270,lw:220,foto:220,fy:+q.get('fyh')||0,fadeA:1050,fadeB:1410,sub:1130,nt:1204,nf:244,tt:1372,lu:1522,kb:1574}
+         :{dt:62,lg:22,lw:220,foto:120,fy:+q.get('fyp')||0,fadeA:700,fadeB:1040,sub:796,nt:876,nf:300,tt:1040,lu:1195,kb:1250};
+const f=document.getElementById('foto');f.src=q.get('foto');const Z=+(q.get('z')||1),CX=+(q.get('cx')||0.5);f.style.width=(1080*Z)+'px';f.style.left=(540-1080*Z*CX)+'px';
+f.style.top=(M.foto-M.fy)+'px';
+const fa=document.getElementById('fa');fa.style.top='0px';fa.style.height=(M.foto+140)+'px';
+if(H){fa.style.height='560px';fa.style.background='linear-gradient(180deg,rgba(11,10,16,.92) 0,rgba(11,10,16,.88) 330px,rgba(11,10,16,0) 100%)'}else fa.style.background='linear-gradient(180deg,#0b0a10 0,#0b0a10 '+(M.foto-30)+'px,rgba(11,10,16,0) 100%)';
+const fb=document.getElementById('fb');fb.style.top=M.fadeA+'px';fb.style.height=(HH-M.fadeA)+'px';
+fb.style.background=H?'linear-gradient(180deg,rgba(11,10,16,0) 0,rgba(11,10,16,.88) '+(M.fadeB-M.fadeA)+'px,rgba(11,10,16,.82) 100%)':'linear-gradient(180deg,rgba(11,10,16,0) 0,rgba(11,10,16,.92) '+(M.fadeB-M.fadeA)+'px,#0b0a10 '+(M.fadeB-M.fadeA+60)+'px)';
+document.getElementById('top').style.top=M.dt+'px';document.getElementById('top').style.right=(M.lw+90)+'px';
+const lg=document.getElementById('logo');lg.style.top=M.lg+'px';lg.style.width=M.lw+'px';
+const s=document.getElementById('sub');s.style.top=(M.sub-(H?6:0))+'px';s.style.fontSize='54px';s.style.letterSpacing='.06em';
+document.getElementById('nom').style.top=M.nt+'px';document.getElementById('tab').style.top=M.tt+'px';
+document.getElementById('lugar').style.top=M.lu+'px';document.getElementById('krb').style.top=M.kb+'px';
+Promise.all([document.fonts.ready,new Promise(r=>{if(f.complete)r();else f.onload=r})]).then(()=>{
+ const h=document.querySelector('.nom h1');let z=M.nf;h.style.fontSize=z+'px';while(h.scrollWidth>960&&z>60){z-=2;h.style.fontSize=z+'px'}
+ document.body.setAttribute('data-listo',1)});
+</script></body></html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Propuesta Tarde de juegos (domingos de Frida), Code 2, 28 dic. Los 5 conejos de KRB jugando a lo que se juega en la sala,
+   delante de la pantalla real de El Rosko. Capturas reales de la Sala (datos de prueba). Sin Nano Banana. */
+:root{--noche:#0c0b12;--texto:#f3eee6;--tenue:#a59fb0;--foco:#f4bf5a;--c:#e0338f;--rosa:#ff8cc6;
+  --disp:"Big Shoulders Display",Impact,sans-serif;--mono:"JetBrains Mono",monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto);font-family:Manrope,sans-serif}
+.L{position:relative;width:1080px;overflow:hidden}
+.fondo{position:absolute;left:0;top:0;right:0;bottom:0;background:
+  radial-gradient(ellipse 70% 40% at 50% var(--gy),rgba(224,51,143,.55),rgba(224,51,143,.12) 55%,transparent 75%),
+  radial-gradient(circle at 10% 95%,rgba(244,191,90,.16),transparent 40%),
+  linear-gradient(180deg,#22091d,#120814 45%,#0a080f)}
+.focos{position:absolute;left:0;right:0;top:0;height:var(--fh);background:
+  conic-gradient(from 160deg at 15% -5%,transparent 0 10deg,rgba(255,140,198,.18) 14deg,transparent 22deg 360deg),
+  conic-gradient(from 178deg at 85% -5%,transparent 0 4deg,rgba(244,191,90,.16) 9deg,transparent 16deg 360deg),
+  conic-gradient(from 170deg at 50% -5%,transparent 0 6deg,rgba(255,255,255,.08) 10deg,transparent 14deg 360deg)}
+.conf{position:absolute;width:14px;height:7px;border-radius:2px;opacity:.9}
+.top{position:absolute;left:60px;right:60px;display:flex;align-items:center;gap:20px;z-index:20}
+.top h2{font-family:var(--disp);font-weight:800;font-size:50px;text-transform:uppercase;line-height:1;white-space:nowrap}
+.top h2 b{color:var(--foco)}
+.top i{flex:1;min-width:120px;height:2px;background:linear-gradient(90deg,var(--foco),rgba(244,191,90,.1))}
+.top img{height:110px}
+.tv{position:absolute;left:50%;z-index:2;transform:translateX(-50%);padding:12px;background:#07060b;border-radius:16px;
+  box-shadow:0 0 0 3px #2b2433,0 0 80px rgba(224,51,143,.55),0 30px 60px rgba(0,0,0,.6)}
+.tv img{display:block;width:100%;border-radius:6px}
+.tv:after{content:"";position:absolute;left:12px;right:12px;top:12px;bottom:12px;border-radius:6px;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),transparent 35%)}
+.piso{position:absolute;left:0;right:0;z-index:3;height:260px;background:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(224,51,143,.35),transparent 70%)}
+.k{position:absolute;width:572px;height:1000px;transform-origin:0 0;z-index:5}
+.k img.p{position:absolute;left:0;top:0;width:572px;height:1000px}
+.k .sombra{position:absolute;left:96px;top:960px;width:380px;height:60px;border-radius:50%;background:rgba(0,0,0,.55);filter:blur(10px)}
+.cel{position:absolute;background:#0b0a10;border-radius:34px;padding:12px;box-shadow:0 0 0 4px #3a3343,0 18px 40px rgba(0,0,0,.6);overflow:hidden}
+.cel .v{width:100%;height:100%;border-radius:24px;background-size:100% auto;background-position:50% 0;background-repeat:no-repeat}
+.bola{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4cf,#f4bf5a 45%,#b9832a 100%);
+  box-shadow:0 14px 30px rgba(0,0,0,.5),inset 0 -10px 24px rgba(120,70,10,.45);display:flex;align-items:center;justify-content:center}
+.bola .in{width:66%;height:66%;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--disp);font-weight:900;color:#1a1407;line-height:.85}
+.mic{position:absolute;transform-origin:50% 100%}
+.mic .cab{width:100%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9c3d1 40%,#6e6878);
+  box-shadow:inset 0 0 0 6px rgba(0,0,0,.15)}
+.mic .ca{width:44%;margin:-6px auto 0;height:140px;background:linear-gradient(90deg,#111,#3b3543 45%,#111);border-radius:0 0 30px 30px}
+.cel.mano .v{padding:10px 12px 30px;gap:8px;justify-content:center}
+.cel.mano .pt{font-size:34px!important;padding:0 6px}.cel.mano .bg span{font-size:34px;padding:6px 0}.cel.mano .op span{font-size:48px;padding:4px 0}.cel.mano .nt{font-size:22px}.cel.mano .dz{font-size:110px!important;line-height:.85}
+.cel .v{background:#120f18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
+.pt{font-family:var(--disp);font-weight:900;font-size:62px;line-height:.95;text-align:center}
+.bg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:100%}
+.bg span{background:#231d2c;color:#f3eee6;font-family:var(--disp);font-weight:800;font-size:40px;text-align:center;padding:10px 0;border-radius:6px}
+.bg span.on{background:#f4bf5a;color:#1a1407}
+.op{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.op span{background:#231d2c;color:#f3eee6;font-family:var(--disp);font-weight:900;font-size:70px;text-align:center;padding:14px 0;border-radius:8px}
+.op span.on{background:#f4bf5a;color:#1a1407}
+.nt{font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.1em;color:#a59fb0}
+.dz{font-family:var(--disp);font-weight:900;font-size:190px;line-height:.85;color:#f4bf5a}
+.base{position:absolute;width:180px;height:34px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#777,#222 70%)}
+.tapa{position:absolute;background:#0a0a0d;border-radius:40%;filter:blur(3px)}
+.ojo{position:absolute;border:9px solid #4fe6ff;border-color:#4fe6ff transparent transparent transparent;border-radius:50%;box-shadow:0 -4px 14px rgba(79,230,255,.0);filter:drop-shadow(0 0 6px #4fe6ff)}
+.boca{position:absolute;background:#4fe6ff;border-radius:50%;filter:drop-shadow(0 0 8px #4fe6ff)}
+.pie{position:absolute;width:20px;background:linear-gradient(90deg,#222,#666 50%,#222);border-radius:8px}
+.cartel{position:absolute;width:272px;text-align:center;background:#e0338f;color:#fff;font-family:var(--disp);font-weight:900;font-size:58px;padding:8px 0 4px;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.nota{position:absolute;font-size:70px;color:var(--rosa);text-shadow:0 0 20px rgba(255,140,198,.8);font-family:serif}
+.sub{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;letter-spacing:.14em;word-spacing:.45em;text-transform:uppercase;color:var(--rosa);text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.titulo{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.85;text-shadow:0 8px 40px rgba(0,0,0,.8)}
+.titulo b{color:var(--foco)}
+.juegos{position:absolute;left:40px;right:40px;text-align:center;z-index:20;font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:.03em;line-height:1.25}
+.juegos span{white-space:nowrap}
+.juegos i{display:inline-block;width:10px;height:10px;margin:0 14px 5px;background:var(--c);transform:rotate(45deg)}
+.tab{position:absolute;left:60px;right:60px;display:grid;grid-template-columns:1fr 1fr;gap:6px;z-index:20}
+.tab div{background:#1b1622;padding:18px 26px 16px}
+.tab div.on{background:#2b2214;box-shadow:inset 0 3px 0 var(--foco)}
+.tab small{display:block;font-family:var(--mono);font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:var(--tenue)}
+.tab b{display:block;font-family:var(--disp);font-weight:800;font-size:54px;line-height:1;margin-top:6px}
+.tab .on b{color:var(--foco)}
+.lugar{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.18em}
+.lugar span{color:var(--rosa)}
+.krb{position:absolute;left:50%;transform:translateX(-50%);z-index:20}
+.bloque{position:absolute;left:60px;right:60px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:var(--gap)}
+.bloque .sub,.bloque .titulo,.bloque .juegos{position:static;left:auto;right:auto;white-space:nowrap;line-height:1}
+.bloque .sub{letter-spacing:.08em;word-spacing:0}
+.bloque .titulo{line-height:.8}
+</style></head><body><div class="L" id="L"><div class="fondo"></div><div class="focos"></div></div>
+<script>
+const q=new URLSearchParams(location.search);const F=q.get('f')||'post';
+const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:418,sub:[847,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
+ historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:754,km:.44,kmy:710,sub:[1168,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
+const L=document.getElementById('L');L.style.height=M.H+'px';document.body.style.height=M.H+'px';
+L.style.setProperty('--gy',M.gy);L.style.setProperty('--fh',M.fh+'px');
+function el(h){const t=document.createElement('template');t.innerHTML=h.trim();const e=t.content.firstChild;L.appendChild(e);return e}
+// confeti (nunca sobre la fecha)
+const cc=['#e0338f','#f4bf5a','#ff8cc6','#7350c8','#33b8e0','#3fcf6a'];let sd=7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
+for(let i=0;i<60;i++){const y=rnd()*M.H*0.62,x=rnd()*1060;if(y>M.top-30&&y<M.top+M.lg+20)continue;if(y>M.sub[0]-40)continue;el(`<i class="conf" style="left:${x}px;top:${y}px;background:${cc[i%6]};transform:rotate(${rnd()*180}deg);z-index:${y<M.tv[0]?1:6}"></i>`)}
+el(`<div class="top" style="top:${M.top}px"><h2>Domingos <b>3 · 10 · 17 · 24 · 31</b> · Enero</h2><i></i><img src="frida-logo.png" style="height:${M.lg}px"></div>`);
+el(`<div class="tv" style="top:${M.tv[0]}px;width:${M.tv[1]}px"><img src="rosko-tablero-sinqr.jpg"></div>`);
+el(`<div class="piso" style="top:${M.piso}px"></div>`);
+// conejo: brazos con pivote (der = izquierda de la pantalla). La mano se dibuja otra vez encima del objeto, para que lo agarre.
+const PV={der:[184.2,565.8],izq:[388.2,565.8]},HV={der:[-69,240],izq:[68,240]},HM={der:[115,806],izq:[456,806]};
+function mano(l,a){const r=a*Math.PI/180,[vx,vy]=HV[l],[px,py]=PV[l];return [px+vx*Math.cos(r)-vy*Math.sin(r),py+vx*Math.sin(r)+vy*Math.cos(r)]}
+function conejo(c,cx,y,s,o){const k=el(`<div class="k" style="left:${cx-286*s}px;top:${y}px;transform:scale(${s})"></div>`);
+  k.innerHTML=`<div class="sombra"></div>`+(o.atras||'')+`<img class="p" src="k-${c}-cuerpo-sonrie.png">`+(o.gesto?G[o.gesto]:'');
+  const arm=(l,a,src,clip)=>{const [px,py]=PV[l],[hx,hy]=HM[l];k.insertAdjacentHTML('beforeend',`<img class="p" src="k-${c}-${src||('brazo-'+l)}.png" style="transform-origin:${px}px ${py}px;transform:rotate(${a}deg)${clip?`;clip-path:circle(52px at ${hx}px ${hy-6}px)`:''}">`)};
+  arm('der',o.der||0);arm('izq',o.izq||0,o.abierta?'brazo-izq-abierta':null);
+  if(o.prop)k.insertAdjacentHTML('beforeend',o.prop(mano));
+  (o.agarra||[]).forEach(l=>arm(l,o[l],null,1));return k}
+
+// gestos (Cote, 28 dic: «Gestos distintos de los monos. No todos riéndose, uno hablando, uno cerrando el ojo»). Ojos en (220,365) y (355,365); boca en (285,420).
+const G={
+ guino:`<div class="tapa" style="left:186px;top:318px;width:72px;height:96px"></div><div class="ojo" style="left:192px;top:356px;width:58px;height:40px"></div>`,
+ habla:`<div class="tapa" style="left:236px;top:398px;width:100px;height:46px"></div><div class="boca" style="left:250px;top:406px;width:70px;height:30px;border-radius:8px 8px 40px 40px"></div>`,
+ canta:`<div class="tapa" style="left:236px;top:398px;width:100px;height:46px"></div><div class="boca" style="left:263px;top:398px;width:44px;height:52px;background:#0a0a0d;border:9px solid #4fe6ff"></div>`,
+ felices:`<div class="tapa" style="left:186px;top:318px;width:72px;height:96px"></div><div class="tapa" style="left:320px;top:318px;width:72px;height:96px"></div><div class="ojo" style="left:192px;top:356px;width:58px;height:40px"></div><div class="ojo" style="left:326px;top:356px;width:58px;height:40px"></div>`};
+// celulares: una sola cosa grande en cada pantalla
+const PANT={
+ bingo:`<div class="pt" style="color:#f4bf5a">BINGO</div><div class="bg">${[[5,26,42,57,74],[7,22,'★',54,64],[9,30,43,58,73]].map(r=>r.map(n=>`<span class="${[26,54,58,7].indexOf(n)>=0?'on':''}">${n}</span>`).join('')).join('')}</div>`,
+ gana:`<div class="pt" style="color:#f4bf5a;font-size:44px">¿QUIÉN QUIERE<br>SER GANADOR?</div><div class="op"><span>A</span><span class="on">B</span><span>C</span><span>D</span></div>`,
+ obj:`<div class="pt" style="color:#ff8cc6;font-size:46px">EL OBJETO<br>MÁS EXTRAÑO</div><div class="nt">TU NOTA</div><div class="dz">10</div>`};
+const cel=(p,x,y,w,h,rot,cl)=>`<div class="cel ${cl||''}" style="left:${x}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:rotate(${rot||0}deg)"><div class="v">${PANT[p]}</div></div>`;
+const S=M.ks,Y=M.ky,XS=F=='historia'?[135,330,540,720,895]:[145,335,540,715,880];
+const kr=conejo('rojo',XS[0],Y+10,S,{gesto:'guino',der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('bingo',Math.max(52,x-140),y-157,290,320,-4,'mano')}});
+conejo('amarillo',XS[1],Y-20,S,{gesto:'habla',der:0,izq:0,agarra:['der','izq'],prop:()=>{const cx=286,cy=770,R=168;
+  return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:${R*.34}px">G</span><span style="font-size:${R*.8}px">47</span></div></div>`}});
+const kc=conejo('celeste',XS[3],Y-20,S,{der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('gana',x-18,y-157,270,320,4,'mano')}});
+conejo('verde',XS[4],Y+10,S,{gesto:'felices',abierta:1,der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('obj',x-72,y-157,290,320,-4,'mano')}});
+const km=conejo('morado',540,M.kmy,M.km,{gesto:'canta',der:125,abierta:1,
+  prop:()=>`<div class="pie" style="left:276px;top:560px;height:380px"></div><div class="base" style="left:196px;top:925px"></div><div class="cartel" style="left:150px;top:640px">EL FESTIVAL</div><div class="mic" style="left:244px;top:470px;width:84px;height:84px"><div class="cab"></div></div>`+
+  `<span class="nota" style="left:500px;top:40px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:80px;font-size:110px">♫</span>`});
+km.style.zIndex=6;kr.style.zIndex=7;kc.style.zIndex=7;
+el(`<div class="bloque" id="bloque"><div class="sub" id="sub">Con Gonzalo de Santa María</div><div class="titulo" id="tit">Tarde de <b>juegos</b></div><div class="juegos" id="jg"><span>El Bingo</span><i></i><span>El Rosko</span><i></i><span>El Festival</span><i></i><span>El objeto más extraño</span><i></i><span>¿Quién quiere ser ganador?</span></div></div>`);
+el(`<div class="tab" style="top:${M.tab}px"><div><small>Música</small><b>13:30</b></div><div class="on"><small>Tarde de juegos</small><b>14:00</b></div></div>`);
+el(`<div class="lugar" style="top:${M.lu}px">QINTO · <span>CENCO COSTANERA</span></div>`);
+el(`<img class="krb" src="krb-stage.svg" style="top:${M.kb[0]}px;height:${M.kb[1]}px">`);
+
+(async()=>{await document.fonts.ready;const W=960,B=document.getElementById('bloque');
+ const fit=(id,max)=>{const e=document.getElementById(id);let f=max;e.style.fontSize=f+'px';while(e.scrollWidth>W&&f>10){f-=1;e.style.fontSize=f+'px'}let g=f;while(e.scrollWidth<W-4&&g<max*2){g+=1;e.style.fontSize=g+'px'}if(e.scrollWidth>W){e.style.fontSize=(g-1)+'px'}return e};
+ fit('tit',F=='post'?150:150);fit('jg',40);
+ const sub=document.getElementById('sub');sub.style.fontSize=(F=='post'?34:36)+'px';
+ B.style.setProperty('--gap',(F=='post'?20:22)+'px');
+ const tab=document.querySelector('.tab');const top=tab.offsetTop-(F=='post'?30:34)-B.offsetHeight;B.style.top=top+'px';document.body.dataset.ok=1})();
+</script></body></html>
