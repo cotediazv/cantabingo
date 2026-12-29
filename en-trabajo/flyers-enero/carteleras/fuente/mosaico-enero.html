@@ -26,6 +26,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .fila{display:flex;gap:var(--g);margin-bottom:var(--g)}
 .tj{position:relative;overflow:hidden;flex:none;background:radial-gradient(ellipse 85% 75% at var(--fx) 14%,color-mix(in srgb,var(--lc) 62%,transparent) 0,color-mix(in srgb,var(--lc) 18%,transparent) 50%,transparent 78%),linear-gradient(180deg,rgba(16,16,34,.42),rgba(11,10,18,.78))}
 .tj img{position:absolute;display:block}
+.tj img.zb{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
 .tj::after{content:"";position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(180deg,transparent 0,rgba(11,10,18,.55) 40%,rgba(11,10,18,.94) 100%)}
 .tj .tx{position:absolute;left:20px;right:16px;bottom:15px;z-index:2}
 .tj .d{font:800 var(--fd)/1 var(--disp);letter-spacing:.03em;text-transform:uppercase;color:var(--foco);white-space:nowrap}
@@ -40,6 +41,8 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .krb{display:block;margin:16px auto 0;width:78px}
 .tj .n .min{text-transform:none}
 .tj.osc::after{height:52%;background:linear-gradient(180deg,transparent 0,rgba(14,6,18,.8) 45%,rgba(14,6,18,.96) 100%) !important}
+.tj.izq::before{content:"";position:absolute;top:0;bottom:0;left:0;width:62%;z-index:1;background:linear-gradient(90deg,rgba(14,6,18,.92) 0,rgba(14,6,18,.75) 55%,transparent 100%)}
+.tj.izq .tx{text-shadow:0 2px 8px rgba(0,0,0,.9)}
 .tj.osc .tx{text-shadow:0 2px 8px rgba(0,0,0,.9)}
 </style></head><body>
 <div class="fondo"></div>
@@ -52,7 +55,7 @@ const set=(k,v)=>document.documentElement.style.setProperty(k,v);set('--H',H+'px
 // [fecha, línea chica, nombre, recorte del flyer, centro de la cara x, y: con `ay` en el local, y = lo más alto de la cabeza o de las manos (fracción del recorte); sin `ay`, centro de la cara]
 // Textos tal como en cada flyer de enero; horarios de cada local como en sus flyers de enero (cartelera-2027.js).
 const LOC={
- kennedy:{ay:.06,ac:'#a58bf0',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,520],
+ kennedy:{ay:.06,zb:.8,ac:'#a58bf0',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,520],
   lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
   hor:[['Viernes','19:00 Música · 20:30 Previa · 21:00 Especial · 22:00 Karaoke'],['Sábado','19:00 Música · 20:30 Previa · 21:00 Tributo · 22:00 Karaoke']],
   F:[['Sáb 2','Tributo a','Aerosmith','02_mercado-kennedy_tributo-a-aerosmith.jpg',.45,0.15],
@@ -65,22 +68,28 @@ const LOC={
      ['Vie 29','Especial','70<span class="min">s</span> & Onda Disco','29_mercado-kennedy_karaoke-night-show-70s-onda-disco.jpg',.4,0.17],
      ['Sáb 30','Tributo a','Gipsy Kings','30_mercado-kennedy_tributo-a-gipsy-kings.jpg',.5,0.15]],
   rows:[[[0,1,2],[3,4,5],[6,7,8]],[[0,1,2],[3,4],[5,6],[7,8]]]},
- frida:{ay:.06,ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,330],
+ frida:{ay:.06,zb:.65,ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,330],
   lugar:'Qinto · <span>Cenco Costanera</span>',
-  hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Domingo','13:30 Música · 14:15 Tarde de juegos · 16:15 Cierre']],
-  F:[['Domingos 3 · 10 · 17 · 24 · 31','','Tarde de juegos','03_frida-kahlo_tarde-de-juegos.jpg',.5,.28],
-     ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.5,0.02],
+  hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Sábado','19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre'],['Domingo','13:30 Música · 14:15 Tarde de juegos · 16:15 Cierre']],
+  F:[['Domingos 3 · 10 · 17 · 24 · 31','Con Gonzalo de Santa María','Tarde de juegos','03_frida-kahlo_tarde-de-juegos-conejos.jpg',0,0,'izq',{z:1,dy:0,x:null,dom:1}],
+     ['Vie 8','Doble de','Marc Anthony','08_frida-kahlo_doble-de-marc-anthony.jpg',.5,0.11],
      ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,0.07],
-     ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,0.07],
-     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0.08,'osc',{z:1,dy:0,x:null,src:1}]],
+     ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,0.16],
+     ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0.08,'osc',{z:1,dy:0,x:null,src:1}],
+     ['Sáb 2','La Lotería del Despecho','Canta y Gana','02_frida-kahlo_canta-y-gana.jpg',.5,.0,'izq',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 9','La Lotería del Despecho','Canta y Gana','09_frida-kahlo_canta-y-gana.jpg',.5,.0,'izq',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 16','La Lotería del Despecho','Canta y Gana','16_frida-kahlo_canta-y-gana.jpg',.5,.0,'izq',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 23','La Lotería del Despecho','Canta y Gana','23_frida-kahlo_canta-y-gana.jpg',.5,.0,'izq',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 30','La Lotería del Despecho','Canta y Gana','30_frida-kahlo_canta-y-gana.jpg',.5,.0,'izq',{z:1,dy:0,x:null,cg:1}]],
+  cols:{izq:[1,2,3,4],der:[5,6,7,8,9],abajo:0},
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
- tobalaba:{ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
+ tobalaba:{zb:.82,ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
   hor:[['Viernes','18:30 Música · 19:00 Previa · 19:30 Noche de juegos · 21:15 Karaoke · 22:30 Cierre']],
-  F:[['Vie 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','08_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','15_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','22_tobalaba_noche-de-juegos-xl.jpg',.5,.3],
-     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_noche-de-juegos-xl.jpg',.5,.3,'',{z:1,dy:0,x:null,alto:1}]],
+  F:[['Vie 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','08_tobalaba_uno.jpg',.5,.1],
+     ['Vie 15','Noche de juegos XL + Full premios','Especial KRB 90<span class="min">s</span>','15_tobalaba_uno.jpg',.5,.1],
+     ['Vie 22','Noche de juegos XL + Full premios','Especial KRB Pop Latino','22_tobalaba_uno.jpg',.5,.1],
+     ['Vie 29','Noche de juegos XL + Full premios','Especial KRB Hits 2000','29_tobalaba_uno.jpg',.5,.1]],
   rows:[[[0,1],[2,3]],[[0,1],[2,3]]]}};
 const L=LOC[l];set('--ac',L.ac);if(l==='frida')document.head.insertAdjacentHTML('beforeend',`<style>
 /* Frida más clara (Cote, 1 dic: «La cartelera de frida encuentro que esta muy oscura»): fondo magenta/morado, luces más visibles y fotos más luminosas */
@@ -117,14 +126,21 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   const Hs=rows.map(()=>Math.floor(avail/rows.length));
   const big=Math.min(...Hs);set('--fd',Math.round(Math.min(34,Math.max(24,big*.10)))+'px');set('--fn',Math.round(Math.min(58,Math.max(34,big*.16)))+'px');
   let ci=0;
-  rows.forEach((r,ri)=>{const h=Hs[ri],w0=Math.floor((W-g*(r.length-1))/r.length);
-    const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
-    r.forEach((idx,j)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];if(I3[idx]&&w0/h<1)im=I3[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]==='osc'?' osc':'');t.style.width=w+'px';t.style.height=h+'px';
+  const card=(fe,idx,w0,h)=>{const f=L.F[idx];let im=I[idx];if(I2[idx]&&w0/h>1.3)im=I2[idx];if(I3[idx]&&w0/h<1)im=I3[idx];const w=w0;const t=document.createElement('div');t.className='tj'+(f[6]?' '+f[6]:'');t.style.width=w+'px';t.style.height=h+'px';
       t.style.setProperty('--fx',(f[4]*100)+'%');t.style.setProperty('--lc',LUZ[(ci++)%LUZ.length]);
-      let img='';if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
-        const x=P.x!==null?P.x*(w-iw):Math.min(0,Math.max(w-iw,w/2-f[4]*iw)),y=Math.min(0,Math.max(h-ih,(L.ay&&!(idx===0&&l==='frida'))?(L.ay*h-f[5]*ih):(h*.3-f[5]*ih)))+P.dy*h;
-        img=`<img src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${y}px">`}
-      t.innerHTML=`${img}<div class="tx"><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)})});
+      let img='';if(im){const P=(f[7]&&w/h>1.3)?f[7]:{z:1,dy:0,x:null};const zb=P.dom?Math.min(1,(h/im.naturalHeight)/Math.max(w/im.naturalWidth,h/im.naturalHeight)):((L.zb&&!(idx===0&&l==='frida')&&!P.cg)?L.zb:1);const s=Math.max(w/im.naturalWidth,h/im.naturalHeight)*P.z*zb,iw=im.naturalWidth*s,ih=im.naturalHeight*s;
+        const x=P.x!==null?P.x*(w-iw):(iw<=w?Math.max(0,Math.min(w-iw,w/2-f[4]*iw)):Math.min(0,Math.max(w-iw,w/2-f[4]*iw))),y=Math.min(0,Math.max(h-ih,(L.ay&&!(idx===0&&l==='frida'))?(L.ay*h-f[5]*ih):(h*.3-f[5]*ih)))+P.dy*h;
+        img=`<img class="${zb<1&&!P.dom?'zb':''}" src="${im.src}" style="width:${iw}px;height:${ih}px;left:${x}px;top:${y}px">`}
+      t.innerHTML=`${img}<div class="tx"><div class="d">${f[0]}</div>${f[1]?`<div class="a">${f[1]}</div>`:''}<div class="n">${f[2]}</div></div>`;fe.appendChild(t)};
+  if(L.cols){const C=L.cols,hb=Math.round((bot-top)*(story?.28:.30)),hc=bot-top-hb-g,wc=Math.floor((W-g)/2);
+    const fr=document.createElement('div');fr.className='fila';m.appendChild(fr);
+    [C.izq,C.der].forEach(list=>{const col=document.createElement('div');col.style.cssText=`display:flex;flex-direction:column;gap:${g}px;width:${wc}px`;fr.appendChild(col);
+      const h=Math.floor((hc-g*(list.length-1))/list.length);list.forEach(idx=>card(col,idx,wc,h))});
+    const fb=document.createElement('div');fb.className='fila';m.appendChild(fb);card(fb,C.abajo,W,hb);
+    const sm=Math.floor((hc-g*4)/5);set('--fd',Math.round(Math.max(20,sm*.17))+'px');set('--fn',Math.round(Math.max(30,sm*.26))+'px');
+  }else rows.forEach((r,ri)=>{const h=Hs[ri],w0=Math.floor((W-g*(r.length-1))/r.length);
+    const fe=document.createElement('div');fe.className='fila';m.appendChild(fe);
+    r.forEach(idx=>card(fe,idx,w0,h))});
   document.querySelectorAll('.tj .n').forEach(n=>fit(n,n.parentElement.clientWidth,20));
   document.querySelectorAll('.tj .a').forEach(n=>fit(n,n.parentElement.clientWidth,9));
   document.querySelectorAll('.tj .d').forEach(n=>fit(n,n.parentElement.clientWidth,14));

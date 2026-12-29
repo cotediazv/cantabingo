@@ -9,10 +9,22 @@ Pedido de Cote (por voz, vía Duet, 28 dic): «Que hagan la cartelera de los loc
 - Fotos: recorte de la parte de la foto de cada flyer de enero (Kennedy y Tobalaba, los de la página «Cartelera de enero»;
   Frida, los v5 aprobados el 22 dic, `../frida-v5/`). En Kennedy y en Frida se borró la cabecera del flyer (fecha, raya y logo) para dejar aire sobre las cabezas; la tarjeta de Selena lleva el fundido oscuro más alto para que se lea el texto; el 29 de Tobalaba usa el flyer nuevo de Hits 2000 (`../tobalaba-29/`).
 - Textos: los de cada flyer («90s» y «70s» con la s minúscula, como en los flyers). Horarios: los de los flyers de enero (el domingo de Frida dice «Tarde de juegos», como su flyer; `cartelera-2027.js` dice «Juegos de Frida» y en Kennedy agrega «Fiesta 00:30», que los flyers no muestran: el GC en vivo y el «A continuación» sí la muestran).
+## Cambios del 28-29 dic (Cote por Duet)
+
+Pedido, punto por punto:
+1. «la cartelera de Kennedy debe ser más completa las miniaturas, o sea, el cuerpo un poquito más completo»: la foto se achica al 80 % () para mostrar más cuerpo y sus lados se funden con la tarjeta.
+2. «En Frida Kahlo también un poquito más de cuerpo»: lo mismo, al 65 %. Marc Anthony y Thalía se ubican por la cabeza, no por las manos levantadas.
+3. «el domingo en Frida Kahlo tienen que ir los bonitos [conejos]»: la tarjeta del domingo usa el flyer nuevo de los conejos ().
+4. «¿Y qué pasa con los sábados? En Frida»: se suman los 5 sábados de Canta y Gana (2, 9, 16, 23 y 30), cada uno con un recorte distinto de la foto de Canta y Gana A v3, y la fila del horario del sábado (19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre).
+5. «dos columnas, una de viernes con cuatro hacia abajo, otra de sábado con cuatro, cinco hacia abajo y el domingo abajo»: Frida queda con los viernes a la izquierda, los sábados a la derecha y el domingo abajo, a todo el ancho.
+6. Tobalaba, «con el artista» (un solo artista por viernes): cada tarjeta muestra un solo artista, recortado del centro del collage de su flyer. **Decide Cote** qué artista va en cada viernes.
+
+Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los conejos dice 14:00).
+
 - Qué va:
   - Mercado Kennedy: sábados 2, 9, 16, 23 y 30 (tributos) y viernes 8, 15, 22 y 29 (especiales). Los jueves están cerrados en enero.
   - Frida Kahlo: domingos 3 · 10 · 17 · 24 · 31 (Tarde de juegos, una tarjeta) y viernes 8, 15, 22 y 29 (dobles).
-    Los sábados (Canta y Gana) no van: siguen en pausa y están en consulta con Cote.
+    Sábados 2, 9, 16, 23 y 30: Canta y Gana (desde el 28 dic).
   - Tobalaba: viernes 8, 15, 22 y 29 (Noche de juegos XL). El 29 es Especial KRB Hits 2000 (Robbie Williams, Juanes y Coldplay en historieta, sin nombres), en `../tobalaba-29/`.
 - Se rehacen con `fuente/render-mosaico-enero.js` dentro de `en-trabajo/flyers-diciembre/cartelera-fotos/`, con los
   recortes en `ene/` (`DSF=2 OUT=ene-out node render-mosaico-enero.js kennedy:post kennedy:historia frida:post …`).
