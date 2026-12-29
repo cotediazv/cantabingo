@@ -117,3 +117,8 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 - Una sola línea sobre el título: la fecha al comienzo y «Especial» / «Tributo a» al final, alineado con el final del título. Mismos portes y colores.
 - Títulos completos: «Especial Salsa», «Especial 90s», «Especial 70s & Onda Disco» (en dos líneas para que quepa grande).
 - La persona parte bajo el nombre de quien hace el show y llega al borde de abajo, como en el GC. La historia también va en 3 × 3.
+
+## Correcciones de las 23:22–23:25 (Duet y Code 0)
+
+- Kennedy: la cabeza parte justo bajo el nombre de quien hace el show (también en la historia: Salsa, 90s, Cranberries y 70s suben). Si el recorte no alcanza el borde de abajo, se alarga su última fila (la ropa). En Cranberries la cara queda sobre las letras. «Especial» / «Tributo a» van al margen derecho de la caja (Creedence incluido).
+- Frida: los cuatro dobles con el recorte del GC (`fuente/recortes/2027-01-gcf_*.png`), con la misma altura de cabeza y la cabeza bajo el nombre de quien hace el show. Selena usa la foto completa de su flyer aprobado (la original de la web, a medio cuerpo, `gcf_selena2.png`), porque la del GC llega solo al pecho.
