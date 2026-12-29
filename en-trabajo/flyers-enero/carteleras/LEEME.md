@@ -103,3 +103,10 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
    - «Noche de juegos XL + Full premios»: más grande, en blanco y con sombra fuerte en las letras, sin placa ni oscurecer bordes.
    - Las fotos son de fotógrafos de Flickr; antes de publicar en redes conviene confirmar el permiso de uso.
    - Nano Banana: solo alcanzó a generarse una imagen (viernes 8 de Tobalaba); no se usa.
+
+## Revisión de Cote del 29 dic, 23:14 (por Duet)
+
+- Kennedy: las personas van arriba y se ven. La foto parte bajo el nombre de quien hace el show y se desvanece en la misma foto difuminada antes de las letras, así que no quedan letras encima de nadie.
+- Frida: Selena del mismo tamaño que los demás dobles, con el brazo pegado al borde derecho, sin corte a la vista (su foto original llega solo al pecho). La distancia de la línea del medio se mide hasta las letras, sin el tilde (Thalía). En el post, «Todos los domingos» ya no toca los pies de los conejos.
+- Tobalaba: sin cambios, salvo la franja gris del borde derecho de la foto de Juanes, que se quitó.
+- Medido en las imágenes finales: la línea del medio queda a 0–2 px de la misma distancia en todas las cajas.
