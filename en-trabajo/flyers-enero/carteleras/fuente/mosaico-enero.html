@@ -52,6 +52,7 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .tj.dom .a{margin-bottom:6px}
 .banda{position:absolute;left:0;right:0;display:flex;gap:6px;overflow:hidden;filter:brightness(.62) saturate(1.1)}
 .banda div{flex:1;background-size:cover;background-position:50% 6%}
+.tob .banda div{background-size:auto 100%;background-repeat:no-repeat}
 .banda.ar{top:0;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
 .banda.ab{bottom:0;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 55%,transparent 100%)}
 </style></head><body>
@@ -126,8 +127,10 @@ document.getElementById('hor').innerHTML=L.hor.map(h=>`<div><b>${h[0]}</b>${h[1]
 document.getElementById('lugar').innerHTML=L.lugar;
 set('--top',(story?282:40)+'px');set('--bot',(story?272:34)+'px');
 if(story){document.head.insertAdjacentHTML('beforeend','<style>.cab small{font-size:30px;margin-top:16px}.hor div{font-size:25px}.hor div b{font-size:30px}.lugar{font-size:23px!important}.krb{width:96px}</style>');
- const fs=L.F.map(f=>B+f[3]),ar=fs.filter((_,i)=>i%2===0).slice(0,5),ab=fs.filter((_,i)=>i%2===1).slice(0,5);
- document.body.insertAdjacentHTML('afterbegin',`<div class="banda ar" style="height:330px">${ar.map(u=>`<div style="background-image:url(${u})"></div>`).join('')}</div><div class="banda ab" style="height:330px">${ab.map(u=>`<div style="background-image:url(${u})"></div>`).join('')}</div>`);
+ // franjas: [índice de la foto, posición]; cada tira con una persona entera, sin textos ni neón
+ const BD={kennedy:{ar:[[0],[2],[4],[6],[8]],ab:[[1],[3],[5],[7]]},frida:{ar:[[1],[2],[3],[4]],ab:[[6,'84% 40%'],[7,'72% 30%']]},tobalaba:{ar:[[0],[1],[2],[3]],ab:[[1],[3],[0],[2]]}}[l];
+ const tira=a=>a.map(([i,pos])=>`<div style="background-image:url(${B+L.F[i][3]});background-position:${pos||'50% 6%'}"></div>`).join('');
+ document.body.insertAdjacentHTML('afterbegin',`<div class="banda ar" style="height:330px">${tira(BD.ar)}</div><div class="banda ab" style="height:330px">${tira(BD.ab)}</div>`);
  document.querySelector('.fondo').insertAdjacentElement('afterend',document.querySelector('.banda.ab'));document.querySelector('.fondo').insertAdjacentElement('afterend',document.querySelector('.banda.ar'))}set('--g','12px');
 const LUZ=['#e0338f','#47b8e6','#f4bf5a','#8040e8','#e5413a'];
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=B+s});
