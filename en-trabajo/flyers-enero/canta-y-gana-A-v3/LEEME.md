@@ -23,3 +23,10 @@ Lo que pidió Cote (por Duet, 28 dic), punto por punto:
 
 Fuente: `fuente/foto.jpg`, `fuente/flyer.html`, `fuente/render.js`.
 Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-30"}}]'`
+
+## Cambios del 29 dic (Cote por Duet, 21:12–21:14)
+
+1. «Canta y Gana debería estar en Rosado»: el título va entero en rosado.
+2. «la Lotería del Despecho debería estar en blanco»: blanco, más grande (54 px), con más espacio entre palabras y más separado del título.
+3. «que no diga desde enero, sino que enero 2027 y todo más grande»: la fecha dice «Sábados · enero 2027», con «enero 2027» en rosado y la letra de 50 a 66 px.
+4. «tienen que ocupar todo el flyer, todo el espacio» (historia): la foto llena la historia de arriba abajo con el mismo zoom que el post (1,34 contra 1,3). Arriba y abajo lleva fundidos suaves, no negro plano.

@@ -61,7 +61,7 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 .pie{position:absolute;width:20px;background:linear-gradient(90deg,#222,#666 50%,#222);border-radius:8px}
 .cartel{position:absolute;width:272px;text-align:center;background:#e0338f;color:#fff;font-family:var(--disp);font-weight:900;font-size:58px;padding:8px 0 4px;border-radius:8px;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 .nota{position:absolute;font-size:70px;color:var(--rosa);text-shadow:0 0 20px rgba(255,140,198,.8);font-family:serif}
-.sub{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--rosa);text-shadow:0 2px 14px rgba(0,0,0,.9)}
+.sub{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--mono);font-weight:700;letter-spacing:.14em;word-spacing:.45em;text-transform:uppercase;color:var(--rosa);text-shadow:0 2px 14px rgba(0,0,0,.9)}
 .titulo{position:absolute;left:0;right:0;text-align:center;z-index:20;font-family:var(--disp);font-weight:900;text-transform:uppercase;line-height:.85;text-shadow:0 8px 40px rgba(0,0,0,.8)}
 .titulo b{color:var(--foco)}
 .juegos{position:absolute;left:40px;right:40px;text-align:center;z-index:20;font-family:var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:.03em;line-height:1.25}
@@ -79,14 +79,14 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 </style></head><body><div class="L" id="L"><div class="fondo"></div><div class="focos"></div></div>
 <script>
 const q=new URLSearchParams(location.search);const F=q.get('f')||'post';
-const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:418,sub:[870,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
- historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:770,km:.44,kmy:726,sub:[1196,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
+const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:418,sub:[858,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
+ historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:770,km:.44,kmy:726,sub:[1182,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
 const L=document.getElementById('L');L.style.height=M.H+'px';document.body.style.height=M.H+'px';
 L.style.setProperty('--gy',M.gy);L.style.setProperty('--fh',M.fh+'px');
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();const e=t.content.firstChild;L.appendChild(e);return e}
 // confeti (nunca sobre la fecha)
 const cc=['#e0338f','#f4bf5a','#ff8cc6','#7350c8','#33b8e0','#3fcf6a'];let sd=7;const rnd=()=>{sd=(sd*9301+49297)%233280;return sd/233280};
-for(let i=0;i<60;i++){const y=rnd()*M.H*0.62,x=rnd()*1060;if(y>M.top-30&&y<M.top+M.lg+20)continue;el(`<i class="conf" style="left:${x}px;top:${y}px;background:${cc[i%6]};transform:rotate(${rnd()*180}deg);z-index:${y<M.tv[0]?1:6}"></i>`)}
+for(let i=0;i<60;i++){const y=rnd()*M.H*0.62,x=rnd()*1060;if(y>M.top-30&&y<M.top+M.lg+20)continue;if(y>M.sub[0]-40)continue;el(`<i class="conf" style="left:${x}px;top:${y}px;background:${cc[i%6]};transform:rotate(${rnd()*180}deg);z-index:${y<M.tv[0]?1:6}"></i>`)}
 el(`<div class="top" style="top:${M.top}px"><h2>Domingos <b>3 · 10 · 17 · 24 · 31</b> · Enero</h2><i></i><img src="frida-logo.png" style="height:${M.lg}px"></div>`);
 el(`<div class="tv" style="top:${M.tv[0]}px;width:${M.tv[1]}px"><img src="rosko-tablero-sinqr.jpg"></div>`);
 el(`<div class="piso" style="top:${M.piso}px"></div>`);

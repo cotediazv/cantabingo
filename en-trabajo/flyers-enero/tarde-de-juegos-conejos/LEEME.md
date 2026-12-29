@@ -34,3 +34,7 @@ Pedido: «hay uno que el micrófono le tapa la boca, el micrófono debería esta
 1. Morado: el micrófono baja bajo la boca, mirando hacia arriba, y la boca está abierta cantando.
 2. Gestos: rojo cierra un ojo, amarillo habla, morado canta, celeste sonríe y verde tiene los ojos cerrados de felicidad. Los gestos se dibujan en la pantalla del casco (sin Nano Banana).
 3. Celulares: el rojo, el celeste y el verde sostienen el celular delante de su propio cuerpo, tomado por el marco de abajo, y ya no tapan al vecino ni lo que muestra la pantalla.
+
+## Cambio del 29 dic (Cote por Duet, 21:11)
+
+«Con Gonzalo de Santa María … ¿Por qué está tan pegado? … mantengan la relación de distancia entre las palabras»: la línea tiene más espacio entre palabras (word-spacing) y queda 12–14 px más separada del título. Además, ya no cae confeti sobre los textos.
