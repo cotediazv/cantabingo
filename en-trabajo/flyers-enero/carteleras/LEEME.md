@@ -122,3 +122,9 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 
 - Kennedy: la cabeza parte justo bajo el nombre de quien hace el show (también en la historia: Salsa, 90s, Cranberries y 70s suben). Si el recorte no alcanza el borde de abajo, se alarga su última fila (la ropa). En Cranberries la cara queda sobre las letras. «Especial» / «Tributo a» van al margen derecho de la caja (Creedence incluido).
 - Frida: los cuatro dobles con el recorte del GC (`fuente/recortes/2027-01-gcf_*.png`), con la misma altura de cabeza y la cabeza bajo el nombre de quien hace el show. Selena usa la foto completa de su flyer aprobado (la original de la web, a medio cuerpo, `gcf_selena2.png`), porque la del GC llega solo al pecho.
+
+## Correcciones de las 23:31–23:34 (Cote por Duet)
+
+- Kennedy: el título llega de lado a lado de la caja en todas (Aerosmith, Especial 90s, Creedence, Gipsy Kings y las demás). «Tributo a» / «Especial» vuelven a su porte de antes (la letra chica), a la derecha de la fecha. «Especial 70s & Onda Disco» en una línea de lado a lado.
+- Kennedy, fotos: sin estirar, sin acercar y sin cortar a los lados. Julieta Venegas, Cranberries, Aerosmith y Creedence usan el mismo recorte del GC con su cuerpo completo (`fuente/recortes/2027-01-kf_*.png`, de cintura para arriba). Gipsy Kings, Especial Salsa y Especial 90s no tienen más cuerpo en su recorte: van enteros, sin inventar.
+- Frida: nada cortado arriba, la persona apoyada en el borde de abajo y ninguna letra encima (se mide con la imagen). Celia con las mangas sólidas (solo se quitó la transparencia del recorte).
