@@ -116,8 +116,8 @@ const S=M.ks,Y=M.ky,XS=F=='historia'?[135,330,540,720,895]:[145,335,540,715,880]
 const kr=conejo('rojo',XS[0],Y+10,S,{gesto:'guino',der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('bingo',Math.max(52,x-140),y-157,290,320,-4,'mano')}});
 conejo('amarillo',XS[1],Y-20,S,{gesto:'habla',der:0,izq:0,agarra:['der','izq'],prop:()=>{const cx=286,cy=770,R=168;
   return `<div class="bola" style="left:${cx-R}px;top:${cy-R}px;width:${2*R}px;height:${2*R}px"><div class="in"><span style="font-size:${R*.34}px">G</span><span style="font-size:${R*.8}px">47</span></div></div>`}});
-const kc=conejo('celeste',XS[3],Y-20,S,{der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('gana',x-55,y-157,290,320,4,'mano')}});
-conejo('verde',XS[4],Y+10,S,{gesto:'felices',abierta:1,der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('obj',x-85,y-157,290,320,-4,'mano')}});
+const kc=conejo('celeste',XS[3],Y-20,S,{der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('gana',x-18,y-157,270,320,4,'mano')}});
+conejo('verde',XS[4],Y+10,S,{gesto:'felices',abierta:1,der:0,agarra:['der'],prop:m=>{const[x,y]=m('der',0);return cel('obj',x-72,y-157,290,320,-4,'mano')}});
 const km=conejo('morado',540,M.kmy,M.km,{gesto:'canta',der:125,abierta:1,
   prop:()=>`<div class="pie" style="left:276px;top:560px;height:380px"></div><div class="base" style="left:196px;top:925px"></div><div class="cartel" style="left:150px;top:640px">EL FESTIVAL</div><div class="mic" style="left:244px;top:470px;width:84px;height:84px"><div class="cab"></div></div>`+
   `<span class="nota" style="left:500px;top:40px;font-size:130px">♪</span><span class="nota" style="left:-60px;top:80px;font-size:110px">♫</span>`});
