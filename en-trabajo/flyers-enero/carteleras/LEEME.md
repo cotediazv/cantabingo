@@ -30,3 +30,9 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
   - Tobalaba: viernes 8, 15, 22 y 29 (Noche de juegos XL). El 29 es Especial KRB Hits 2000 (Robbie Williams, Juanes y Coldplay en historieta, sin nombres), en `../tobalaba-29/`.
 - Se rehacen con `fuente/render-mosaico-enero.js` dentro de `en-trabajo/flyers-diciembre/cartelera-fotos/`, con los
   recortes en `ene/` (`DSF=2 OUT=ene-out node render-mosaico-enero.js kennedy:post kennedy:historia frida:post …`).
+
+## Cambios del 29 dic (Code 0, siguiendo a Cote: «tienen que ocupar todo el flyer, todo el espacio»)
+
+1. Las 3 historias ocupan todo el alto. Todo el texto sigue dentro de la zona segura (y 282 a 1650). Arriba y abajo, donde Instagram pone su barra, van franjas con las fotos de las mismas fechas, más oscuras y fundidas hacia el centro.
+2. En las historias, el logo, «Cartelera · Enero», los horarios, el lugar y KRB son más grandes, y las tarjetas más altas.
+3. En la cartelera de Frida (post e historia), igual que en los flyers: «Canta y Gana» va en rosado, «La Lotería del Despecho» en blanco y «Con Gonzalo de Santa María» separada del título.

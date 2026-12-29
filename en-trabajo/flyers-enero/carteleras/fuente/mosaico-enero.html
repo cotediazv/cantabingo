@@ -48,6 +48,12 @@ html,body{width:1080px;height:var(--H);overflow:hidden;background:#030306;color:
 .tj.izq .a{color:#ffc2de;font-weight:800}
 .tj.izq .tx{text-shadow:0 2px 8px rgba(0,0,0,.9)}
 .tj.osc .tx{text-shadow:0 2px 8px rgba(0,0,0,.9)}
+.tj.cg .a{color:#fff}.tj.cg .n{color:#ff6fb5}
+.tj.dom .a{margin-bottom:6px}
+.banda{position:absolute;left:0;right:0;display:flex;gap:6px;overflow:hidden;filter:brightness(.62) saturate(1.1)}
+.banda div{flex:1;background-size:cover;background-position:50% 6%}
+.banda.ar{top:0;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
+.banda.ab{bottom:0;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 55%,transparent 100%)}
 </style></head><body>
 <div class="fondo"></div>
 <div class="cab" id="cab"></div>
@@ -60,7 +66,7 @@ const set=(k,v)=>document.documentElement.style.setProperty(k,v);set('--H',H+'px
 // [fecha, línea chica, nombre, recorte del flyer, centro de la cara x, y: con `ay` en el local, y = lo más alto de la cabeza o de las manos (fracción del recorte); sin `ay`, centro de la cara]
 // Textos tal como en cada flyer de enero; horarios de cada local como en sus flyers de enero (cartelera-2027.js).
 const LOC={
- kennedy:{ay:.06,zb:.8,ac:'#a58bf0',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,520],
+ kennedy:{ay:.06,zb:.8,ac:'#a58bf0',logo:'<img src="../logo-kennedy.png" alt="Mercado Kennedy" style="width:WWpx">',lw:[380,640],
   lugar:'4.º piso · <span>Parque Arauco</span> · Edificio Oriente',
   hor:[['Viernes','19:00 Música · 20:30 Previa · 21:00 Especial · 22:00 Karaoke'],['Sábado','19:00 Música · 20:30 Previa · 21:00 Tributo · 22:00 Karaoke']],
   F:[['Sáb 2','Tributo a','Aerosmith','02_mercado-kennedy_tributo-a-aerosmith.jpg',.45,0.15],
@@ -73,7 +79,7 @@ const LOC={
      ['Vie 29','Especial','70<span class="min">s</span> & Onda Disco','29_mercado-kennedy_karaoke-night-show-70s-onda-disco.jpg',.4,0.17],
      ['Sáb 30','Tributo a','Gipsy Kings','30_mercado-kennedy_tributo-a-gipsy-kings.jpg',.5,0.15]],
   rows:[[[0,1,2],[3,4,5],[6,7,8]],[[0,1,2],[3,4],[5,6],[7,8]]]},
- frida:{ay:.06,zb:[.45,.6],ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,330],
+ frida:{ay:.06,zb:[.45,.6],ac:'#f06aae',acl:'#ff8cc6',logo:'<img src="../logo-frida.png" alt="Frida Kahlo" style="width:WWpx">',lw:[250,420],
   lugar:'Qinto · <span>Cenco Costanera</span>',
   hor:[['Viernes','19:00 Música · 19:30 Previa en vivo · 20:00 Karaoke · 21:00 Dobles · 22:00 Karaoke interactivo'],['Sábado','19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre'],['Domingo','13:30 Música · 14:15 Tarde de juegos · 16:15 Cierre']],
   F:[['Domingos 3 · 10 · 17 · 24 · 31','Con Gonzalo de Santa María','Tarde de juegos','03_frida-kahlo_tarde-de-juegos-conejos.jpg',0,0,'izq dom',{z:1,dy:0,x:null,dom:1}],
@@ -81,14 +87,14 @@ const LOC={
      ['Vie 15','Doble de','Celia Cruz','15_frida-kahlo_doble-de-celia-cruz.jpg',.5,0.07],
      ['Vie 22','Doble de','Thalía','22_frida-kahlo_doble-de-thalia.jpg',.5,0.16],
      ['Vie 29','Doble de','Selena','29_frida-kahlo_doble-de-selena.jpg',.4,0.08,'osc',{z:1,dy:0,x:null,src:1}],
-     ['Sáb 2','La Lotería del Despecho','Canta y Gana','02_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 9','La Lotería del Despecho','Canta y Gana','09_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 16','La Lotería del Despecho','Canta y Gana','16_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 23','La Lotería del Despecho','Canta y Gana','23_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq',{z:1,dy:0,x:null,cg:1}],
-     ['Sáb 30','La Lotería del Despecho','Canta y Gana','30_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq',{z:1,dy:0,x:null,cg:1}]],
+     ['Sáb 2','La Lotería del Despecho','Canta y Gana','02_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 9','La Lotería del Despecho','Canta y Gana','09_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 16','La Lotería del Despecho','Canta y Gana','16_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 23','La Lotería del Despecho','Canta y Gana','23_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}],
+     ['Sáb 30','La Lotería del Despecho','Canta y Gana','30_frida-kahlo_canta-y-gana.jpg',.74,.0,'izq cg',{z:1,dy:0,x:null,cg:1}]],
   cols:{izq:[1,2,3,4],der:[5,6,7,8,9],abajo:0},
   rows:[[[0],[1,2],[3,4]],[[0],[1,2],[3,4]]]},
- tobalaba:{zb:.82,ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.25],
+ tobalaba:{zb:.82,ac:'#ffb3a8',logo:'<div class="eg" style="zoom:ZZ"><span class="e1">Espacio</span><span class="e2">Gastronómico</span><span class="e3">de Mallplaza Tobalaba</span></div>',lw:[1,1.5],
   lugar:'Espacio Gastronómico · <span>Mallplaza Tobalaba</span>',
   hor:[['Viernes','18:30 Música · 19:00 Previa · 19:30 Noche de juegos · 21:15 Karaoke · 22:30 Cierre']],
   F:[['Vie 8','Noche de juegos XL + Full premios','Especial KRB Rock Latino','08_tobalaba_uno.jpg',.5,.1],
@@ -118,7 +124,11 @@ const lw=L.lw[story?1:0];
 document.getElementById('cab').innerHTML=L.logo.replace('WW',lw).replace('ZZ',lw)+'<small>Cartelera · Enero</small>';
 document.getElementById('hor').innerHTML=L.hor.map(h=>`<div><b>${h[0]}</b>${h[1].replace(/(\d\d:\d\d)/g,'<i>$1</i>')}</div>`).join('');
 document.getElementById('lugar').innerHTML=L.lugar;
-set('--top',(story?282:40)+'px');set('--bot',(story?272:34)+'px');set('--g','12px');
+set('--top',(story?282:40)+'px');set('--bot',(story?272:34)+'px');
+if(story){document.head.insertAdjacentHTML('beforeend','<style>.cab small{font-size:30px;margin-top:16px}.hor div{font-size:25px}.hor div b{font-size:30px}.lugar{font-size:23px!important}.krb{width:96px}</style>');
+ const fs=L.F.map(f=>B+f[3]),ar=fs.filter((_,i)=>i%2===0).slice(0,5),ab=fs.filter((_,i)=>i%2===1).slice(0,5);
+ document.body.insertAdjacentHTML('afterbegin',`<div class="banda ar" style="height:330px">${ar.map(u=>`<div style="background-image:url(${u})"></div>`).join('')}</div><div class="banda ab" style="height:330px">${ab.map(u=>`<div style="background-image:url(${u})"></div>`).join('')}</div>`);
+ document.querySelector('.fondo').insertAdjacentElement('afterend',document.querySelector('.banda.ab'));document.querySelector('.fondo').insertAdjacentElement('afterend',document.querySelector('.banda.ar'))}set('--g','12px');
 const LUZ=['#e0338f','#47b8e6','#f4bf5a','#8040e8','#e5413a'];
 const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=B+s});
 const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scrollWidth>w&&f>min){f-=1;x.style.fontSize=f+'px'}};
@@ -126,7 +136,7 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   const I=await Promise.all(L.F.map(f=>load(f[3])));const I2=await Promise.all(L.F.map(f=>f[7]&&f[7].src?load(f[3].replace('.jpg','-ancho.jpg')):null));const I3=await Promise.all(L.F.map(f=>f[7]&&f[7].alto?load(f[3].replace('.jpg','-alto.jpg')):null));await document.fonts.ready;
   document.querySelectorAll('.hor div').forEach(d=>fit(d,1000,12));
   const cab=document.getElementById('cab').getBoundingClientRect(),pie=document.querySelector('.pie').getBoundingClientRect();
-  const top=cab.bottom+(story?40:26),bot=pie.top-(story?36:18),m=document.getElementById('mos');m.style.top=top+'px';
+  const top=cab.bottom+(story?28:26),bot=pie.top-(story?26:18),m=document.getElementById('mos');m.style.top=top+'px';
   const rows=L.rows[story?1:0],g=12,W=984,avail=bot-top-g*rows.length;
   const Hs=rows.map(()=>Math.floor(avail/rows.length));
   const big=Math.min(...Hs);set('--fd',Math.round(Math.min(34,Math.max(24,big*.10)))+'px');set('--fn',Math.round(Math.min(58,Math.max(34,big*.16)))+'px');
