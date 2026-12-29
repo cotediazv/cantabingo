@@ -161,7 +161,7 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
   // en el sábado de Frida, el domingo sin cierre y Tobalaba sin cierre
   const HE = (t) => t.split(' · ').map((x) => { const m = x.match(/^(.*) (\d{1,2}:\d{2})$/); return { time: m[2], label: m[1].toUpperCase() }; });
   const H_ENE27 = {
-    frida: { 5: HE('Música 19:00 · Previa en vivo 19:30 · Karaoke 20:00 · Dobles 21:00 · Karaoke interactivo 22:00'), 6: HE('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00'), 0: HE('Música 13:30 · Tarde de juegos 14:15 · Cierre 16:15') },
+    frida: { 5: HE('Música 19:00 · Previa en vivo 19:30 · Karaoke 20:00 · Dobles 21:00 · Karaoke interactivo 22:00'), 6: HE('Música 19:00 · Previa en vivo 19:30 · Juegos y despecho 20:00 · Karaoke interactivo 22:00'), 0: HE('Tarde de juegos 14:00 · Cierre 16:15') },
     tobalaba: { 5: HE('Música 18:30 · Previa 19:00 · Noche de juegos XL 19:30 · Karaoke 21:15 · Cierre 22:30') },
   };
   const hoursOf = (data, dow, n, venue) => {
