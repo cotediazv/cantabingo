@@ -87,3 +87,11 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 1. Frida: el nombre de quien hace el doble va arriba a la izquierda de la caja, en el espacio libre y al costado opuesto al artista. Se lee bien y no lo tapa.
 2. Kennedy: todos los nombres de quienes hacen el tributo o el especial van del mismo tamaño. Cuando un nombre es largo («Danna Sánchez & Kararock Band») pasa a una segunda línea en vez de achicarse.
 3. Tobalaba: vuelve a 2×2 y sin placa detrás del texto. Por ahora muestra la ilustración original completa (3 artistas), hasta que Cote decida cómo se deja un solo artista: sin que se asome nadie, eso exige borrar a los de al lado y rehacer el fondo con IA, y eso necesita su autorización.
+
+## Cambios de Cote del 29 dic, 22:52–22:57 (por Duet)
+
+1. Nombres de quienes hacen los dobles y tributos: arriba a la derecha y ordenados en todas las cajas de Kennedy y Frida. En Kennedy las fotos bajan para que el nombre no quede encima de la cabeza; el borde de arriba se funde con la misma foto difuminada, sin oscurecer.
+2. Frida, sábados y domingos: los textos al margen derecho.
+3. Frida: los cuatro dobles a medio cuerpo y del mismo alto. Marc Anthony usa la misma figura de su flyer y su GC, con los brazos (`fuente/recortes/2027-01-cut_marc-anthony.png`, sacada de la figura del GC).
+4. «Canta y Gana» y «Tarde de juegos» 1,75 veces más grandes; los conejos más arriba.
+5. La línea del medio a la misma distancia de la fecha y del título en todas las cajas. Se calcula sobre las letras y se corrige con lo medido en la imagen final (diferencia de 0 a 2 px).
