@@ -11,7 +11,7 @@ un flyer nuevo solo cambia **la foto y los textos**. Nada de inventar otro orden
 ## Dónde va cada cosa (de arriba hacia abajo)
 
 1. **Fecha** arriba a la izquierda, en mayúsculas: «VIERNES 08 · ENERO»; el número en el color de acento, seguido de una
-   línea fina hasta el logo. Si es una serie, «SÁBADOS · ENERO 2027» (nunca «desde»).
+   línea fina hasta el logo. Si es una serie, «TODOS LOS DOMINGOS · ENERO» o «SÁBADOS · ENERO» (nunca «desde» ni el año: Cote, 28 dic, «Yo no he pedido que salga el año»).
 2. **Logo del local** arriba a la derecha.
 3. **Foto** a todo el ancho, de borde a borde, detrás de todo. El artista grande, con el cuerpo y las manos como en el
    resto de las piezas (Cote, 28 dic: «cómo aparece el cuerpo tiene que aparecer en los GC y en las carteleras de la misma
