@@ -37,4 +37,4 @@ Pedido: «hay uno que el micrófono le tapa la boca, el micrófono debería esta
 
 ## Cambio del 29 dic (Cote por Duet, 21:11)
 
-«Con Gonzalo de Santa María … ¿Por qué está tan pegado? … mantengan la relación de distancia entre las palabras»: la línea tiene más espacio entre palabras (word-spacing) y queda 12–14 px más separada del título. Además, ya no cae confeti sobre los textos.
+«Con Gonzalo de Santa María … ¿Por qué está tan pegado? … mantengan la relación de distancia entre las palabras»: la línea tiene más espacio entre palabras (word-spacing) y queda más separada del título (post: 847; historia: 1168, con los conejos 16 px más arriba). Hay unos 24 px entre la línea y el título en el post y unos 36 px en la historia. Además, ya no cae confeti sobre los textos.

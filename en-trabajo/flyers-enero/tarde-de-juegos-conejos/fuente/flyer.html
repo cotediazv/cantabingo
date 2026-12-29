@@ -79,8 +79,8 @@ html,body{width:1080px;overflow:hidden;background:var(--noche);color:var(--texto
 </style></head><body><div class="L" id="L"><div class="fondo"></div><div class="focos"></div></div>
 <script>
 const q=new URLSearchParams(location.search);const F=q.get('f')||'post';
-const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:418,sub:[858,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
- historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:770,km:.44,kmy:726,sub:[1182,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
+const M={post:{H:1350,gy:'36%',fh:700,top:40,lg:110,tv:[124,700],piso:520,ks:.38,ky:450,km:.42,kmy:418,sub:[847,28],tit:[900,116],jg:[1006,30],tab:1084,lu:1206,kb:[1252,40]},
+ historia:{H:1920,gy:'34%',fh:1000,top:272,lg:110,tv:[392,860],piso:900,ks:.40,ky:754,km:.44,kmy:710,sub:[1168,30],tit:[1234,128],jg:[1350,34],tab:1442,lu:1576,kb:[1622,40]}}[F];
 const L=document.getElementById('L');L.style.height=M.H+'px';document.body.style.height=M.H+'px';
 L.style.setProperty('--gy',M.gy);L.style.setProperty('--fh',M.fh+'px');
 function el(h){const t=document.createElement('template');t.innerHTML=h.trim();const e=t.content.firstChild;L.appendChild(e);return e}
