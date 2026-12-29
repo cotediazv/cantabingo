@@ -75,3 +75,9 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 2. Tobalaba: la ilustración original llena la caja completa. En la historia se usa la versión vertical original de cada ilustración, sin su parte negra de abajo.
 3. Kennedy: «los colores de los viernes deberían ser distintos de los sábados» / «Un rojizo, algunos amarillos, otros morados»: los sábados quedan morados; los viernes 8 y 22 en rojizo y los viernes 15 y 29 en amarillo. Solo cambia el color de fondo de la foto (`fuente/recortes/*-v.jpg`). La disposición es la misma.
 4. Frida: «Todos los sábados» y «Todos los domingos», sin las fechas («así debería ser siempre»: vale también para las próximas carteleras).
+
+## Cambios de Cote del 29 dic, 22:06 (por Duet y Code 0)
+
+1. «tiene que salir quien hace los tributos, el doble… en el costado opuesto»: en la línea de «Doble de / Tributo a / Especial» va, al lado contrario, el nombre de quien lo hace, sin «por», tal como aparece en los flyers aprobados (lista que entregó Code 0).
+2. Tobalaba, «no me gusta cómo se ve con tanta gente»: un solo artista por viernes (el del centro de cada ilustración), sacado de la ilustración original, entero, sin zoom y con su fondo. Para que quepa entero, las cajas van en 4 columnas verticales en vez de 2 filas de 2. El viernes 8 usa el dibujo corregido de Jorge González (pelo blanco) en las dos piezas. Ya no hay marco crema.
+3. Sin año en ninguna parte (revisado).
