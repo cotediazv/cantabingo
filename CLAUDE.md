@@ -85,6 +85,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 |---|---|
 | Reglas de trabajo con Cote (texto completo), equipo, días de uso | `docs/trabajo-con-cote.md` |
 | Reglas generales de pantallas, celulares y nombres | `docs/reglas-generales.md` |
+| Molde único de los flyers (dónde va cada cosa; historia a todo el alto) | `docs/molde-flyers.md` |
 | Material de cada show (post, historia, vertical, GC de redes, GC en vivo, «A continuación», miniaturas) y quién lo hace | `docs/material-show.md` |
 | Arquitectura, rutas (`#/…`), enlaces cortos (`/vk`, `/cc`) | `docs/arquitectura.md` |
 | Crear la sala, salas automáticas, orden de los paneles, Centro de control, paneles sincronizados, sala simulada | `docs/sala-y-paneles.md` |
