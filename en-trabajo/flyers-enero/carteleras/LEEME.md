@@ -12,9 +12,9 @@ Pedido de Cote (por voz, vía Duet, 28 dic): «Que hagan la cartelera de los loc
 ## Cambios del 28-29 dic (Cote por Duet)
 
 Pedido, punto por punto:
-1. «la cartelera de Kennedy debe ser más completa las miniaturas, o sea, el cuerpo un poquito más completo»: la foto se achica al 80 % () para mostrar más cuerpo y sus lados se funden con la tarjeta.
+1. «la cartelera de Kennedy debe ser más completa las miniaturas, o sea, el cuerpo un poquito más completo»: la foto se achica al 80 % (`zb`) para mostrar más cuerpo y sus lados se funden con la tarjeta.
 2. «En Frida Kahlo también un poquito más de cuerpo»: lo mismo, al 65 %. Marc Anthony y Thalía se ubican por la cabeza, no por las manos levantadas.
-3. «el domingo en Frida Kahlo tienen que ir los bonitos [conejos]»: la tarjeta del domingo usa el flyer nuevo de los conejos ().
+3. «el domingo en Frida Kahlo tienen que ir los bonitos [conejos]»: la tarjeta del domingo usa el flyer nuevo de los conejos (`../tarde-de-juegos-conejos/`).
 4. «¿Y qué pasa con los sábados? En Frida»: se suman los 5 sábados de Canta y Gana (2, 9, 16, 23 y 30), cada uno con un recorte distinto de la foto de Canta y Gana A v3, y la fila del horario del sábado (19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre).
 5. «dos columnas, una de viernes con cuatro hacia abajo, otra de sábado con cuatro, cinco hacia abajo y el domingo abajo»: Frida queda con los viernes a la izquierda, los sábados a la derecha y el domingo abajo, a todo el ancho.
 6. Tobalaba, «con el artista» (un solo artista por viernes): cada tarjeta muestra un solo artista, recortado del centro del collage de su flyer. **Decide Cote** qué artista va en cada viernes.
