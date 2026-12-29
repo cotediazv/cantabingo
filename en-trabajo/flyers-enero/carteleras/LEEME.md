@@ -61,3 +61,10 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 ## Días completos (Cote por Duet, 29 dic, 21:58)
 
 «En vez que diga sab, vier, tiene que decir sábado. Dos. Viernes 8. Sábado 9»: en las cajas de los 3 locales, publicación e historia, dice «SÁBADO 2», «VIERNES 8», etc.
+
+## Con los archivos originales (Cote por Duet, 29 dic, 21:59: «Háganme esta weá con los archivos originales», «No quiero que corten el flyer»)
+
+- Frida, viernes: cada doble usa su foto original recortada, la misma que se usó para armar su flyer (`fuente/recortes/2027-01-cut_*.png`), entera, al alto de la caja y a la derecha. El texto queda a la izquierda, sin tapar caras. Donde la foto original termina con un corte (el brazo de Marc Anthony), el borde se difumina, así que no queda una línea.
+- Frida, domingos: se usa la escena original de los conejos, sin los textos del flyer, en el formato de cada pieza (post e historia). No quedan franjas ni vacíos.
+- Tobalaba: cada viernes usa la ilustración original completa (los 3 artistas), no un recorte de la cara. El texto queda abajo, sobre los cuerpos.
+- Kennedy: no se tocó (Cote: le gustó la historia). Sus cajas ya usan la foto del artista, sin texto de flyer.
