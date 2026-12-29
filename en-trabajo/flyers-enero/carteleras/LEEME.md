@@ -56,3 +56,4 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 1. «el fondo es completo, no tiene que ser así»: detrás de cada caja va la misma foto, a todo el ancho y difuminada, así que ya no quedan franjas ni bordes rectos a los lados. Se aplica en los 3 locales, porque Kennedy y Tobalaba tenían las mismas líneas.
 2. Domingo en la historia: los 5 conejos se ven enteros y centrados, sobre su propio fondo difuminado, sin franja lisa arriba ni corte con vacío abajo.
 3. Viernes de Frida: cada doble se ve con todo el alto de su recorte (más cuerpo que antes). El orden de las cajas y el tamaño de los títulos no cambiaron.
+4. Selena ya no usa el recorte angosto: sale con el mismo recorte entero del flyer que los otros dobles.
