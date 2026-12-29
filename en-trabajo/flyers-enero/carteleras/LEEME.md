@@ -36,3 +36,10 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 1. Las 3 historias ocupan todo el alto. Todo el texto sigue dentro de la zona segura (y 282 a 1650). Arriba y abajo, donde Instagram pone su barra, van franjas con las fotos de las mismas fechas, más oscuras y fundidas hacia el centro.
 2. En las historias, el logo, «Cartelera · Enero», los horarios, el lugar y KRB son más grandes, y las tarjetas más altas.
 3. En la cartelera de Frida (post e historia), igual que en los flyers: «Canta y Gana» va en rosado, «La Lotería del Despecho» en blanco y «Con Gonzalo de Santa María» separada del título.
+
+## Cambios del 29 dic, 21:43–21:47 (Cote por Duet)
+
+1. Kennedy: «Viernes y sábado y ponen los mismos horarios y en vez de especial o tributo pones show»: una sola línea, «Viernes y sábado: 19:00 Música · 20:30 Previa · 21:00 Show · 22:00 Karaoke». «Especial» y «Tributo a» van en un morado más claro (#c9b6ff). «Cartelera · Enero» es más grande (30 px en el post y 38 px en la historia).
+2. Domingo de Frida: «A las 14. Y no ponga música 13:30»: dice «14:00 Tarde de juegos · 16:15 Cierre».
+3. Historias (los 3 locales): «sacar toda la mierda que le pusieron al flyer. Y ocupar el largo del flyer como corresponde. Agrandar las cajas y dejar de dejar a los cantantes como un asomado»: se quitaron las franjas de fotos de arriba y abajo. El contenido va de y 110 a y 1820 y las cajas son más altas, así que los cantantes muestran más cuerpo. En Frida, la caja del domingo es más baja para que las de los dobles crezcan.
+   - Por eso la zona segura de 282–1645 ya no se cumple en las historias: el logo de arriba y el KRB de abajo quedan donde Instagram pone su barra. Es lo que pidió Cote.
