@@ -152,7 +152,7 @@ test('cartelera de enero 2027: horarios oficiales de Frida y Tobalaba, y los dob
   const d = (x) => f.week.find((w) => w.date === x && w.month === 1);
   assert.equal(d(8).show, 'DOBLE DE MARC ANTHONY');
   assert.deepEqual(d(2).hours.map((h) => `${h.time} ${h.label}`), ['19:00 MÚSICA', '19:30 PREVIA EN VIVO', '20:00 JUEGOS Y DESPECHO', '22:00 KARAOKE INTERACTIVO']);
-  assert.deepEqual(d(3).hours.map((h) => h.time), ['13:30', '14:15', '16:15']);
+  assert.deepEqual(d(3).hours.map((h) => h.time), ['14:00', '16:15']); // Cote, 28 dic: «A las 14. Y no ponga música 13:30»
   const t = await srv.ok('GET', '/api/light/cartelera?local=tobalaba');
   assert.equal(t.week.find((w) => w.date === 8 && w.month === 1).hours.at(-1).label, 'CIERRE');
 });
