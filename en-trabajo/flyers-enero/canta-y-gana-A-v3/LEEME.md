@@ -18,15 +18,17 @@ Lo que pidió Cote (por Duet, 28 dic), punto por punto:
 
 ## Otros cambios
 
-- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 244 px (la letra termina en y 1350 y la tabla empieza en 1372) y el bloque de abajo sube. La foto sube para que las mesas que cantan queden sobre el subtítulo; arriba, negro sólido hasta y 300 y degradado hasta 440, para que no se vea el borde de la foto ni brille la corona del neón detrás de la fecha.
+- Historia: todo el texto queda dentro de la zona que no tapa Instagram (y 270 a 1660): la fecha y el logo bajan, el título se achica de 300 a 244 px (la letra termina en y 1350 y la tabla empieza en 1372) y el bloque de abajo sube. La foto sube para que las mesas que cantan queden sobre el subtítulo. (Reemplazado el 29 dic: ver abajo.)
 - Textos y horario sin cambios: 19:30 previa, 20:00 juegos y despecho, 22:00 karaoke interactivo, 00:00 cierre.
 
 Fuente: `fuente/foto.jpg`, `fuente/flyer.html`, `fuente/render.js`.
-Comando: `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"z":"1.0","fyh":"-30"}}]'`
+Comando: `python3 fuente/extender.py foto.jpg foto-9x16.jpg 330` y luego `node render.js '[{"id":"A4","foto":"foto.jpg","cx":"0.5","post":{"z":"1.3","fyp":"540"},"historia":{"foto":"foto-9x16.jpg","z":"1.0","fyh":"220"}}]'`
 
 ## Cambios del 29 dic (Cote por Duet, 21:12–21:14)
 
 1. «Canta y Gana debería estar en Rosado»: el título va entero en rosado.
 2. «la Lotería del Despecho debería estar en blanco»: blanco, más grande (54 px), con más espacio entre palabras y más separado del título.
 3. «que no diga desde enero, sino que enero 2027 y todo más grande»: la fecha dice «Sábados · enero 2027», con «enero 2027» en rosado y la letra de 50 a 66 px.
-4. «tienen que ocupar todo el flyer, todo el espacio» (historia): la foto llena la historia de arriba abajo con el mismo zoom que el post (1,34 contra 1,3). Arriba y abajo lleva fundidos suaves, no negro plano.
+4. «tienen que ocupar todo el flyer, todo el espacio» (historia): la foto llena la historia de arriba abajo. Sin IA, la foto se extiende a 9:16 con `fuente/extender.py`: arriba se agrega pared oscura con las flores de los lados en espejo, y abajo el público en espejo, difuminado. Los fundidos son suaves: oscuros solo detrás de la fecha y el logo, y detrás del bloque de abajo.
+   - Primero se probó con zoom 1,34 (igual al post), pero la fecha tapaba la cara de Frida en neón y el título tapaba la mesa que canta a la derecha. Con la foto extendida y zoom 1,0, la cara queda bajo la fecha y las mesas sobre el subtítulo.
+   - **Decide Cote:** en la historia las personas se ven algo más chicas que en el post. Es la única forma de que no queden tapadas por la fecha y el título.
