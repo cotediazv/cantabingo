@@ -1077,7 +1077,7 @@
         // Nunca hacia atrás (Cote, 21 dic: «en ningún momento los autos van a andar para atrás»): si el servidor lo corrige hacia
         // atrás, se queda donde iba hasta que la lectura lo alcance; solo salta hacia adelante (más de media vuelta: se reconectó)
         // (Grand Prix, desde el 28 dic: no se queda quieto, frena de a poco hasta que la lectura lo alcanza; gpSigue, GP SUAVE)
-        if (g.gp && run) { const ag = s.st ? Math.max(0, (now - s.st) / 1000) : 0; const vE = s.st && ag < xSeg && est >= s.sd + s.sv * ag - 1e-6 ? vel : 0; const p0 = s.p; gpSigue(s, est, vE, dt, M / laps()); if (s.p !== p0) moving = true; if (!gpV()) s.p = Math.min(M, s.p); continue; } // (GP SUAVE) vE: lo rápido que avanza la estimación (0 si ya no se estira o llegó al tope) // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
+        if (g.gp && run) { const ag = s.st ? Math.max(0, (now - s.st) / 1000) : 0; const vE = s.st && ag < xSeg && est >= s.sd + s.sv * ag - 1e-6 ? vel : 0; const p0 = s.p; gpSigue(s, est, vE, dt, M / laps(), gpTope(s, hk, M)); if (s.p !== p0) moving = true; if (!gpV()) s.p = Math.min(M, s.p); continue; } // (GP SUAVE) vE: lo rápido que avanza la estimación (0 si ya no se estira o llegó al tope) // Grand Prix: donde va de verdad (lo que manda el servidor, con su velocidad de ahora), sin adelantarse ni quedarse atrás
         if (Math.abs(err) > (M / laps()) * 0.5 && (err > 0 || !run)) { s.p = est; s.u = vel; moving = true; continue; } // más de media vuelta (se reconectó): salta, pero corriendo nunca hacia atrás (Cote, 19 dic)
         // la velocidad que se ve: la del servidor más una corrección suave de la diferencia; nunca hacia atrás, y corriendo,
         // entre la mitad y 1,5 veces su velocidad real (Code 0, 13 dic: pasaban de casi quietos a 3,5 veces la velocidad)
@@ -1120,6 +1120,9 @@
     const gpsPt = (lane, f) => { if (!gpV()) return pointAt(laneRect(g, lane), f); const c = pointAt(laneRect(g, 2), f); const o = (lane - 2) * g.lw; return { x: c.x - Math.sin(c.h) * o, y: c.y + Math.cos(c.h) * o, h: c.h }; };
     const gpsPtLat = (lat, f, yaw) => { const c = pointAt(laneRect(g, 2), f); const o = gpsLatOff(g, lat, c.h + (yaw || 0), gpMed(st).latMuro, c.h); return { x: c.x - Math.sin(c.h) * o, y: c.y + Math.cos(c.h) * o, h: c.h }; }; // /gps (Cote, 23 dic): el auto del 2D con lat del servidor, entero sobre el asfalto
     const gpsEnGrid = (h, racing) => !!(gpV() && !racing && h.grid && st && (st.phase === 'bets' || (st.phase === 'race' && !(st.run && st.run.kind === 'clas')))); // la clasificación parte desde la línea de meta, uno al lado del otro (Cote, 27 dic), no desde la parrilla
+    // (revisión del consejo, 28 dic; regla del 20 dic) hasta dónde se puede dibujar el auto: M − 0,5 mientras el servidor no diga
+    // que llegó, y si llegó en la misma lectura que otro que cruzó antes, hasta que ese otro se vea cruzar (mismo orden que el servidor)
+    const gpTope = (s, hk, M) => { if (!s.st) return Infinity; if (s.sd < M) return Math.max(s.sd, M - 0.5); if (s.p < M && s.fin) for (const k of Object.keys(cars)) { const o = cars[k]; if (k !== hk && o.fin && o.fin < s.fin && o.p < M) return M - 0.5; } return Infinity; };
     const gpPlace = (a, M, V, racing, dt, ppt) => {
       const { h, s } = a; let dp = s.p + (s.gpo || 0);
       if (racing && s.gvd != null && dp < s.gvd && s.gvd - dp < (M / V) * 0.5) dp = s.gvd; // nunca hacia atrás (Cote, 21 dic): ni al quedar detrás de otro
@@ -1202,12 +1205,22 @@
       if (g.gp) {
         const Wl = ((wpx * 32) / 26 / (g.lw * (2.5 - (0.8 * 5) / 6 - 0.05))) * 0.97; const hg = [];
         for (const a of cs.slice().sort((x, y) => y.s.p - x.s.p || x.h.horse - y.h.horse)) {
-          const s = a.s; const gl = s.gl == null ? 0 : s.gl; let p = s.p;
-          for (let k = 0; k < 6; k++) { const q = hg.find((o) => Math.abs(o.p - p) < Lc && Math.abs(o.gl - gl) < Wl); if (!q) break; p = q.p - Lc * 1.001; }
-          const want = p - s.p; if (s.gpo == null || !racing) { s.gpo = want; s.gpv = 0; } else gpSuelta(s, want, dt); // (GP SUAVE: se suelta de a poco, sin tirón)
-          if (s.gpo > want) s.gpo = want; // tope: nunca se ve encima, ni mientras vuelve a su lugar
+          const s = a.s; const gl = s.gl == null ? 0 : s.gl; let p = s.p; let qh = null; let q0 = null;
+          for (let k = 0; k < 6; k++) { const q = hg.find((o) => Math.abs(o.p - p) < Lc && Math.abs(o.gl - gl) < Wl); if (!q) break; p = q.p - Lc * 1.001; qh = q.hk; if (!q0) q0 = q; }
+          const want = p - s.p;
+          // (revisión del consejo, 28 dic) el de adelante en el mismo carril: empieza a ceder antes del contacto (desde 1,3 largos, más
+          // lo que necesita para frenar con desaceleración limitada) y queda pegado detrás, como siempre
+          const x0 = s.p + (s.gpo || 0); const ven = Lc * GP_SUAVE.margen + ((s.u || 0) * (s.u || 0)) / (2 * GP_SUAVE.frenaSuelta); let ld = null; for (const o of hg) if (Math.abs(o.gl - gl) < Wl && o.p >= x0 && o.p - x0 < ven && (!ld || o.p < ld.p)) ld = o;
+          const room = ld ? ld.p - Lc * 1.001 - s.p : null; if (ld && qh == null) qh = ld.hk;
+          const wv = room != null && s.gpl === ld.hk && s.gpr != null && dt > 0 ? Math.max(-30, Math.min(30, (room - s.gpr) / dt)) : 0; s.gpr = room; s.gpl = ld ? ld.hk : null;
+          if (qh != null) s.gpq = qh; const pasa = !!q0 && (q0.p < x0 || (s.gpPasa === q0.hk && want < s.gpo)); s.gpPasa = pasa ? q0.hk : null; const fast = pasa || (qh == null && s.gpq != null && cars[s.gpq] && cars[s.gpq].p < s.p); if (qh == null && s.gpo != null && s.gpo > -0.01) s.gpq = null; // el retenido que ya quedó adelante en el orden se suelta rápido
+          if (s.gpo == null || !racing) { s.gpo = want; s.gpv = 0; } else if (pasa && want < s.gpo && s.gvd != null) { const vd = Math.max(0, (s.u || 0) + (s.gpv || 0) - GP_SUAVE.frenaSuelta * dt); s.gpv = vd - (s.u || 0); s.gpo = s.gvd + vd * dt - s.p; } // lo pasan por el mismo carril (el otro ya va adelante en el orden y se dibuja detrás): frena de a poco, sin pararse en seco
+          else { gpSuelta(s, want, dt, { room, wv, u: s.u || 0, fast }); if (s.gpo > want) s.gpo = want; } // (GP SUAVE: se suelta de a poco, sin tirón) // tope: nunca se ve encima, ni mientras vuelve a su lugar
+          if (racing && s.gvd != null && s.gdv != null && dt > 0) { const tp2 = s.gvd + (s.gdv + GP_SUAVE.acelSuelta2 * dt) * dt - s.p; if (s.gpo > tp2) { s.gpo = tp2; s.gpv = Math.min(s.gpv || 0, (tp2 + s.p - s.gvd) / dt - (s.u || 0)); } } // el dibujo nunca acelera de golpe (ni al quedar detrás de otro que ya avanzó)
+          if (racing && s.gvd != null && s.p + s.gpo < s.gvd && s.gvd - s.p - s.gpo < (M / V) * 0.5) { s.gpo = s.gvd - s.p; s.gpv = -(s.u || 0); } // nunca hacia atrás (como gpPlace): espera donde iba y desde ahí vuelve a andar con tope de aceleración
+          s.gdv = racing && s.gvd != null && dt > 0 ? Math.max(0, (s.p + s.gpo - s.gvd) / dt) : null;
           if (Math.abs(want - s.gpo) > 0.01) settling = true;
-          hg.push({ p: s.p + s.gpo, gl });
+          hg.push({ p: s.p + s.gpo, gl, hk: a.h.horse });
         }
       }
       const drawn = cs.map((a) => {
@@ -1428,6 +1441,7 @@
             // dónde va y a qué velocidad, a la hora del servidor (la velocidad, suavizada: los toques llegan a tirones)
             s.sd = Math.min(Mx, h.d); s.sv = s.sv == null || gpOf(next) ? h.v || 0 : s.sv + ((h.v || 0) - s.sv) * 0.35; s.st = t; // Grand Prix: la velocidad tal cual (la calcula el servidor, ya viene pareja): al frenar, el auto de arriba frena al mismo tiempo
             if (h.lat != null) s.glat = h.lat; // Grand Prix: dónde va de lado, lo que manda el celular del piloto
+            s.fin = h.fin || 0; // (revisión del consejo, 28 dic) cuándo cruzó la meta según el servidor: gpTope
           }
         }
         st = next; if (!g) size(); kick();
@@ -2105,25 +2119,48 @@
   // resorte amortiguado: la velocidad que se ve cambia de a poco (a lo más GP_SUAVE.acel toques por segundo en cada segundo),
   // la diferencia se corrige en unos 0,3 s, nunca va hacia atrás y al soltarse acelera suave. Solo cambia el dibujo: dónde va
   // cada auto y quién gana lo sigue diciendo el servidor.
-  const GP_SUAVE = { w: 5, acel: 40, piso: 0.5, wSuelta: 4, acelSuelta: 20, paso: 1 / 120 };
-  const gpSigue = (s, est, vE, dt, vuelta) => { // s.p: dónde se dibuja; s.u: a qué velocidad; est: dónde va (estimado), que avanza a vE
+  // Revisión del consejo (28 dic): (1) en la meta, el auto dibujado nunca pasa el tope de la estimación (M − 0,5 mientras el
+  // servidor no diga que llegó; regla del 20 dic), también en /gps: frena a tiempo (u² ≤ 2·freno·(tope − p)) y nunca queda por
+  // delante del tope; (2) frena mucho más fuerte de lo que acelera (acel 40, freno 250 toques/s²) y nunca va más de un largo de
+  // auto (`largo`, 0,662 toques) por delante de su estimación, así un golpe al muro o una detención no lo dibujan adelante;
+  // (3) al alcanzar a otro por detrás empieza a ceder antes del contacto (desde `margen`, 1,3 largos, más lo que necesita para
+  // frenar) con desaceleración limitada (`frenaSuelta`) y queda pegado detrás, como antes;
+  // y el auto retenido que ya quedó adelante en el orden se suelta rápido (`wSuelta2`, `acelSuelta2`).
+  const GP_SUAVE = { w: 5, wFreno: 12, acel: 40, freno: 250, piso: 0.5, largo: 0.662, wSuelta: 4, acelSuelta: 20, wSuelta2: 8, acelSuelta2: 60, frenaSuelta: 60, margen: 1.3, paso: 1 / 120 };
+  const gpSigue = (s, est, vE, dt, vuelta, tope) => { // s.p: dónde se dibuja; s.u: a qué velocidad; est: dónde va (estimado), que avanza a vE; tope: de ahí no pasa (la meta, mientras el servidor no diga que llegó)
+    if (!(est === est)) return; vE = vE > 0 ? vE : 0; const T = tope === tope && tope != null ? tope : Infinity;
     const err = est - s.p;
-    if (Math.abs(err) > vuelta * 0.5) { if (err > 0) { s.p = est; s.u = vE; } return; } // más de media vuelta (se reconectó): salta, nunca hacia atrás
+    if (Math.abs(err) > vuelta * 0.5) { if (err > 0) { s.p = Math.min(est, Math.max(s.p, T)); s.u = vE; } return; } // más de media vuelta (se reconectó): salta, nunca hacia atrás
     if (!(s.u >= 0)) s.u = vE;
-    const W = GP_SUAVE.w; const A = GP_SUAVE.acel; let left = Math.max(0, Math.min(0.5, dt || 0));
+    const W = GP_SUAVE.w; const A = GP_SUAVE.acel; const B = GP_SUAVE.freno; const L = GP_SUAVE.largo; let left = Math.max(0, Math.min(0.5, dt || 0));
     while (left > 1e-9) {
       const h = Math.min(GP_SUAVE.paso, left); left -= h;
       const e = est - vE * left - s.p; // la estimación en ese instante del cuadro
-      let a = Math.max(-A, Math.min(A, W * W * e + 2 * W * (vE - s.u)));
+      let a = W * W * e + 2 * W * (vE - s.u); if (a < 0 || e < 0) { const Wf = GP_SUAVE.wFreno; a = Wf * Wf * e + 2 * Wf * (vE - s.u); } a = Math.max(-B, Math.min(A, a)); // acelera suave, frena fuerte (y antes)
       if (s.u + a * h < vE * GP_SUAVE.piso) a = Math.min(A, (vE * GP_SUAVE.piso - s.u) / h); // corriendo, nunca bajo la mitad de su velocidad (no se queda quieto esperando el dato)
-      s.u = Math.max(0, s.u + a * h); s.p += s.u * h;
+      let u = Math.max(0, s.u + a * h);
+      u = Math.min(u, Math.max(vE, vE + Math.sqrt(2 * B * Math.max(0, e + L))), Math.sqrt(2 * B * Math.max(0, T - s.p))); // frena a tiempo: ni más de un largo por delante de la estimación ni más allá del tope
+      const techo = Math.min(est - vE * left + L, T); let p = s.p + u * h;
+      if (p > techo) { p = Math.max(s.p, techo); u = Math.max(0, (p - s.p) / h); } // nunca por delante del techo (y nunca hacia atrás: si el techo quedó atrás, espera)
+      s.u = u; s.p = p;
     }
   };
-  const gpSuelta = (s, want, dt) => { // s.gpo: lo que se queda atrás para no montarse sobre otro (want <= 0); se pega al tiro (nunca encima), se suelta suave (antes salía disparado)
-    if (want <= s.gpo) { s.gpo = want; s.gpv = 0; return; }
-    const W = GP_SUAVE.wSuelta; const A = GP_SUAVE.acelSuelta; let left = Math.max(0, Math.min(0.5, dt || 0)); let v = s.gpv || 0;
-    while (left > 1e-9) { const h = Math.min(GP_SUAVE.paso, left); left -= h; const a = Math.max(-A, Math.min(A, W * W * (want - s.gpo) - 2 * W * v)); v += a * h; s.gpo += v * h; }
-    if (s.gpo >= want) { s.gpo = want; v = 0; } s.gpv = v;
+  // s.gpo: lo que se queda atrás para no montarse sobre otro (want <= 0); x.room: hasta dónde puede llegar sin entrar al margen
+  // del auto de adelante (que avanza x.wv más rápido); x.u: su velocidad (nunca hacia atrás); x.fast: ya quedó adelante en el orden
+  const gpSuelta = (s, want, dt, x) => {
+    x = x || {}; const room = x.room == null ? Infinity : x.room; const wv = x.wv || 0; const u = x.u || 0;
+    if (want < s.gpo) { s.gpo = want; s.gpv = Math.max(-u, Math.min(s.gpv || 0, wv)); return; } // se montaría (se cruzó de carril): queda detrás (el tope de siempre)
+    const W = x.fast ? GP_SUAVE.wSuelta2 : GP_SUAVE.wSuelta; const A = x.fast ? GP_SUAVE.acelSuelta2 : GP_SUAVE.acelSuelta; const D = GP_SUAVE.frenaSuelta;
+    let left = Math.max(0, Math.min(0.5, dt || 0)); let v = s.gpv || 0; const w = want; let r = room;
+    while (left > 1e-9) {
+      const h = Math.min(GP_SUAVE.paso, left); left -= h; r += wv * h;
+      const tg = Math.min(w, r); const tv = r < w ? wv : 0;
+      let a = Math.max(-D, Math.min(A, W * W * (tg - s.gpo) - 2 * W * (v - tv)));
+      v += a * h; v = Math.min(v, wv + Math.sqrt(2 * D * Math.max(0, r - s.gpo))); // cede a tiempo, con desaceleración limitada
+      if (r < w) v = Math.max(v, Math.min(wv, 0)); // el margen solo frena hasta la velocidad del de adelante: no lo detiene
+      v = Math.max(v, -u); s.gpo += v * h; // nunca hacia atrás
+    }
+    if (s.gpo >= want) { s.gpo = want; v = Math.min(v, 0); } s.gpv = v;
   };
   // FIN GP SUAVE
   const towerRows = (st) => {

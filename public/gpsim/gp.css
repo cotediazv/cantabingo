@@ -252,3 +252,12 @@ html.pcr-bat-turbo #pcr-bat b { top: 50%; bottom: auto; transform: translateY(-5
 .cr-tvt li b { flex: 1; min-width: 0; color: #fff; font-weight: 900; font-size: 3.6em; text-transform: uppercase; white-space: nowrap; line-height: 1; }
 .cr-tvt li em { flex: none; margin-left: .3em; font-style: normal; font-family: var(--t-mono, monospace); font-weight: 700; font-size: 3.2em; color: #f4f1ea; font-variant-numeric: tabular-nums; }
 .cr-tvt li:first-child em { color: #f4bf5a; text-transform: uppercase; }
+/* Pista 2D de respaldo (diseñador del consejo, 28 dic): los nombres completos (regla de Cote: si no caben, se achica la letra;
+   antes la columna del nombre quedaba de unos 35 px y salían «BETO PRUE» de 8 px) y «CARRERA · VUELTA 1/3» dentro del
+   centro de la pista, más abajo y sin pasar bajo la franja roja y blanca del borde */
+#cr.gpt-on:not(.gp3d) .gpt-r { grid-template-columns: 4.4vw minmax(0, 1.5fr) minmax(0, 1fr) 5.4vw; gap: .8vw; }
+#cr.gpt-on:not(.gp3d) .gpt-r .gpt-p { font-size: 4.6vh; }
+#cr.gpt-on:not(.gp3d) .gpt-hd { padding-left: 3%; gap: 2vw; }
+#cr.gpt-on:not(.gp3d) .gpt-lap { position: relative; top: 1.6vh; }
+#cr.gpt-on:not(.gp3d) .gpt-lap small { letter-spacing: .14em; font-size: 2.2vh; }
+#cr.gpt-on:not(.gp3d) .gpt-t { font-size: 8vh; }

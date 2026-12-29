@@ -1055,7 +1055,8 @@
       // (28 dic, Cote: «más fluida y más lineal»): si un auto la tapa a ratos, la cámara subía y bajaba de un cuadro a otro; ahora
       // sube, baja y cambia la mirada de a poco (en unos 0,3 s), salvo al cortar a esta toma
       var cut = camS.n !== 'atras'; var dtA = camS.last ? Math.min(0.5, Math.max(0, (now - camS.last) / 1000)) : 1; var kA = cut ? 1 : 1 - Math.exp(-dtA * 6);
-      camS.ay = cut || camS.ay == null ? p.y : camS.ay + (p.y - camS.ay) * kA; camS.as = cut || camS.as == null ? (p.sube ? 1 : 0) : camS.as + ((p.sube ? 1 : 0) - camS.as) * kA;
+      // (revisión del consejo, 28 dic): sube al tiro (nunca queda tapada) y solo baja de a poco
+      camS.ay = cut || camS.ay == null || p.y > camS.ay ? p.y : camS.ay + (p.y - camS.ay) * kA; camS.as = cut || camS.as == null || p.sube ? (p.sube ? 1 : 0) : camS.as + (0 - camS.as) * kA;
       ecam.up.set(0, 1, 0); ecam.position.set(p.x, camS.ay, p.z); ecam.near = 1; ecam.fov = ATR.fov || 50; ecam.aspect = CW / CH; sinCorrer(); ecam.updateProjectionMatrix();
       vL.set(p.x + vF.x * 50, camS.ay + vF.y * 50, p.z + vF.z * 50); vL.lerp(OCL.lp, camS.as); ecam.lookAt(vL); camS.n = 'atras'; camS.last = now; return true; // (más alta: mira al líder)
     }
