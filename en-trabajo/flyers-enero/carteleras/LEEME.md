@@ -139,3 +139,8 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 
 - Kennedy: Gipsy Kings con el recorte original de su foto (`fuente/gipsy-kings.png` → `kf_30.png`), de la cintura para arriba, con las dos manos enteras. «Tributo a» / «Especial» con el mismo porte, sobre una franja oscura para que se lean. Pincheira más grande: su cabeza puede subir al lado del nombre (que va a la derecha) y la guitarra queda sobre el título.
 - Frida: Celia recortada de nuevo desde la foto original (`rev_cons/nurys.png`, BiRefNet), con las mangas limpias y de la cintura para arriba. El nombre de quien hace el show tampoco va sobre la persona (la foto se corre a la izquierda antes de achicarse). Los cuatro títulos de los dobles tienen el mismo porte.
+
+## Historia de Frida, 23:56 (Code 0)
+
+- Los cuatro títulos de los dobles vuelven a su porte (ya no se achican para dar espacio a la persona). En la historia el nombre de quien hace el show puede quedar sobre un brazo levantado.
+- Consecuencia: Marc Anthony, cuya foto es muy ancha (brazo extendido), queda chico a la derecha del título, porque no hay espacio sin que el título lo tape. Decide Cote.

@@ -204,9 +204,9 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
     // primero se achica el título de la caja (Code 0: «achica el título de esa caja, no a la persona»), hasta 62 %
     {const nn=t.querySelector('.tx .n'),f0=parseFloat(getComputedStyle(nn).fontSize);let k=0;
      const pos=()=>{let w=nw*ih/nh,h=ih;if(w>W){w=W;h=nh*w/nw}return[W-w-(fo.der?0:W*.02),H-h,w,h]};
-     while(k<40){const[a,b,c2,d]=pos();mide();if(choca(a,b,c2,d)<6)break;const f=parseFloat(getComputedStyle(nn).fontSize);if(f<f0*.62)break;nn.style.fontSize=(f-1)+'px';k++}mide()}
+     while(!story&&k<40){const[a,b,c2,d]=pos();mide();if(choca(a,b,c2,d)<6)break;const f=parseFloat(getComputedStyle(nn).fontSize);if(f<f0*.62)break;nn.style.fontSize=(f-1)+'px';k++}mide()}
     // el nombre de quien hace el show tampoco va sobre la persona: primero se corre a la izquierda, después se achica
-    {const pfR=[];const pf2=t.querySelector('.pf');if(pf2){rg.selectNodeContents(pf2);for(const q of rg.getClientRects())pfR.push([q.left-R.left-3,q.top-R.top-3,q.right-R.left+3,q.bottom-R.top+3])}rects.push(...pfR)}
+    {const pfR=[];const pf2=t.querySelector('.pf');if(pf2){rg.selectNodeContents(pf2);for(const q of rg.getClientRects())pfR.push([q.left-R.left-3,q.top-R.top-3,q.right-R.left+3,q.bottom-R.top+3])}if(!story||fo.ht<.2)rects.push(...pfR)}
     let ok=false;for(let i=0;i<40&&!ok;i++){iw=nw*ih/nh;if(iw>W){iw=W;ih=nh*iw/nw}y0=H-ih;
       for(let d=0;d<=.5;d+=.02){x0=W-iw-(fo.der?0:W*.02)-W*d;if(x0<0)break;if(choca(x0,y0,iw,ih)<6){ok=true;break}}if(!ok)ih*=.97}
     im.style.cssText=`width:${iw}px;height:${ih}px;left:${x0}px;top:${y0}px`});
