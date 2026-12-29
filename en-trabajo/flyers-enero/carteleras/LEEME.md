@@ -134,3 +134,8 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 - Kennedy: «Especial 70s & Onda Disco» vuelve a 2 líneas grandes de lado a lado; la foto de Pincheira sube y se achica para que la guitarra quede sobre el título. En Aerosmith la foto también sube para que la guitarra no quede bajo el título.
 - «Tributo a» / «Especial» con el mismo porte en el post y en la historia (proporcional al ancho de la caja, como en 025901d).
 - Frida, historia: si el título choca con la persona, se achica primero el título de esa caja (hasta 62 %), no la persona; el nombre de quien hace el show puede quedar sobre un brazo.
+
+## Correcciones de las 23:49 (Cote: «Sí, corrígelo», por Duet)
+
+- Kennedy: Gipsy Kings con el recorte original de su foto (`fuente/gipsy-kings.png` → `kf_30.png`), de la cintura para arriba, con las dos manos enteras. «Tributo a» / «Especial» con el mismo porte, sobre una franja oscura para que se lean. Pincheira más grande: su cabeza puede subir al lado del nombre (que va a la derecha) y la guitarra queda sobre el título.
+- Frida: Celia recortada de nuevo desde la foto original (`rev_cons/nurys.png`, BiRefNet), con las mangas limpias y de la cintura para arriba. El nombre de quien hace el show tampoco va sobre la persona (la foto se corre a la izquierda antes de achicarse). Los cuatro títulos de los dobles tienen el mismo porte.
