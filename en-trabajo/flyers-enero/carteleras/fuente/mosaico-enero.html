@@ -174,7 +174,7 @@ const fit=(x,w,min)=>{let f=parseFloat(getComputedStyle(x).fontSize);while(x.scr
   document.querySelectorAll('.tj .d').forEach(n=>fit(n,n.parentElement.clientWidth,14));
   document.querySelectorAll('.fila').forEach(fr=>{const ns=[...fr.children].filter(c=>c.classList.contains('tj')).map(t=>t.querySelector('.n'));if(ns.length<2)return;const mn=Math.min(...ns.map(n=>parseFloat(getComputedStyle(n).fontSize)));ns.forEach(n=>n.style.fontSize=mn+'px')});
   // La línea del medio a la misma distancia de la fecha y del título (Cote, 29 dic: «en todo»), medido sobre las letras
-  const AJ={'kennedy-p':2,'kennedy-h':2,'frida-h':2,'tobalaba-p':1,'tobalaba-h':1}; // corrección medida en la imagen final
+  const AJ={'kennedy-p':2,'kennedy-h':2,'frida-h':2,'tobalaba-p':-0.5,'tobalaba-h':-0.5}; // corrección medida en la imagen final
   const cv=document.createElement('canvas').getContext('2d');
   const caja=el=>{const cs=getComputedStyle(el),r=el.getBoundingClientRect();cv.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;const t=(el.firstElementChild&&el.firstElementChild.tagName!=='SPAN'?el.textContent:el.textContent).toUpperCase(),m=cv.measureText(t),lh=r.height,fa=m.fontBoundingBoxAscent,fd=m.fontBoundingBoxDescent,base=r.top+(lh-(fa+fd))/2+fa;return{top:base-m.actualBoundingBoxAscent,bot:base+Math.max(0,Math.min(m.actualBoundingBoxDescent,parseFloat(cs.fontSize)*.05))}};
   document.querySelectorAll('.tj .tx').forEach(tx=>{const d=tx.querySelector('.d'),a=tx.querySelector('.a'),n=tx.querySelector('.n');if(!d||!a||!n)return;
