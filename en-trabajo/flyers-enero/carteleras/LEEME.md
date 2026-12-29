@@ -57,3 +57,7 @@ Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los cone
 2. Domingo en la historia: los 5 conejos se ven enteros y centrados, sobre su propio fondo difuminado, sin franja lisa arriba ni corte con vacío abajo.
 3. Viernes de Frida: cada doble se ve con todo el alto de su recorte (más cuerpo que antes). El orden de las cajas y el tamaño de los títulos no cambiaron.
 4. Selena ya no usa el recorte angosto: sale con el mismo recorte entero del flyer que los otros dobles.
+
+## Días completos (Cote por Duet, 29 dic, 21:58)
+
+«En vez que diga sab, vier, tiene que decir sábado. Dos. Viernes 8. Sábado 9»: en las cajas de los 3 locales, publicación e historia, dice «SÁBADO 2», «VIERNES 8», etc.
