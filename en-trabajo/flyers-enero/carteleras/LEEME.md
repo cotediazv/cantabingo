@@ -15,9 +15,11 @@ Pedido, punto por punto:
 1. «la cartelera de Kennedy debe ser más completa las miniaturas, o sea, el cuerpo un poquito más completo»: la foto se achica al 80 % (`zb`) para mostrar más cuerpo y sus lados se funden con la tarjeta.
 2. «En Frida Kahlo también un poquito más de cuerpo»: lo mismo, al 65 %. Marc Anthony y Thalía se ubican por la cabeza, no por las manos levantadas.
 3. «el domingo en Frida Kahlo tienen que ir los bonitos [conejos]»: la tarjeta del domingo usa el flyer nuevo de los conejos (`../tarde-de-juegos-conejos/`).
-4. «¿Y qué pasa con los sábados? En Frida»: se suman los 5 sábados de Canta y Gana (2, 9, 16, 23 y 30), cada uno con un recorte distinto de la foto de Canta y Gana A v3, y la fila del horario del sábado (19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre).
+4. «¿Y qué pasa con los sábados? En Frida»: se suman los 5 sábados de Canta y Gana (2, 9, 16, 23 y 30), cada uno con un recorte distinto de la foto de Canta y Gana A v3 (2: las tres cantantes; 9: mesa de la derecha cantando; 16: mesa del centro; 23: mesa de la izquierda; 30: la cantante de dorado de cerca), con el texto sobre un fundido oscuro a la izquierda, y la fila del horario del sábado (19:30 Previa · 20:00 Juegos y despecho · 22:00 Karaoke interactivo · 00:00 Cierre).
 5. «dos columnas, una de viernes con cuatro hacia abajo, otra de sábado con cuatro, cinco hacia abajo y el domingo abajo»: Frida queda con los viernes a la izquierda, los sábados a la derecha y el domingo abajo, a todo el ancho.
-6. Tobalaba, «con el artista» (un solo artista por viernes): cada tarjeta muestra un solo artista, recortado del centro del collage de su flyer. **Decide Cote** qué artista va en cada viernes.
+6. Tobalaba, «con el artista» (un solo artista por viernes): cada tarjeta muestra un solo artista, recortado del centro del collage de su flyer, con los lados fundidos para que no asomen los otros; los textos de cada fila van a la misma altura. **Decide Cote** qué artista va en cada viernes.
+
+7. Consejo (29 dic): historias con todo el texto entre y 282 y 1650 (zona segura); orejas de los conejos con aire; conejo rojo fuera del fundido; Celia Cruz y Selena con más cuerpo en el post.
 
 Decide Cote: la hora del domingo (la cartelera dice 14:15 y el flyer de los conejos dice 14:00).
 
