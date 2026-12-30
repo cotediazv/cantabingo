@@ -10,7 +10,6 @@
 //  - «programacion»: el video del local que ya tienen sus pantallas (vertical.js), en bucle y sincronizado por la hora.
 //  - «vivo:<local>»: la transmisión del local en Cloudflare Stream por HLS (lo que sale de OBS). Sin señal, la página
 //    vuelve sola a lo anterior y reintenta.
-const fs = require('fs');
 const path = require('path');
 
 const CF = 'https://customer-3bznxs0ex4mcn0j1.cloudflarestream.com';
@@ -25,28 +24,48 @@ const PROGRAMA = { kennedy: 'kennedy-h', frida: 'frida-h', tobalaba: 'tobalaba' 
 const LOCALES = Object.keys(PROGRAMA);
 const RAMAS = ['general', ...LOCALES];
 const FUENTES = [...RAMAS.map((r) => `carpeta:${r}`), 'programacion', ...Object.keys(SENALES).map((s) => `vivo:${s}`)];
-const TOPE = Number(process.env.CANAL_TOPE_MB || 600) * 1024 * 1024; // el disco de Render es de 1 GB
 const CADA = Number(process.env.CANAL_CADA_MS || 3 * 60 * 1000);
 const DESCARGA = process.env.CANAL_DESCARGA || 'https://drive.usercontent.google.com/download?export=download&confirm=t&id=';
 const urlValida = (u) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || (process.env.CANAL_DRIVE_TEST === '1' && /^http:\/\/localhost:\d+\//.test(u));
 
 module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () => {}, dir }) {
-  const DIR = path.join(dir, 'canal');
-  try { fs.mkdirSync(DIR, { recursive: true }); } catch (e) { /* nada */ }
   const st = () => {
     db.canal ||= {};
     const c = db.canal;
     if (!FUENTES.includes(c.global)) c.global = 'carpeta:general';
     c.locales ||= {};
     for (const l of LOCALES) if (!c.locales[l]) c.locales[l] = 'global';
-    c.driveUrl ||= '';
+    // La carpeta que creó Cote para el canal de Kennedy (Cote por Duet, 30 dic): «KRB TV RADIO ONLINE»
+    if (c.driveUrl === undefined) c.driveUrl = process.env.CANAL_CARPETA !== undefined ? process.env.CANAL_CARPETA : 'https://drive.google.com/drive/folders/1u95z27dq7V2WPQGW0Wp76z0YD6lyS2iz';
     return c;
   };
-  // Lo que está bajado: { carpetas: { general: [{ id, nombre, archivo }] }, at, error, faltan }
+  // La lista de la carpeta de Drive: { carpetas: { general: [{ id, nombre }] }, at, error }
+  // Los videos NO se bajan al disco (Cote, 30 dic: un mix largo; «que transmita, tipo streaming»): el servidor los pasa
+  // desde Drive por partes, a medida que el aparato los pide (con «Range»), así parten al tiro y no hay tope de tamaño
   let drive = { carpetas: {}, at: 0, error: '', faltan: [] };
-  const archivoDe = (f) => `${String(f.id).replace(/[^\w-]/g, '')}-${Number(f.cambio) || 0}.mp4`;
-  const listaDe = (rama) => (drive.carpetas[rama] || []).filter((f) => fs.existsSync(path.join(DIR, archivoDe(f))))
-    .map((f) => ({ nombre: f.nombre, url: `/canal-video/${archivoDe(f)}` }));
+  const listaDe = (rama) => (drive.carpetas[rama] || []).map((f) => ({ nombre: f.nombre, url: `/canal-video/${encodeURIComponent(f.id)}` }));
+  const conocidos = () => new Set(RAMAS.flatMap((r) => (drive.carpetas[r] || []).map((f) => f.id)));
+  // Dos formas de conectar la carpeta: (1) el enlace de la carpeta de Drive (con enlace abierto): se lee su vista pública,
+  // sin script ni clave; todos sus videos van a la rama «general»; (2) la URL /exec de apps-script/Canal.gs (una carpeta por rama)
+  const carpetaId = (u) => { const m = String(u).match(/(?:folders\/|[?&]id=)([\w-]{20,})/) || String(u).match(/^([\w-]{25,})$/); return m ? m[1] : ''; };
+  const VISTA = process.env.CANAL_VISTA || 'https://drive.google.com/embeddedfolderview?id=';
+  async function leerCarpeta(id) {
+    const r = await fetch(VISTA + encodeURIComponent(id), { signal: AbortSignal.timeout(30000), redirect: 'follow' });
+    if (r.status === 401 || r.status === 403) throw new Error('la carpeta no tiene enlace abierto');
+    if (!r.ok) throw new Error(`Drive respondió ${r.status}`);
+    const html = await r.text();
+    const lista = [];
+    const re = /id="entry-([\w-]+)"[\s\S]*?<a href="([^"]*)"[\s\S]*?flip-entry-title">([^<]*)</g;
+    let m;
+    while ((m = re.exec(html))) {
+      if (/\/folders\//.test(m[2])) continue; // subcarpetas: no
+      const nombre = m[3].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+      if (!/\.(mp4|m4v|mov|webm|mkv)$/i.test(nombre)) continue;
+      lista.push({ id: m[1], nombre });
+    }
+    lista.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { numeric: true }));
+    return { general: lista };
+  }
 
   let enCurso = null;
   function sincronizar() {
@@ -58,35 +77,18 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     const c = st();
     if (!c.driveUrl) return;
     try {
-      const r = await fetch(c.driveUrl, { signal: AbortSignal.timeout(30000), redirect: 'follow' });
-      const j = await r.json();
-      if (!j || !j.ok || !j.carpetas) throw new Error('la carpeta de Drive no respondió bien');
-      const carpetas = {};
-      for (const rama of RAMAS) carpetas[rama] = (j.carpetas[rama] || []).filter((f) => f && f.id).slice(0, 200);
-      // Bajar lo que falta, sin pasar el tope del disco
-      const quedan = new Set();
-      let usado = 0; const faltan = [];
-      for (const rama of RAMAS) {
-        for (const f of carpetas[rama]) {
-          const a = archivoDe(f); const p = path.join(DIR, a);
-          if (quedan.has(a)) continue;
-          if (usado + (Number(f.bytes) || 0) > TOPE) { faltan.push(`${f.nombre} (no cabe en el disco)`); continue; }
-          if (!fs.existsSync(p)) {
-            try {
-              const d = await fetch(DESCARGA + encodeURIComponent(f.id), { signal: AbortSignal.timeout(10 * 60 * 1000), redirect: 'follow' });
-              const tipo = d.headers.get('content-type') || '';
-              if (!d.ok || /text\/html/.test(tipo)) throw new Error(`Drive respondió ${d.status}`);
-              const buf = Buffer.from(await d.arrayBuffer());
-              fs.writeFileSync(`${p}.tmp`, buf); fs.renameSync(`${p}.tmp`, p);
-            } catch (e) { faltan.push(`${f.nombre} (${e.message || e})`); continue; }
-          }
-          usado += fs.statSync(p).size; quedan.add(a);
-        }
+      let carpetas = {};
+      const id = urlValida(c.driveUrl) ? '' : carpetaId(c.driveUrl);
+      if (id) carpetas = await leerCarpeta(id);
+      else {
+        const r = await fetch(c.driveUrl, { signal: AbortSignal.timeout(30000), redirect: 'follow' });
+        const j = await r.json();
+        if (!j || !j.ok || !j.carpetas) throw new Error('la carpeta de Drive no respondió bien');
+        for (const rama of RAMAS) carpetas[rama] = (j.carpetas[rama] || []).filter((f) => f && f.id).map((f) => ({ id: String(f.id), nombre: String(f.nombre || '') }));
       }
-      // Lo que ya no está en las carpetas se borra del disco (solo lo de esta carpeta del canal)
-      for (const a of fs.readdirSync(DIR)) if (!quedan.has(a)) { try { fs.unlinkSync(path.join(DIR, a)); } catch (e) { /* nada */ } }
+      for (const rama of RAMAS) carpetas[rama] = (carpetas[rama] || []).slice(0, 200);
       const antes = JSON.stringify(RAMAS.map(listaDe));
-      drive = { carpetas, at: Date.now(), error: '', faltan };
+      drive = { carpetas, at: Date.now(), error: '', faltan: [] };
       if (JSON.stringify(RAMAS.map(listaDe)) !== antes) aviso();
     } catch (e) {
       drive.error = String(e.message || e); drive.at = Date.now();
@@ -119,12 +121,25 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
   };
 
   app.get('/canal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal.html')));
-  app.get('/canal-video/:f', (req, res) => {
-    const f = path.basename(String(req.params.f));
-    const p = path.join(DIR, f);
-    if (!/\.mp4$/.test(f) || !fs.existsSync(p)) return res.status(404).end();
-    res.set('Cache-Control', 'public, max-age=31536000, immutable'); // cada versión del video lleva otro nombre
-    res.sendFile(p);
+  // El video, por partes desde Drive (streaming): se reenvía el «Range» del aparato y se devuelve lo que Drive entrega
+  app.get('/canal-video/:id', async (req, res) => {
+    const id = String(req.params.id);
+    if (!/^[\w-]+$/.test(id) || !conocidos().has(id)) return res.status(404).end(); // solo videos de la carpeta
+    const ctrl = new AbortController();
+    req.on('close', () => ctrl.abort());
+    try {
+      const h = {};
+      if (req.headers.range) h.range = req.headers.range;
+      const d = await fetch(DESCARGA + encodeURIComponent(id), { headers: h, redirect: 'follow', signal: ctrl.signal });
+      const tipo = d.headers.get('content-type') || '';
+      if (!d.ok || /text\/html/.test(tipo)) return res.status(502).end();
+      res.status(d.status);
+      for (const k of ['content-range', 'content-length', 'accept-ranges']) { const v = d.headers.get(k); if (v) res.set(k, v); }
+      res.set('content-type', /^video\//.test(tipo) ? tipo : 'video/mp4');
+      res.set('Cache-Control', 'public, max-age=3600');
+      const { Readable } = require('stream');
+      Readable.fromWeb(d.body).on('error', () => res.end()).pipe(res);
+    } catch (e) { if (!res.headersSent) res.status(502).end(); else res.end(); }
   });
 
   app.get('/api/canal/:local', (req, res) => {
@@ -151,7 +166,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     }
     if (b.driveUrl !== undefined) {
       const u = String(b.driveUrl).trim();
-      if (u && !urlValida(u)) return fail(res, 400, 'Pega la dirección del script de Google que termina en /exec');
+      if (u && !urlValida(u) && !carpetaId(u)) return fail(res, 400, 'Pega el enlace de la carpeta de Drive');
       c.driveUrl = u;
       sincronizar();
     }

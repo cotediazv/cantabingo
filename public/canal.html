@@ -167,9 +167,9 @@
       var v = d.videos || {};
       h += '<div class="nota">Conectada. Videos listos: General ' + (v.general || 0) + ' · Kennedy ' + (v.kennedy || 0) + ' · Frida ' + (v.frida || 0) + ' · Tobalaba ' + (v.tobalaba || 0) +
         (d.error ? '<br>Error: ' + d.error : '') + (d.faltan && d.faltan.length ? '<br>No se pudieron bajar: ' + d.faltan.join(', ') : '') +
-        '<br>Se revisa sola cada 3 minutos. <a href="#" id="act" style="color:#f4bf5a">Revisar ahora</a></div>';
+        '<br>Los videos pasan por partes desde Drive (streaming). Se revisa sola cada 3 minutos. <a href="#" id="act" style="color:#f4bf5a">Revisar ahora</a></div>';
     } else {
-      h += '<input id="durl" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;font-size:15px;padding:6px;box-sizing:border-box"><button id="dok" type="button" style="margin-top:6px;font-size:16px;padding:6px 12px">Conectar</button>';
+      h += '<input id="durl" placeholder="Enlace de la carpeta de Drive (con enlace abierto)" style="width:100%;font-size:15px;padding:6px;box-sizing:border-box"><button id="dok" type="button" style="margin-top:6px;font-size:16px;padding:6px 12px">Conectar</button>';
     }
     h += '<div class="nota">Sin señal en vivo, cada local vuelve solo a su carpeta o a su video. Requiere haber entrado como moderador.</div>';
     panel.innerHTML = h;
@@ -187,7 +187,7 @@
   }
   function avisar(s) {
     if (s === 401) alert('Entra como moderador en la Sala y vuelve a abrir esta página.');
-    else if (s === 400) alert('Esa dirección no sirve: pega la del script de Google que termina en /exec.');
+    else if (s === 400) alert("Esa dirección no sirve: pega el enlace de la carpeta de Drive.");
     leer();
   }
 
