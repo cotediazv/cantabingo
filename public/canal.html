@@ -63,17 +63,36 @@
     x.send(JSON.stringify(body));
   }
 
-  // Programación sincronizada por la hora: todos los aparatos del local están en el mismo segundo del video
+  // Lo de abajo (cuando no hay vivo): la lista de la carpeta de Drive, un video tras otro; o, sin carpeta, el video del
+  // local en bucle, sincronizado por la hora (todos los aparatos del local en el mismo segundo)
+  var lista = []; var idx = 0; var modoLista = false;
   function sincronizar() {
-    if (!prog.duration || !isFinite(prog.duration)) return;
+    if (modoLista || !prog.duration || !isFinite(prog.duration)) return;
     var t = (Date.now() / 1000) % prog.duration;
     if (Math.abs(prog.currentTime - t) > 1.5) { try { prog.currentTime = t; } catch (e) { /* nada */ } }
   }
-  function ponerProgramacion(url) {
-    if (url === progUrl) return;
+  function tocar(url) {
     progUrl = url; prog.src = url;
-    prog.onloadedmetadata = function () { sincronizar(); var p = prog.play(); if (p && p.catch) p.catch(function () {}); };
+    var p = prog.play(); if (p && p.catch) p.catch(function () {});
   }
+  function ponerBase(r) {
+    var l = (r.lista || []).map(function (x) { return x.url; });
+    if (l.length) {
+      var cambio = l.join('|') !== lista.join('|');
+      lista = l; prog.loop = false;
+      if (!modoLista || cambio && lista.indexOf(progUrl) < 0) { modoLista = true; idx = 0; tocar(lista[0]); }
+      else idx = Math.max(0, lista.indexOf(progUrl));
+      return;
+    }
+    lista = [];
+    if (modoLista || progUrl !== r.video) {
+      modoLista = false; prog.loop = true; progUrl = r.video; prog.src = r.video;
+      prog.onloadedmetadata = function () { sincronizar(); var p = prog.play(); if (p && p.catch) p.catch(function () {}); };
+    }
+  }
+  prog.onended = function () { if (!modoLista || !lista.length) return; idx = (idx + 1) % lista.length; tocar(lista[idx]); };
+  // un video que no carga no deja la pantalla pegada: pasa al siguiente
+  prog.onerror = function () { if (modoLista && lista.length > 1) setTimeout(function () { idx = (idx + 1) % lista.length; tocar(lista[idx]); }, 2000); };
   setInterval(sincronizar, 10000);
 
   function pararVivo() {
@@ -114,7 +133,7 @@
 
   function aplicar(r) {
     cfg = r;
-    ponerProgramacion(r.video);
+    ponerBase(r);
     if (r.fuente === 'vivo' && r.hls) conectarVivo(r.hls); else if (hlsUrl) pararVivo();
     pintar(); pintarPanel();
   }
@@ -122,33 +141,54 @@
 
   function pintar() {
     if (!Q.diag || !cfg) return;
+    var base = modoLista ? 'carpeta de Drive (' + (lista.length) + ' videos, va en el ' + (idx + 1) + ')' : 'video del local';
     diag.innerHTML = '<b>Canal KRB · ' + NOMBRE[LOCAL] + '</b><br>Rama: ' + (cfg.rama === 'local' ? 'intervenida en el local' : 'canal general') +
-      '<br>Fuente: ' + (cfg.fuente === 'vivo' ? 'en vivo (' + NOMBRE[cfg.senal] + ')' : 'programación') +
-      '<br>Al aire: ' + (enVivo ? 'EN VIVO' : 'programación') + (cfg.fuente === 'vivo' && !enVivo ? ' — esperando la señal' + (ultimoError ? ' (' + ultimoError + ')' : '') : '');
+      '<br>Al aire: ' + (enVivo ? 'EN VIVO (' + NOMBRE[cfg.senal] + ')' : base) +
+      (cfg.fuente === 'vivo' && !enVivo ? '<br>Esperando la señal en vivo' + (ultimoError ? ' (' + ultimoError + ')' : '') : '');
   }
+  var RAMA = { general: 'General', kennedy: 'Kennedy', frida: 'Frida', tobalaba: 'Tobalaba' };
   function opciones(sel, conGlobal) {
     var h = conGlobal ? '<option value="global">Lo mismo que el canal general</option>' : '';
     (cfg.fuentes || []).forEach(function (f) {
-      var t = f === 'programacion' ? 'Programación (video en bucle)' : 'En vivo: ' + NOMBRE[f.slice(5)];
+      var t = f === 'programacion' ? 'Video del local (en bucle)' : f.indexOf('carpeta:') === 0 ? 'Carpeta de Drive «' + RAMA[f.slice(8)] + '»' : 'En vivo: ' + NOMBRE[f.slice(5)];
       h += '<option value="' + f + '"' + (f === sel ? ' selected' : '') + '>' + t + '</option>';
     });
     return h;
   }
   function pintarPanel() {
     if (!Q.panel || !cfg) return;
+    if (panel.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; // no borrar lo que se escribe
     panel.style.display = 'block';
-    var c = cfg.config;
+    var c = cfg.config; var d = cfg.drive || {};
     var h = '<h2>Intervenir el canal</h2><label>Canal general (todos los locales)</label><select data-g="1">' + opciones(c.global, false) + '</select>';
     ['kennedy', 'frida', 'tobalaba'].forEach(function (l) { h += '<label>' + NOMBRE[l] + '</label><select data-l="' + l + '">' + opciones(c.locales[l] || 'global', true) + '</select>'; });
-    h += '<div class="nota">Sin señal en vivo, cada local vuelve solo a su programación. Requiere haber entrado como moderador.</div>';
+    h += '<label>Carpeta de Drive</label>';
+    if (c.drive) {
+      var v = d.videos || {};
+      h += '<div class="nota">Conectada. Videos listos: General ' + (v.general || 0) + ' · Kennedy ' + (v.kennedy || 0) + ' · Frida ' + (v.frida || 0) + ' · Tobalaba ' + (v.tobalaba || 0) +
+        (d.error ? '<br>Error: ' + d.error : '') + (d.faltan && d.faltan.length ? '<br>No se pudieron bajar: ' + d.faltan.join(', ') : '') +
+        '<br>Se revisa sola cada 3 minutos. <a href="#" id="act" style="color:#f4bf5a">Revisar ahora</a></div>';
+    } else {
+      h += '<input id="durl" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;font-size:15px;padding:6px;box-sizing:border-box"><button id="dok" type="button" style="margin-top:6px;font-size:16px;padding:6px 12px">Conectar</button>';
+    }
+    h += '<div class="nota">Sin señal en vivo, cada local vuelve solo a su carpeta o a su video. Requiere haber entrado como moderador.</div>';
     panel.innerHTML = h;
     var sels = panel.getElementsByTagName('select');
     for (var i = 0; i < sels.length; i++) {
       sels[i].onchange = function () {
         var body = this.getAttribute('data-g') ? { global: this.value } : { local: this.getAttribute('data-l'), fuente: this.value };
-        post('/api/canal', body, function (s) { if (s === 401) alert('Entra como moderador en la Sala y vuelve a abrir esta página.'); leer(); });
+        post('/api/canal', body, avisar);
       };
     }
+    var ok = document.getElementById('dok');
+    if (ok) ok.onclick = function () { post('/api/canal', { driveUrl: document.getElementById('durl').value }, avisar); };
+    var act = document.getElementById('act');
+    if (act) act.onclick = function (e) { e.preventDefault(); post('/api/canal/actualizar', {}, avisar); };
+  }
+  function avisar(s) {
+    if (s === 401) alert('Entra como moderador en la Sala y vuelve a abrir esta página.');
+    else if (s === 400) alert('Esa dirección no sirve: pega la del script de Google que termina en /exec.');
+    leer();
   }
 
   // Sonido: los navegadores no dejan partir con sonido sin tocar la pantalla una vez

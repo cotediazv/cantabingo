@@ -1385,7 +1385,7 @@ app.get('/api/vertical/:local', (req, _res, next) => {
 require('./conejo.js')(app, { validToken, firma: (s) => (AUTH_READY ? crypto.createHmac('sha256', AUTH_KEY).update(`conejo-voz:${s}`).digest('hex') : '') }); // el conejo que habla en la pantalla (24 dic)
 require('./vertical.js')({ cuadroOf: (v) => (emisorCuadro && emisorCuadro.p === v && Date.now() - emisorCuadro.at < 8000 ? emisorCuadro.at : 0), planB: () => emisorModo() === 'b', soloA: () => emisorModo() === 'a', emisorVivo: () => Date.now() - emisor.latido < 90000, app, db, save, requireAdmin, fail, karaoke, perOf, luzManda: (v) => salaDe(v) && !salaManda(v), dir: path.dirname(DATA_FILE) }); // pantalla vertical: video del mes y actividades
 // Canal 24/7 de prueba (Cote por Duet, 30 dic): /canal?l=<local>, fuente global o por local (canal.js)
-require('./canal.js')({ app, db, save, requireAdmin, fail, aviso });
+require('./canal.js')({ app, db, save, requireAdmin, fail, aviso, dir: path.dirname(DATA_FILE) });
 // Conectados (pedido de Cote, 22 nov): números en vivo por local, gráfico de las últimas 3 horas y registro por jornada
 require('./conectados.js')({ app, db, save, requireAdmin, port: process.env.PORT || 3000,
   // personas de la sala de juegos de ese local: conectadas ahora (con la sala abierta en el celular) e inscritas en total
