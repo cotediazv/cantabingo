@@ -78,3 +78,9 @@ test('canal: el enlace de la carpeta de Drive basta (sin script): sus videos, en
   const t = await srv.ok('GET', '/api/canal/tobalaba');
   assert.deepEqual(t.lista.map((x) => x.nombre), ['1 Mix largo.mp4', '2 cierre.mp4']);
 });
+
+test('canal: tv.krbstage.cl a secas abre el canal de Kennedy', async () => {
+  const srv = srvs[0];
+  const r = await new Promise((ok, ko) => http.get(`${srv.url}/`, { headers: { host: 'tv.krbstage.cl' } }, (x) => { x.resume(); ok(x); }).on('error', ko));
+  assert.equal(r.statusCode, 302); assert.equal(r.headers.location, '/canal?l=kennedy');
+});

@@ -352,6 +352,9 @@ app.use((req, res, next) => {
 // Programación KRB (Code 3): plataforma aparte para la cartelera y los turnos (va antes de las páginas de la sala)
 const prog = require('./programacion.js')({ app, dir: path.dirname(DATA_FILE), glosaShows: (v, y, m) => (lightApi && lightApi.showsMes ? lightApi.showsMes(v, y, m) : null), glosaHorarios: (v, y, m) => (lightApi && lightApi.horariosMes ? lightApi.horariosMes(v, y, m) : null), alEnviarGlosa: () => { if (lightApi) lightApi.releer().catch(() => {}); } });
 // Sin caché: así cada celular recibe siempre la última versión publicada
+// tv.krbstage.cl (Cote, 30 dic: «¿no puede ser krbstage.cl o tv.krbstage.cl?»): quien abre esa dirección a secas ve el canal
+// 24/7 de Kennedy (canal.js). Falta crear «tv» en Cloudflare (CNAME a cantabingo.onrender.com) y agregarlo en Render
+app.use((req, res, next) => (req.method === 'GET' && req.path === '/' && /^tv\./i.test(String(req.headers.host || '')) ? res.redirect(302, '/canal?l=kennedy') : next()));
 app.use(express.static(path.join(__dirname, 'public'), { setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 // Enlace corto de la pantalla vertical de Kennedy (pedido de Cote: fácil de escribir con el control del decodificador;
 // solo esta, los demás enlaces siguen como están porque los OBS ya están configurados). Lo que vaya después de «?»

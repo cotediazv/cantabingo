@@ -121,6 +121,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
   };
 
   app.get('/canal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal.html')));
+
   // El video, por partes desde Drive (streaming): se reenvía el «Range» del aparato y se devuelve lo que Drive entrega
   app.get('/canal-video/:id', async (req, res) => {
     const id = String(req.params.id);
