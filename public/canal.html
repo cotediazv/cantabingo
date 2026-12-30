@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canal KRB 24/7</title>
+<!-- Canal 24/7 de prueba (Cote por Duet, 30 dic): una señal para todos los locales, que se interviene en lo macro (global)
+     o en cada local. /canal?l=kennedy | frida | tobalaba. ?diag=1 muestra el estado; ?panel=1 el control (moderador).
+     Fuente «vivo»: la transmisión del local en Cloudflare Stream por HLS (guarda unos segundos: retraso de 10 a 20 s, pero
+     continuo). Fuente «programación»: el video del local en bucle, sincronizado por la hora. ES5, para los decos. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+  video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #vivo { opacity: 0; transition: opacity .6s; }
+  body.envivo #vivo { opacity: 1; }
+  #diag { position: absolute; left: 12px; top: 12px; z-index: 5; background: rgba(0,0,0,.72); color: #fff; padding: 10px 14px;
+    font-size: 16px; line-height: 1.45; border-radius: 6px; display: none; max-width: 70%; }
+  #diag b { color: #f4bf5a; }
+  #panel { position: absolute; right: 12px; top: 12px; z-index: 6; background: rgba(15,14,22,.94); color: #f3efe6; padding: 14px 16px;
+    border-radius: 8px; font-size: 16px; display: none; width: 340px; }
+  #panel h2 { margin: 0 0 8px; font-size: 18px; color: #f4bf5a; }
+  #panel label { display: block; margin: 8px 0 3px; font-weight: bold; }
+  #panel select { width: 100%; font-size: 16px; padding: 6px; }
+  #panel .nota { font-size: 13px; color: #b9b3c4; margin-top: 8px; }
+  #sonido { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 7; background: #3ecf8e; color: #062018;
+    border: 0; font-size: 22px; font-weight: bold; padding: 14px 26px; border-radius: 8px; display: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<video id="prog" muted playsinline loop autoplay></video>
+<video id="vivo" muted playsinline autoplay></video>
+<div id="diag"></div>
+<div id="panel"></div>
+<button id="sonido" type="button">🔊 Activar el sonido</button>
+<script src="/vendor/hls-1.5.20.min.js"></script>
+<script>
+(function () {
+  var Q = {};
+  location.search.replace(/^\?/, '').split('&').forEach(function (p) { var kv = p.split('='); if (kv[0]) Q[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || ''); });
+  var LOCAL = /^(kennedy|frida|tobalaba)$/.test(Q.l || '') ? Q.l : 'kennedy';
+  var NOMBRE = { kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' };
+  var prog = document.getElementById('prog');
+  var vivo = document.getElementById('vivo');
+  var diag = document.getElementById('diag');
+  var panel = document.getElementById('panel');
+  var btnSonido = document.getElementById('sonido');
+  var cfg = null; var hls = null; var hlsUrl = ''; var progUrl = ''; var enVivo = false; var ultimoError = ''; var conSonido = false;
+  if (Q.diag) diag.style.display = 'block';
+
+  function get(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.onreadystatechange = function () { if (x.readyState === 4) { var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; } cb(x.status, r); } };
+    x.send();
+  }
+  function post(url, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open('POST', url, true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    var t = ''; try { t = window.localStorage.getItem('adminToken') || ''; } catch (e) { t = ''; }
+    if (t) x.setRequestHeader('x-admin', t);
+    x.onreadystatechange = function () { if (x.readyState === 4) cb(x.status); };
+    x.send(JSON.stringify(body));
+  }
+
+  // Programación sincronizada por la hora: todos los aparatos del local están en el mismo segundo del video
+  function sincronizar() {
+    if (!prog.duration || !isFinite(prog.duration)) return;
+    var t = (Date.now() / 1000) % prog.duration;
+    if (Math.abs(prog.currentTime - t) > 1.5) { try { prog.currentTime = t; } catch (e) { /* nada */ } }
+  }
+  function ponerProgramacion(url) {
+    if (url === progUrl) return;
+    progUrl = url; prog.src = url;
+    prog.onloadedmetadata = function () { sincronizar(); var p = prog.play(); if (p && p.catch) p.catch(function () {}); };
+  }
+  setInterval(sincronizar, 10000);
+
+  function pararVivo() {
+    if (hls) { try { hls.destroy(); } catch (e) { /* nada */ } hls = null; }
+    vivo.removeAttribute('src'); try { vivo.load(); } catch (e) { /* nada */ }
+    hlsUrl = ''; ponerEnVivo(false);
+  }
+  function ponerEnVivo(on) {
+    enVivo = on;
+    document.body.className = on ? 'envivo' : '';
+    // el sonido va con lo que está al aire
+    vivo.muted = !(on && conSonido); prog.muted = !(!on && conSonido);
+    pintar();
+  }
+  function conectarVivo(url) {
+    if (url === hlsUrl) return;
+    pararVivo(); hlsUrl = url;
+    vivo.onplaying = function () { ponerEnVivo(true); };
+    if (window.Hls && window.Hls.isSupported()) {
+      hls = new window.Hls({ liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 10, maxBufferLength: 30, enableWorker: true });
+      hls.on(window.Hls.Events.ERROR, function (ev, d) {
+        if (!d || !d.fatal) return;
+        ultimoError = (d.type || '') + ' ' + (d.details || '');
+        ponerEnVivo(false);
+        // sin señal (o se cortó): vuelve a la programación y se reintenta en 15 s
+        var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(u); }, 15000);
+      });
+      hls.loadSource(url); hls.attachMedia(vivo);
+      hls.on(window.Hls.Events.MANIFEST_PARSED, function () { var p = vivo.play(); if (p && p.catch) p.catch(function () {}); });
+    } else if (vivo.canPlayType('application/vnd.apple.mpegurl')) {
+      vivo.src = url;
+      vivo.onerror = function () { ultimoError = 'sin señal'; var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(u); }, 15000); };
+      var p = vivo.play(); if (p && p.catch) p.catch(function () {});
+    } else {
+      ultimoError = 'este aparato no reproduce HLS';
+    }
+  }
+
+  function aplicar(r) {
+    cfg = r;
+    ponerProgramacion(r.video);
+    if (r.fuente === 'vivo' && r.hls) conectarVivo(r.hls); else if (hlsUrl) pararVivo();
+    pintar(); pintarPanel();
+  }
+  function leer() { get('/api/canal/' + LOCAL, function (s, r) { if (s === 200 && r) aplicar(r); }); }
+
+  function pintar() {
+    if (!Q.diag || !cfg) return;
+    diag.innerHTML = '<b>Canal KRB · ' + NOMBRE[LOCAL] + '</b><br>Rama: ' + (cfg.rama === 'local' ? 'intervenida en el local' : 'canal general') +
+      '<br>Fuente: ' + (cfg.fuente === 'vivo' ? 'en vivo (' + NOMBRE[cfg.senal] + ')' : 'programación') +
+      '<br>Al aire: ' + (enVivo ? 'EN VIVO' : 'programación') + (cfg.fuente === 'vivo' && !enVivo ? ' — esperando la señal' + (ultimoError ? ' (' + ultimoError + ')' : '') : '');
+  }
+  function opciones(sel, conGlobal) {
+    var h = conGlobal ? '<option value="global">Lo mismo que el canal general</option>' : '';
+    (cfg.fuentes || []).forEach(function (f) {
+      var t = f === 'programacion' ? 'Programación (video en bucle)' : 'En vivo: ' + NOMBRE[f.slice(5)];
+      h += '<option value="' + f + '"' + (f === sel ? ' selected' : '') + '>' + t + '</option>';
+    });
+    return h;
+  }
+  function pintarPanel() {
+    if (!Q.panel || !cfg) return;
+    panel.style.display = 'block';
+    var c = cfg.config;
+    var h = '<h2>Intervenir el canal</h2><label>Canal general (todos los locales)</label><select data-g="1">' + opciones(c.global, false) + '</select>';
+    ['kennedy', 'frida', 'tobalaba'].forEach(function (l) { h += '<label>' + NOMBRE[l] + '</label><select data-l="' + l + '">' + opciones(c.locales[l] || 'global', true) + '</select>'; });
+    h += '<div class="nota">Sin señal en vivo, cada local vuelve solo a su programación. Requiere haber entrado como moderador.</div>';
+    panel.innerHTML = h;
+    var sels = panel.getElementsByTagName('select');
+    for (var i = 0; i < sels.length; i++) {
+      sels[i].onchange = function () {
+        var body = this.getAttribute('data-g') ? { global: this.value } : { local: this.getAttribute('data-l'), fuente: this.value };
+        post('/api/canal', body, function (s) { if (s === 401) alert('Entra como moderador en la Sala y vuelve a abrir esta página.'); leer(); });
+      };
+    }
+  }
+
+  // Sonido: los navegadores no dejan partir con sonido sin tocar la pantalla una vez
+  btnSonido.style.display = Q.mudo ? 'none' : 'block';
+  btnSonido.onclick = function () { conSonido = true; btnSonido.style.display = 'none'; ponerEnVivo(enVivo); var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {}); };
+
+  leer();
+  setInterval(leer, 5000);
+  try { var es = new EventSource('/api/live'); es.onmessage = function () { leer(); }; } catch (e) { /* sin aviso inmediato: queda la lectura cada 5 s */ }
+})();
+</script>
+</body>
+</html>
