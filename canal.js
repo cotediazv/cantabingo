@@ -24,6 +24,7 @@ const PROGRAMA = { kennedy: 'kennedy-h', frida: 'frida-h', tobalaba: 'tobalaba' 
 const LOCALES = Object.keys(PROGRAMA);
 const RAMAS = ['general', ...LOCALES];
 const FUENTES = [...RAMAS.map((r) => `carpeta:${r}`), 'programacion', ...Object.keys(SENALES).map((s) => `vivo:${s}`)];
+const ANCLA0 = Date.UTC(2026, 11, 31); // el canal «parte» el 31 dic a las 00:00 UTC con el primer video
 const CADA = Number(process.env.CANAL_CADA_MS || 3 * 60 * 1000);
 const DESCARGA = process.env.CANAL_DESCARGA || 'https://drive.usercontent.google.com/download?export=download&confirm=t&id=';
 // URLs de lista JSON: el script de Google (Canal.gs) o el Worker de Cloudflare con el espacio R2 «krb-tv» (canal-tv/worker.js)
@@ -53,7 +54,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
   // el primer segundo, sin pasar al video del local ni partir de cero (Cote por Duet, 31 dic)
   let drive = { carpetas: (db.canal && db.canal.ultimaLista) || {}, at: 0, error: '', faltan: [] };
   // con «url» (R2) el aparato va directo ahí; sin ella (Drive), por /canal-video/<id>
-  const listaDe = (rama) => (drive.carpetas[rama] || []).map((f) => ({ nombre: f.nombre, url: f.url || `/canal-video/${encodeURIComponent(f.id)}` }));
+  const listaDe = (rama) => (drive.carpetas[rama] || []).map((f) => ({ nombre: f.nombre, url: f.url || `/canal-video/${encodeURIComponent(f.id)}`, dur: (st().duraciones || {})[f.url] || 0 }));
   const conocidos = () => new Set(RAMAS.flatMap((r) => (drive.carpetas[r] || []).map((f) => f.id)));
   // Dos formas de conectar la carpeta: (1) el enlace de la carpeta de Drive (con enlace abierto): se lee su vista pública,
   // sin script ni clave; todos sus videos van a la rama «general»; (2) la URL /exec de apps-script/Canal.gs (una carpeta por rama)
@@ -91,6 +92,41 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     return { general: lista, incompleta };
   }
 
+  // Duración de cada video de R2: del índice al principio del archivo (MP4: caja mvhd; MKV/WebM: Duration de Info). Se lee
+  // una vez (los primeros 64 KB) y queda guardada; con todas las duraciones el canal es una sola señal (ver «señal única»)
+  const duracionDe = (b) => {
+    const i = b.indexOf('mvhd', 0, 'latin1');
+    if (i > 0) {
+      const o = i + 4; const v = b[o];
+      const ts = v === 1 ? b.readUInt32BE(o + 20) : b.readUInt32BE(o + 12);
+      const d = v === 1 ? Number(b.readBigUInt64BE(o + 24)) : b.readUInt32BE(o + 16);
+      return ts ? d / ts : 0;
+    }
+    const k = b.indexOf(Buffer.from([0x44, 0x89])); // Duration (EBML)
+    if (k > 0) {
+      const sz = b[k + 2] & 0x7f; let d = 0;
+      if (sz === 4) d = b.readFloatBE(k + 3); else if (sz === 8) d = b.readDoubleBE(k + 3); else return 0;
+      const t = b.indexOf(Buffer.from([0x2a, 0xd7, 0xb1])); let esc = 1e6;
+      if (t > 0) { const n = b[t + 3] & 0x7f; esc = 0; for (let j = 0; j < n; j++) esc = esc * 256 + b[t + 4 + j]; }
+      return (d * esc) / 1e9;
+    }
+    return 0;
+  };
+  async function medir() {
+    const c = st(); c.duraciones ||= {};
+    let cambio = false;
+    for (const rama of RAMAS) for (const f of drive.carpetas[rama] || []) {
+      if (!f.url || c.duraciones[f.url]) continue;
+      try {
+        const u = process.env.CANAL_MEDIR_BASE ? f.url.replace(/^https:\/\/[^/]+/, process.env.CANAL_MEDIR_BASE) : f.url; // pruebas: R2 simulado
+        const r = await fetch(u, { headers: { range: 'bytes=0-65535' }, signal: AbortSignal.timeout(20000) });
+        const d = duracionDe(Buffer.from(await r.arrayBuffer()));
+        if (d > 1) { c.duraciones[f.url] = Math.round(d * 1000) / 1000; cambio = true; }
+      } catch (e) { /* se reintenta en la próxima revisión */ }
+    }
+    if (cambio) { save(); aviso(); }
+  }
+
   let enCurso = null;
   function sincronizar() {
     if (enCurso) return enCurso; // si ya está revisando, se espera esa misma revisión
@@ -114,6 +150,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       const antes = JSON.stringify(RAMAS.map(listaDe));
       drive = { carpetas, at: Date.now(), error: '', faltan: [] };
       if (JSON.stringify(RAMAS.map(listaDe)) !== antes) { c.ultimaLista = carpetas; save(); aviso(); }
+      await medir();
     } catch (e) {
       drive.error = String(e.message || e); drive.at = Date.now();
     }
@@ -190,7 +227,11 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       lista,
       video: `/vertical/${PROGRAMA[local]}.mp4`,
       gc: gcDe(local),
-      elegido: (st().elegido || {})[local] || null,
+      // Señal única (Cote, 31 dic: «que sea una pura señal para todas las pantallas… que la música esté andando, no que
+      // cargue cada vez que uno se meta»): todas las pantallas calculan con la misma ancla y la hora del servidor qué video
+      // y qué segundo va; el que entra se suma a lo que ya está sonando
+      ancla: (st().ancla || {})[local] || { at: ANCLA0, url: '' },
+      ahora: Date.now(),
     };
   };
 
@@ -221,19 +262,30 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     st().gc[local] = g; save(); aviso();
     res.json({ ok: true, gc: g });
   });
-  // Elegir el video que suena (Cote, 31 dic: «¿Puedes poner el otro mix?»): la pantalla salta a ese video, desde el
-  // principio, y después sigue la lista desde ahí. «siguiente» pasa al que viene
+  // Elegir el video que suena (Cote, 31 dic: «¿Puedes poner el otro mix?»): se mueve el ancla de la señal única: ese
+  // video parte ahora, desde el principio, en todas las pantallas, y la lista sigue desde ahí. «siguiente» pasa al que viene
+  const enAire = (lista, ancla, ahora) => { // qué video y qué segundo va, según el ancla
+    const total = lista.reduce((a, x) => a + (x.dur || 0), 0);
+    if (!lista.length || lista.some((x) => !x.dur)) return null;
+    let i = Math.max(0, lista.findIndex((x) => x.url === ancla.url));
+    let e = (((ahora - ancla.at) / 1000) % total + total) % total;
+    while (e >= lista[i].dur) { e -= lista[i].dur; i = (i + 1) % lista.length; }
+    return { i, t: e };
+  };
   app.post('/api/canal/video', requireAdmin, (req, res) => {
     const b = req.body || {}; const local = String(b.local || '');
     if (!PROGRAMA[local]) return fail(res, 400, 'Local desconocido');
-    const lista = describe(local).lista;
+    const d = describe(local); const lista = d.lista;
     let url = String(b.url || '');
-    if (b.siguiente) url = '+1';
-    else if (!lista.some((x) => x.url === url)) return fail(res, 400, 'Ese video no está en la carpeta');
-    const c = st(); c.elegido ||= {};
-    c.elegido[local] = { url, at: Date.now() };
+    if (b.siguiente) {
+      const a = enAire(lista, d.ancla, Date.now());
+      if (!a) return fail(res, 400, 'Todavía no se conocen las duraciones de los videos');
+      url = lista[(a.i + 1) % lista.length].url;
+    } else if (!lista.some((x) => x.url === url)) return fail(res, 400, 'Ese video no está en la carpeta');
+    const c = st(); c.ancla ||= {};
+    c.ancla[local] = { at: Date.now(), url };
     save(); aviso();
-    res.json({ ok: true, elegido: c.elegido[local] });
+    res.json({ ok: true, ancla: c.ancla[local] });
   });
   // Flyer: la imagen llega tal cual (la achica el teléfono) y se guarda en el disco de datos; quedan las 5 últimas por local
   const FLYERS = path.join(dir || '.', 'canal-flyers');

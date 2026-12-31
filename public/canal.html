@@ -133,23 +133,33 @@
     if (prog.currentTime === ultT) { if (++pegado >= 3) { pegado = 0; tocar(progUrl, prog.currentTime); } } else pegado = 0;
     ultT = prog.currentTime;
   }, 5000);
-  // Video elegido desde el control (/canal-gc): salta a ese video desde el principio (o al siguiente con «+1»). Solo
-  // los pedidos nuevos: al abrir la página se toma la marca del último para no repetirlo
-  var elegidoAt = -1;
-  function elegir(r, l) {
-    var e = r.elegido;
-    if (!e || !l.length) return false;
-    if (elegidoAt < 0) { elegidoAt = e.at; return false; }
-    if (e.at <= elegidoAt) return false;
-    elegidoAt = e.at;
-    var i = e.url === '+1' ? (idx + 1) % l.length : l.indexOf(e.url);
-    if (i < 0) return false;
-    lista = l; prog.loop = false; modoLista = true; idx = i; tocar(lista[i], 0);
+  // Señal única (Cote, 31 dic: «que sea una pura señal para todas las pantallas… que la música esté andando, no que
+  // cargue cada vez que uno se meta»): con la duración de cada video y el ancla común del servidor, cada pantalla calcula
+  // qué video y qué segundo va y se pone ahí; elegir un video desde el control mueve el ancla para todas
+  var desfase = 0; var modoSenal = false;
+  function enAire(items, ancla, ahora) {
+    var total = 0; for (var k = 0; k < items.length; k++) { if (!items[k].dur) return null; total += items[k].dur; }
+    if (!items.length || !total) return null;
+    var i = 0; for (k = 0; k < items.length; k++) if (items[k].url === ancla.url) i = k;
+    var e = (((ahora - ancla.at) / 1000) % total + total) % total;
+    while (e >= items[i].dur) { e -= items[i].dur; i = (i + 1) % items.length; }
+    return { i: i, t: e };
+  }
+  function senal(r, adelanto) {
+    var a = enAire(r.lista || [], r.ancla || { at: 0, url: '' }, Date.now() + desfase + (adelanto || 0));
+    if (!a) return false;
+    modoSenal = true; modoLista = true; prog.loop = false;
+    lista = r.lista.map(function (x) { return x.url; }); idx = a.i;
+    var url = lista[a.i];
+    if (progUrl !== url) tocar(url, a.t);
+    else if (!enVivo && prog.readyState > 0 && Math.abs(prog.currentTime - a.t) > 4) { try { prog.currentTime = a.t; } catch (e) { /* nada */ } }
     return true;
   }
   function ponerBase(r) {
     var l = (r.lista || []).map(function (x) { return x.url; });
-    if (l.length && modoLista && elegir(r, l)) return;
+    if (typeof r.ahora === 'number') desfase = r.ahora - Date.now();
+    if (l.length && senal(r)) return;
+    modoSenal = false;
     if (l.length) {
       var cambio = l.join('|') !== lista.join('|');
       lista = l; prog.loop = false;
@@ -157,7 +167,6 @@
         // al abrir la página, sigue en el video y el segundo donde quedó este aparato
         var pos = !modoLista ? leerPos() : null; var i = pos ? lista.indexOf(pos.url) : -1;
         modoLista = true; idx = i >= 0 ? i : 0; tocar(lista[idx], i >= 0 ? pos.t : 0);
-        if (elegidoAt < 0) elegidoAt = r.elegido ? r.elegido.at : 0;
       }
       else idx = Math.max(0, lista.indexOf(progUrl));
       return;
@@ -168,7 +177,7 @@
       prog.onloadedmetadata = function () { sincronizar(); var p = prog.play(); if (p && p.catch) p.catch(function () {}); };
     }
   }
-  prog.onended = function () { if (!modoLista || !lista.length) return; idx = (idx + 1) % lista.length; tocar(lista[idx]); };
+  prog.onended = function () { if (modoSenal && cfg && senal(cfg, 1500)) return; if (!modoLista || !lista.length) return; idx = (idx + 1) % lista.length; tocar(lista[idx]); };
   // un video que no carga no deja la pantalla pegada: pasa al siguiente
   prog.onerror = function () { if (modoLista && lista.length > 1) setTimeout(function () { idx = (idx + 1) % lista.length; tocar(lista[idx]); }, 2000); };
   setInterval(sincronizar, 10000);
@@ -189,6 +198,7 @@
     vivo.muted = !(on && conSonido); prog.muted = !(!on && conSonido);
     // la carpeta se detiene mientras hay vivo y, al terminar, sigue desde el punto donde quedó (Cote, 31 dic)
     if (on) { try { prog.pause(); } catch (e) { /* nada */ } } else if (prog.paused && progUrl) { var p = prog.play(); if (p && p.catch) p.catch(function () {}); }
+    if (!on && modoSenal && cfg) senal(cfg); // al terminar el vivo, todas vuelven al mismo punto de la señal
     pintar();
   }
   function tocarVivo() { var p = vivo.play(); if (p && p.catch) p.catch(function () {}); }

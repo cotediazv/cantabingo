@@ -156,7 +156,7 @@ test('canal: al reiniciarse el sitio, sigue con la última lista de la carpeta d
   const ultimaLista = { general: [{ id: 'm1', nombre: '01 Mix.mp4', url: 'https://krb-tv.krbstage.workers.dev/01%20Mix.mp4' }] };
   const srv = await startServer({ env: { CANAL_CARPETA: 'https://krb-tv.krbstage.workers.dev/lista', CANAL_CADA_MS: '3600000' }, data: { projects: {}, sessions: {}, canal: { ultimaLista } } }); srvs.push(srv);
   const k = await srv.ok('GET', '/api/canal/kennedy'); // antes de la primera revisión de la carpeta
-  assert.equal(k.fuente, 'carpeta'); assert.deepEqual(k.lista, [{ nombre: '01 Mix.mp4', url: 'https://krb-tv.krbstage.workers.dev/01%20Mix.mp4' }]);
+  assert.equal(k.fuente, 'carpeta'); assert.deepEqual(k.lista, [{ nombre: '01 Mix.mp4', url: 'https://krb-tv.krbstage.workers.dev/01%20Mix.mp4', dur: 0 }]);
 });
 
 test('canal: la copia a R2 no pasa del tope gratis (10 GB): lo que no cabe se avisa y no se sube', async () => {
@@ -204,15 +204,27 @@ test('canal: control GC (GC, texto, flyer subido y logos) encima del video (Cote
   assert.equal((await fetch(`${srv.url}/canal-gc`)).status, 200);
 });
 
-test('canal: elegir desde el control qué video suena, o pasar al siguiente (Cote, 31 dic: «¿Puedes poner el otro mix?»)', async () => {
-  const ultimaLista = { general: [{ id: 'a', nombre: 'A.mp4', url: 'https://krb-tv.krbstage.workers.dev/A.mp4' }, { id: 'b', nombre: 'B.mp4', url: 'https://krb-tv.krbstage.workers.dev/B.mp4' }] };
-  const srv = await startServer({ env: { CANAL_CARPETA: 'https://krb-tv.krbstage.workers.dev/lista', CANAL_CADA_MS: '3600000' }, data: { projects: {}, sessions: {}, canal: { ultimaLista } } }); srvs.push(srv);
-  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).elegido, null);
-  assert.equal((await srv.call('POST', '/api/canal/video', { local: 'kennedy', url: ultimaLista.general[1].url })).status, 401);
-  assert.equal((await srv.admin.call('POST', '/api/canal/video', { local: 'kennedy', url: 'https://otro/x.mp4' })).status, 400);
-  await srv.admin.post('/api/canal/video', { local: 'kennedy', url: ultimaLista.general[1].url });
-  const e = (await srv.ok('GET', '/api/canal/kennedy')).elegido; assert.equal(e.url, ultimaLista.general[1].url); assert.ok(e.at > 0);
-  await srv.admin.post('/api/canal/video', { local: 'kennedy', siguiente: true });
-  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).elegido.url, '+1');
-  assert.equal((await srv.ok('GET', '/api/canal/frida')).elegido, null);
+test('canal: una sola señal para todas las pantallas; elegir un video mueve el ancla común (Cote, 31 dic)', async () => {
+  // dos videos «en R2» (servidor simulado) con su índice al principio: 100 s y 50 s
+  const mp4 = (seg) => { const b = Buffer.alloc(400); b.write('mvhd', 60, 'latin1'); b.writeUInt32BE(1000, 76); b.writeUInt32BE(seg * 1000, 80); return b; };
+  const r2 = http.createServer((req, res) => { res.writeHead(206); res.end(mp4(/A\.mp4/.test(req.url) ? 100 : 50)); });
+  await new Promise((r) => r2.listen(0, r));
+  const base = `http://localhost:${r2.address().port}`;
+  const lista = { ok: true, carpetas: { general: [{ id: 'A.mp4', nombre: 'A.mp4', url: 'https://krb-tv.krbstage.workers.dev/A.mp4' }, { id: 'B.mp4', nombre: 'B.mp4', url: 'https://krb-tv.krbstage.workers.dev/B.mp4' }] } };
+  const m = http.createServer((req, res) => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(lista)); });
+  await new Promise((r) => m.listen(0, r));
+  const srv = await startServer({ env: { CANAL_DRIVE_TEST: '1', CANAL_CARPETA: `http://localhost:${m.address().port}/lista`, CANAL_MEDIR_BASE: base } }); srvs.push(srv);
+  try {
+    await srv.admin.post('/api/canal/actualizar');
+    const k = await srv.ok('GET', '/api/canal/kennedy');
+    assert.deepEqual(k.lista.map((x) => x.dur), [100, 50]); // duración leída del índice
+    assert.ok(Math.abs(k.ahora - Date.now()) < 5000); assert.equal(typeof k.ancla.at, 'number');
+    assert.equal((await srv.call('POST', '/api/canal/video', { local: 'kennedy', url: k.lista[1].url })).status, 401);
+    assert.equal((await srv.admin.call('POST', '/api/canal/video', { local: 'kennedy', url: 'https://otro/x.mp4' })).status, 400);
+    await srv.admin.post('/api/canal/video', { local: 'kennedy', url: k.lista[1].url });
+    const a = (await srv.ok('GET', '/api/canal/kennedy')).ancla; assert.equal(a.url, k.lista[1].url); assert.ok(Date.now() - a.at < 5000);
+    await srv.admin.post('/api/canal/video', { local: 'kennedy', siguiente: true }); // B va al aire → el siguiente es A
+    assert.equal((await srv.ok('GET', '/api/canal/kennedy')).ancla.url, k.lista[0].url);
+    assert.equal((await srv.ok('GET', '/api/canal/frida')).ancla.url, ''); // cada local tiene la suya
+  } finally { r2.close(); m.close(); }
 });
