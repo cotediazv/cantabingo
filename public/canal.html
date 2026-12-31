@@ -152,12 +152,17 @@
     lista = r.lista.map(function (x) { return x.url; }); idx = a.i;
     var url = lista[a.i];
     if (progUrl !== url) tocar(url, a.t);
-    else if (!enVivo && prog.readyState > 0 && Math.abs(prog.currentTime - a.t) > 4) { try { prog.currentTime = a.t; } catch (e) { /* nada */ } }
+    else if (!enVivo && prog.readyState > 0) {
+      // lejos (más de 2 s): salta; cerca: se pone a la par acelerando o frenando apenas (hasta 5 %, no se nota en la música)
+      var dif = a.t - prog.currentTime;
+      if (Math.abs(dif) > 2) { try { prog.currentTime = a.t + 0.15; } catch (e) { /* nada */ } prog.playbackRate = 1; }
+      else if (Math.abs(dif) > 0.04) prog.playbackRate = 1 + Math.max(-0.05, Math.min(0.05, dif * 0.25));
+      else prog.playbackRate = 1;
+    }
     return true;
   }
   function ponerBase(r) {
     var l = (r.lista || []).map(function (x) { return x.url; });
-    if (typeof r.ahora === 'number') desfase = r.ahora - Date.now();
     if (l.length && senal(r)) return;
     modoSenal = false;
     if (l.length) {
@@ -177,6 +182,10 @@
       prog.onloadedmetadata = function () { sincronizar(); var p = prog.play(); if (p && p.catch) p.catch(function () {}); };
     }
   }
+  // la carga tarda: al empezar a sonar se vuelve a calcular el punto exacto (una vez por video), para quedar a la par
+  var alineado = '';
+  setInterval(function () { if (modoSenal && cfg && !enVivo) senal(cfg); }, 1000); // cada segundo, con el reloj ya corregido
+  prog.addEventListener('playing', function () { if (modoSenal && cfg && alineado !== progUrl) { alineado = progUrl; senal(cfg); } });
   prog.onended = function () { if (modoSenal && cfg && senal(cfg, 1500)) return; if (!modoLista || !lista.length) return; idx = (idx + 1) % lista.length; tocar(lista[idx]); };
   // un video que no carga no deja la pantalla pegada: pasa al siguiente
   prog.onerror = function () { if (modoLista && lista.length > 1) setTimeout(function () { idx = (idx + 1) % lista.length; tocar(lista[idx]); }, 2000); };
@@ -305,7 +314,18 @@
     pintarGc(r.gc);
     pintar(); pintarPanel();
   }
-  function leer() { get('/api/canal/' + LOCAL, function (s, r) { if (s === 200 && r) aplicar(r); }); }
+  // la hora del servidor se corrige por lo que tarda la respuesta (la mitad del viaje de ida y vuelta); se queda con la
+  // medición del viaje más corto, la más exacta
+  var mejorViaje = 1e9;
+  function leer() {
+    var t0 = Date.now();
+    get('/api/canal/' + LOCAL, function (s, r) {
+      if (s !== 200 || !r) return;
+      var t1 = Date.now(), viaje = t1 - t0;
+      if (typeof r.ahora === 'number' && viaje <= mejorViaje * 1.5) { mejorViaje = Math.min(mejorViaje, viaje); desfase = r.ahora + viaje / 2 - t1; }
+      aplicar(r);
+    });
+  }
 
   function pintar() {
     if (!Q.diag || !cfg) return;
