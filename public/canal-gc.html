@@ -16,7 +16,10 @@
   h1 { font: 900 30px/1 "Big Shoulders Display", "Arial Narrow", sans-serif; text-transform: uppercase; margin: 4px 0 2px; letter-spacing: .01em; }
   h1 em { font-style: normal; color: #a58bf0; }
   .mono { font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
-  .vista { position: relative; width: 100%; padding-top: 56.25%; background: #000; margin: 12px 0 4px; border-top: 3px solid #f4bf5a; overflow: hidden; }
+  /* la pantallita queda fija arriba mientras se baja por los botones (Cote, 31 dic: «arriba queda la pantallita y abajo
+     todos los botoncitos») */
+  .fija { position: -webkit-sticky; position: sticky; top: 0; z-index: 4; background: #0c0b12; padding: 8px 0 6px; margin: 4px -14px 0; padding-left: 14px; padding-right: 14px; box-shadow: 0 8px 14px rgba(0,0,0,.55); }
+  .vista { position: relative; width: 100%; padding-top: 56.25%; background: #000; margin: 0 0 4px; border-top: 3px solid #f4bf5a; overflow: hidden; }
   .vista iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; border: 0; transform-origin: 0 0; pointer-events: none; }
   .bloque { background: #15131e; border-left: 4px solid #7350c8; padding: 12px 12px 14px; margin-top: 14px; }
   .bloque h2 { font: 800 21px/1 "Big Shoulders Display", sans-serif; text-transform: uppercase; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
@@ -49,8 +52,10 @@
     <div class="fila"><button id="entrar" class="poner" type="button">Entrar</button></div>
   </div>
   <div id="control">
-    <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
-    <div class="nota">Así se ve la pantalla ahora (sin sonido).</div>
+    <div class="fija">
+      <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
+      <div class="nota" style="margin-top:2px">Así se ve la pantalla ahora (sin sonido).</div>
+    </div>
 
     <div class="bloque">
       <h2>Videos</h2>
