@@ -137,9 +137,65 @@ test('Sala mexicana: los tres juegos aparecen solo en Manual y solo con la temá
   // El Rosko de Frida: el sorteo de concursantes con su nombre
   await srv.admin.post('/api/gamedraw/free', { game: 'roskofrida' });
   assert.equal((await srv.ok('GET', '/api/raffle')).frida, true);
-  await srv.admin.post('/api/gamedraw/free', { game: 'rosco' });
-  assert.equal((await srv.ok('GET', '/api/raffle')).frida, undefined); // El Rosko de siempre
+  // El Rosko de siempre no está en la sala mexicana (Cote, 31 dic): no se puede elegir
+  assert.equal((await srv.admin.call('POST', '/api/gamedraw/free', { game: 'rosco' })).status, 400);
   await close(sid);
+  // en la sala normal, El Rosko de siempre con su sorteo de siempre
+  sid = await openMx('');
+  await srv.admin.post('/api/gamedraw/free', { game: 'rosco' });
+  assert.equal((await srv.ok('GET', '/api/raffle')).frida, undefined);
+  await close(sid);
+});
+
+test('Sala mexicana (Cote, 31 dic): sin El Rosko, El Festival, ¿Quién quiere ser ganador? ni Las 500 Millas en Manual, sorteo y votación', async () => {
+  const FUERA = ['rosco', 'festival', 'desafio', 'carrera'];
+  // sala normal: los seis juegos de siempre
+  let sid = await openMx('');
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+  let g = await srv.ok('GET', '/api/gamedraw');
+  const todos = g.games;
+  for (const k of ['bingo', 'objeto', ...FUERA]) assert.ok(todos.includes(k), k);
+  assert.equal(g.mexicana, undefined);
+  await srv.admin.post('/api/gamedraw/mode', { how: 'votacion' });
+  await srv.admin.post('/api/gamevote/intro');
+  let v = await srv.ok('GET', '/api/gamevote');
+  assert.deepEqual(v.options, todos);
+  assert.equal(v.mexicana, undefined);
+  assert.equal(v.intro.last, undefined);
+  await srv.admin.post('/api/gamevote/reset');
+  await close(sid);
+  // sala mexicana: Lotería (bingo), El objeto más extraño y sus tres juegos
+  sid = await openMx();
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+  g = await srv.ok('GET', '/api/gamedraw');
+  assert.deepEqual(g.games, todos.filter((k) => !FUERA.includes(k)));
+  assert.ok(g.games.includes('bingo') && g.games.includes('objeto'));
+  assert.deepEqual(g.mx, ['roskofrida', 'despecho', 'verdad']);
+  for (const k of FUERA) assert.equal((await srv.admin.call('POST', '/api/gamedraw/free', { game: k })).status, 400, k);
+  await srv.admin.post('/api/gamedraw/free', { game: 'objeto' });
+  // sorteo: solo entre los que quedan
+  await srv.admin.post('/api/gamedraw/mode', { how: 'sorteo' });
+  for (let i = 0; i < 4; i++) {
+    const r = await srv.admin.call('POST', '/api/gamedraw', {});
+    if (r.status !== 200) break;
+    const d = await srv.ok('GET', '/api/gamedraw');
+    const ult = d.last && d.last.game;
+    if (ult) assert.ok(!FUERA.includes(ult), ult);
+  }
+  // votación: solo esos juegos, y la presentación con 4 pasos (reglas, Lotería Enchilada, El objeto más extraño, ¡A votar!)
+  await srv.admin.post('/api/gamedraw/mode', { how: 'votacion' });
+  await srv.admin.post('/api/gamevote/intro');
+  v = await srv.ok('GET', '/api/gamevote');
+  assert.equal(v.mexicana, true);
+  assert.deepEqual(v.options, g.games);
+  assert.equal(v.intro.last, 3);
+  for (let i = 0; i < 6; i++) await srv.admin.call('POST', '/api/gamevote/next', {});
+  assert.equal((await srv.ok('GET', '/api/gamevote')).intro.current, 3);
+  await srv.admin.post('/api/gamevote/reset');
+  // /api/tema avisa a las pantallas
+  assert.equal((await srv.ok('GET', '/api/tema')).mx, true);
+  await close(sid);
+  assert.equal((await srv.ok('GET', '/api/tema')).mx, undefined);
 });
 
 test('Festival del Despecho: su nombre, 30 canciones sugeridas y cada uno puede escribir la suya', async () => {
@@ -167,14 +223,18 @@ test('Festival del Despecho: su nombre, 30 canciones sugeridas y cada uno puede 
   assert.deepEqual((await srv.ok('GET', '/api/gamedraw')).enCurso, ['despecho']);
   await srv.admin.post('/api/vote/host', { action: 'title', title: 'Otro nombre' });
   assert.equal((await srv.ok('GET', '/api/vote')).title, 'Festival del Despecho'); // el nombre no cambia
-  // Tocar El Festival en Manual: El Festival de siempre, sin la lista
-  await srv.admin.post('/api/juego/salir', { keep: 'festival' });
+  // El Festival de siempre no está en la sala mexicana (Cote, 31 dic)
+  assert.equal((await srv.admin.call('POST', '/api/gamedraw/free', { game: 'festival' })).status, 400);
+  await close(sid);
+  // en la sala normal, El Festival de siempre, sin la lista del Despecho
+  const sid2 = await openMx('');
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'festival' });
   v = await srv.ok('GET', '/api/vote');
   assert.equal(v.variante, undefined);
   assert.equal(v.lista, undefined);
   assert.notEqual(v.title, 'Festival del Despecho');
-  await close(sid);
+  await close(sid2);
 });
 
 test('La Hora de la Verdad: banco de 30 o más, inscripción, sorteo, preguntas y «Le creo» gana el premio', async () => {

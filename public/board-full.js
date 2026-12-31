@@ -70,9 +70,11 @@
       const current = st.drawn.at(-1);
       const hit = new Set(st.drawn);
       const id = st.patterns[0];
-      const mask = PATTERNS.byId[id].variants[0];
-      const figure = Array.from({ length: 25 }, (_, i) => `<i class="${mask & (1 << i) ? 'x' : ''}"></i>`).join('');
-      const rows = [0, 1, 2, 3, 4].map((c) => {
+      const mx = !!(st.tematica && window.LOTERIA); // Lotería Enchilada (31 dic): figura de 4x4 y las cartas en sus columnas T A C O
+      const pat = mx ? window.LOTERIA.figura(id) || window.LOTERIA.figura('linea') : PATTERNS.byId[id];
+      const mask = pat.variants[0];
+      const figure = mx ? window.LOTERIA.figGrid(pat.id) : Array.from({ length: 25 }, (_, i) => `<i class="${mask & (1 << i) ? 'x' : ''}"></i>`).join('');
+      const rows = mx ? window.LOTERIA.reparto().map((col, c) => `<div class="fb-row"><b>${esc(window.LOTERIA.COLUMNAS.charAt(c))}</b>${col.map((v) => `<span class="${hit.has(v) ? 'hit' : ''} ${v === current ? 'last' : ''}">${v}</span>`).join('')}</div>`).join('') : [0, 1, 2, 3, 4].map((c) => {
         const [lo, hi] = rangeOf(st, c);
         let cells = '';
         for (let v = lo; v <= hi; v++) cells += `<span class="${hit.has(v) ? 'hit' : ''} ${v === current ? 'last' : ''}">${v}</span>`;
@@ -87,12 +89,12 @@
           <span class="fb-pill"><b>${st.drawn.length}</b> de ${st.values}</span>
         </header>
         <section class="fb-left">
-          ${st.drawn.length ? `<div class="fb-ballwrap ${fresh ? 'pop' : ''}">${ballHTML(st, current, 'fbball')}</div>` : '<div class="fb-soon">¡Ya comienza<br>el bingo!</div>'}
+          ${st.drawn.length ? `<div class="fb-ballwrap ${fresh ? 'pop' : ''}">${ballHTML(st, current, 'fbball')}</div>` : `<div class="fb-soon">${window.bx('¡Ya comienza<br>el bingo!', mx)}</div>`}
           <div class="fb-prev">${previous}</div>
         </section>
-        <section class="fb-board">${rows}</section>
+        <section class="fb-board${mx ? ' fb-mx4' : ''}"${mx ? ` style="--per:${Math.max(...window.LOTERIA.reparto().map((c) => c.length))}"` : ''}>${rows}</section>
         <aside class="fb-side">
-          <div class="fb-figure${/^figura\b/i.test(PATTERNS.byId[id].name) ? ' fig-sola' : ''}"><span>Figura</span><div class="gc-grid">${figure}</div><b>${esc(PATTERNS.byId[id].name)}</b></div>
+          <div class="fb-figure${/^figura\b/i.test(pat.name) ? ' fig-sola' : ''}"><span>Figura</span><div class="gc-grid${mx ? ' grid4' : ''}">${figure}</div><b>${esc(pat.name)}</b></div>
           <div class="fb-qr">${qr(joinUrl())}<span>Escanea el código QR con tu celular y juega</span></div>
         </aside>`); // sin volver a cargar el QR (no se va a blanco con cada bolita)
       // El título entero (ej. «El Bingo de Mercado Kennedy»): si no cabe se achica la letra, nunca se corta con «…»

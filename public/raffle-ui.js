@@ -41,7 +41,7 @@
       const online = new Set(p.connected);
       $('#rf-count').textContent = `${p.connected.length} conectados ahora · ${p.names.length} en la lista`;
       $('#rf-people').innerHTML = p.names.map((n) => `<div class="row between rf-row ${online.has(n) ? 'on' : 'off'}"><span>${online.has(n) ? '🟢' : '⚪'} ${esc(n)}</span><span class="row" style="gap:6px"><button data-edit="${esc(n)}">✏️ Editar</button><button class="danger" data-drop="${esc(n)}">Quitar</button></span></div>`).join('')
-        || '<p class="muted">Aún no hay nadie. Aparecerán al unirse al bingo.</p>';
+        || window.bx('<p class="muted">Aún no hay nadie. Aparecerán al unirse al bingo.</p>');
       const cf = r.confirm || {};
       const allOk = picked.length > 0 && picked.every((n) => cf[n] === 'ok');
       $('#rf-picked').innerHTML = picked.length ? picked.map((n, i) => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${G.Role(i)} ${esc(n)} ${window.placeTag((r.places || {})[n])} <small class="rf-st ${cf[n] === 'ok' ? 'ok' : ''}">${cf[n] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular'}</small></b>${cf[n] === 'ok' ? '' : `<button data-confirm="${esc(n)}">✔ Confirmar a mano</button>`}<span class="row" style="gap:6px"><button data-edit="${esc(n)}">✏️ Editar</button><button data-remove="${esc(n)}">Quitar</button></span></div>`).join('')
@@ -231,7 +231,7 @@
     const list = (names) => { $('#rf-list').classList.remove('rf-des'); $('#rf-list').innerHTML = names.map((n, i) => `<span><b>${i + 1}</b>${esc(n)}${window.placeTag(PL[n], 'rf-lplace')}</span>`).join(''); };
     const reveal = (st, celebrate) => {
       const des = st.game === 'desafio'; const at = st.picked.indexOf(st.roll.winner);
-      const kick = st.mode === 'tie' ? (st.roll.game === 'rosco' ? '🏆 ¡Ganador de El Rosko!' : '🏆 ¡Ganador del bingo!') : des ? (at > 0 ? `🎉 Reemplazo · participante ${at + 1} de 4` : '🎉 Primer participante') : '🎉 ¡A jugar El Rosko!';
+      const kick = st.mode === 'tie' ? (st.roll.game === 'rosco' ? '🏆 ¡Ganador de El Rosko!' : window.bx('🏆 ¡Ganador del bingo!')) : des ? (at > 0 ? `🎉 Reemplazo · participante ${at + 1} de 4` : '🎉 Primer participante') : '🎉 ¡A jugar El Rosko!';
       $('#rf-stage').innerHTML = `${celebrate ? confetti() : ''}<div class="rf-card win ${celebrate ? 'pop' : ''}"><span class="rf-kicker">${window.sinEmoji(kick)}</span><span class="rf-name" style="--n:${st.roll.winner.length}">${esc(st.roll.winner)}</span>${window.placeTag((st.places || {})[st.roll.winner], 'rf-place')}</div>`;
       list(st.picked);
     };

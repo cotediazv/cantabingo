@@ -28,6 +28,9 @@
   <link rel="stylesheet" href="tema-desafio.css">
   <link rel="stylesheet" href="tema-master.css">
   <link rel="stylesheet" href="tema-celular.css">
+  <!-- Sala mexicana (Cote, 31 dic: «la estética tiene que ser distinta… como mexicana»): todo bajo «html.mx» -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Alfa+Slab+One&display=swap">
+  <link rel="stylesheet" href="tema-mexicana.css">
   <script>
     // La clase del diseño nuevo se pone antes de dibujar, para que no parpadee (tema.js la mantiene al día con el servidor)
     (function () {
@@ -48,6 +51,8 @@
       // Monitores del GC Master (?mon=1): la misma pantalla en modo liviano (sin fondo animado), para no cargar el computador
       window.__mon = /[?&]mon=1/.test(location.search) ? '&mon=1' : '';
       if (window.__mon) document.documentElement.className += ' mon';
+      // Sala mexicana (31 dic): su estética desde el primer dibujo si la última vez estaba abierta (tema.js la confirma al tiro)
+      try { if (localStorage.getItem('mx') === '1') document.documentElement.className += ' mx'; } catch (e) { /* sin almacenamiento */ }
     })();
   </script>
 </head>

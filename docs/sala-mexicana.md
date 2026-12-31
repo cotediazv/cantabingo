@@ -9,13 +9,26 @@
   los demás quedan exactamente igual, y sus pruebas no cambian.
 - **«Tienen que ser dos juegos distintos»** (Cote, 31 dic): El Rosko de Frida y La Hora de la Verdad son juegos separados.
 
+## Juegos de la sala mexicana (Cote, 31 dic, segunda vuelta) — vigente
+
+- **Fuera**: El Rosko, El Festival de Frida, ¿Quién quiere ser ganador? y Las 500 Millas no aparecen en Manual, sorteo, votación
+  ni `/cc` de la sala mexicana (`MX_FUERA`, `drawGames()` en `server.js`; el panel y `/cc` esconden los que no vienen en
+  `games` de `/api/gamedraw`). **Quedan** la Lotería Enchilada (el bingo), El objeto más extraño y, solo en Manual, El Rosko de
+  Frida, el Festival del Despecho y La Hora de la Verdad; El último en pie sigue como «Juego en prueba».
+- El sorteo y la votación de la sala mexicana son entre la Lotería Enchilada y El objeto más extraño; la presentación antes de
+  votar tiene 4 láminas (reglas, Lotería Enchilada, El objeto más extraño, «¡A votar!»).
+- Bingo → «Lotería Enchilada» en todo lo que se ve, estética mexicana (`public/tema-mexicana.css`), carta grande en el panel,
+  QR chico, las 54 láminas (29, 33, 36, 40, 45, 48 y 54 provisorias por ahora), cartón 4x4 T A C O como álbum (se gira y aparece la lámina), siempre a cartón lleno y lista única de cartas:
+  `docs/juegos-bingo.md` («Segunda vuelta»).
+- Sin la sala mexicana, todo sigue igual (probado con capturas antes y después y con `npm test`).
+
 ## Cómo se eligen en la sala
 
 - Al **crear la sala** se marca **«Temática mexicana»** (la misma casilla de la Lotería Enchilada: `s.tematica = 'mexicana'`).
   Sin la temática, la sala es la de siempre y estos juegos no aparecen.
 - Con la temática, la pestaña **«👆 Manual»** del menú de juegos suma tres botones: **🌺 El Rosko de Frida**, **💔 Festival del
-  Despecho** y **🔥 La Hora de la Verdad** (también en `/cc`). **No entran al sorteo ni a la votación del juego** (siguen con
-  sus 6 juegos de siempre).
+  Despecho** y **🔥 La Hora de la Verdad** (también en `/cc`). **No entran al sorteo ni a la votación del juego** (que en la
+  sala mexicana son solo entre la Lotería Enchilada y El objeto más extraño; ver arriba).
 - Servidor: `MX_GAMES` y `salaMx()` en `server.js`; `/api/gamedraw` entrega `mexicana: true, mx: [...]`; `/api/gamedraw/free`
   los acepta solo con la temática. En el panel: clase `g-mx` (ocultos fuera de «Manual»).
 - «¿Seguro que quieres salir del juego?» los reconoce (`enCurso`: `roskofrida`, `despecho`, `verdad`).
@@ -66,7 +79,9 @@
 
 - `test/api/sala-mexicana.test.js`: banco de Frida, el Rosko de Frida (completar no gana, más correctas, empate a tres con
   preguntas extra repetidas), El Rosko normal igual, los juegos solo en Manual y con la temática, el Festival del Despecho
-  (nombre, canción escrita por cada uno) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate).
+  (nombre, canción escrita por cada uno) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate);
+  la sala mexicana sin El Rosko, El Festival, ¿Quién quiere ser ganador? ni Las 500 Millas (Manual, sorteo, votación y
+  presentación de 4 láminas), y la sala normal con todos.
 
 ## Juntar con la Lotería Enchilada (rama `claude/sala-mexicana`)
 
@@ -76,4 +91,5 @@
 
 ## Historia
 
-- (nada todavía)
+- 31 dic (primera vuelta): en la sala mexicana seguían todos los juegos de siempre (El Rosko, El Festival, ¿Quién quiere
+  ser ganador?, Las 500 Millas) en Manual, sorteo y votación. Reemplazado el mismo día (arriba).

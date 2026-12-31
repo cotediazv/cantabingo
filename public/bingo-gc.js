@@ -26,6 +26,8 @@
   // Todos los juegos de la sala, los mismos que se pueden elegir (DRAW_GAMES en server.js): con Las 500 Millas (Cote, 27 dic:
   // «Cuando aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado del QR… con todo lo que tenemos»)
   window.SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
+  window.SALA_JUEGOS_BASE = window.SALA_JUEGOS; // sala mexicana (31 dic): marcaMx() pone sus juegos (SALA_JUEGOS_MX, en app.js)
+  if (window.SALA_MX) window.SALA_JUEGOS = window.SALA_JUEGOS_MX;
   views.salaInvita = async () => {
     document.body.classList.add('obs', 'gc-screen');
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
@@ -79,8 +81,10 @@
       const fresh = st.drawn.length !== lastCount && lastCount >= 0 && st.drawn.length > 0;
       lastCount = st.drawn.length;
       const id = st.patterns[0];
-      const mask = PATTERNS.byId[id].variants[0];
-      const figure = Array.from({ length: 25 }, (_, i) => `<i class="${mask & (1 << i) ? 'x' : ''}"></i>`).join('');
+      const mx = !!(st.tematica && window.LOTERIA); // Lotería Enchilada (31 dic): figura de 4x4
+      const pat = mx ? window.LOTERIA.figura(id) || window.LOTERIA.figura('linea') : PATTERNS.byId[id];
+      const mask = pat.variants[0];
+      const figure = mx ? window.LOTERIA.figGrid(pat.id) : Array.from({ length: 25 }, (_, i) => `<i class="${mask & (1 << i) ? 'x' : ''}"></i>`).join('');
       // Con ganadores: se retira la gráfica y queda la celebración a pantalla completa
       if (st.celebrate) {
         bigShown = false; inPlay = false;
@@ -103,9 +107,9 @@
             const seen = new Set();
             const w = st.results.filter((r) => r.validated && !seen.has(r.cardNo) && seen.add(r.cardNo));
             $('#gc').className = `th-${st.theme}`;
-            $('#gc').innerHTML = `<div class="gc-winlow ${w.length > 1 ? 'many' : ''} ${st.winConfirmed ? '' : 'hold'}"><span class="gc-winlow-tag">¡Bingo! · ${w.length > 1 ? 'Ganadores' : 'Ganador'}</span>
+            $('#gc').innerHTML = `<div class="gc-winlow ${w.length > 1 ? 'many' : ''} ${st.winConfirmed ? '' : 'hold'}"><span class="gc-winlow-tag">${window.bx('¡Bingo!', mx)} · ${w.length > 1 ? 'Ganadores' : 'Ganador'}</span>
               <b style="--n:${w.slice(0, 4).map((r) => r.name || 'Participante').join(' · ').length}">${w.slice(0, 4).map((r) => esc(r.name || 'Participante')).join(' · ')}</b>
-              <small>${w.length > 1 ? esc(bingoName(st.name, st.theme, st.tematica)) : `Cartón #${st.startNumber + w[0].cardNo - 1}${w[0].place ? ` · ${esc(w[0].place)}` : ''} · ${esc(PATTERNS.byId[id].name)}`}</small></div>`;
+              <small>${w.length > 1 ? esc(bingoName(st.name, st.theme, st.tematica)) : `Cartón #${st.startNumber + w[0].cardNo - 1}${w[0].place ? ` · ${esc(w[0].place)}` : ''} · ${esc(pat.name)}`}</small></div>`;
           } else $('#gc').innerHTML = winScreenHTML(st);
         }
         return;
@@ -137,12 +141,12 @@
         <div class="gc-qr">${qr(joinUrl())}</div>
         <footer class="gc-bottom">${st.gc.bottom ? `<span class="gc-msg">${rich(st.gc.bottom)}</span>` : ''}</footer>
         <div class="gc-draw">
-          ${st.drawn.length ? `<div class="gc-ballwrap ${fresh ? 'pop' : ''}">${ballHTML(st, current, 'gcball')}</div>` : '<div class="gc-soon">¡Ya comienza<br>el bingo!</div>'}
+          ${st.drawn.length ? `<div class="gc-ballwrap ${fresh ? 'pop' : ''}">${ballHTML(st, current, 'gcball')}</div>` : `<div class="gc-soon">${window.bx('¡Ya comienza<br>el bingo!', mx)}</div>`}
           <div class="gc-prev" hidden>${st.drawn.slice(-5, -1).map((v) => ballHTML(st, v, 'gcprev')).join('')}</div>
         </div>
-        <div class="gc-figure${/^figura\b/i.test(PATTERNS.byId[id].name) ? ' fig-sola' : ''}">
-          <div class="gc-grid">${figure}</div>
-          <b class="${PATTERNS.byId[id].name.length > 10 ? 'long' : ''}">${esc(PATTERNS.byId[id].name)}</b>
+        <div class="gc-figure${/^figura\b/i.test(pat.name) ? ' fig-sola' : ''}">
+          <div class="gc-grid${mx ? ' grid4' : ''}">${figure}</div>
+          <b class="${pat.name.length > 10 ? 'long' : ''}">${esc(pat.name)}</b>
         </div>`); // sin volver a cargar el QR (no se va a blanco con cada bolita)
       // La frase de la franja de arriba se achica hasta caber completa (pedido de Cote: que no se corte con «…»)
       // El título también (ej. «El Bingo de Mercado Kennedy»), antes que la frase, que usa el espacio que él deja

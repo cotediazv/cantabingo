@@ -6,7 +6,12 @@
 (function (root) {
   var MS = 10000;
   var C = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
-  function slides(venueShort) {
+  // mx: sala mexicana (Cote, 31 dic): solo sus juegos del sorteo y la votación (Lotería Enchilada y El objeto más extraño)
+  function slides(venueShort, mx) {
+    if (mx) {
+      var all = slides(venueShort);
+      return [all[0], { key: 'bingo', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero la figura: línea, cuatro esquinas, cartón lleno…'] }, all[4], all[7]];
+    }
     return [
       { key: 'reglas', icon: '🗳️', title: '¡Tú eliges el próximo juego!', lines: ['Entra a la sala escaneando el código QR', 'Cuando parta la votación, toca en tu celular el juego que quieres', 'Tienes 30 segundos y puedes cambiar tu voto', 'Gana el que tenga más de la mitad de los votos. Si ninguno completa el quórum, habrá segunda vuelta entre los dos más votados.'] },
       { key: 'bingo', icon: '🎱', title: 'Bingo', lines: ['Cada uno tiene su cartón en el celular', 'Marca los números que van saliendo', 'Gana quien completa primero la figura: línea, cruz, corazón…'] },
@@ -93,7 +98,7 @@
     if (!intro) return 0;
     if (intro.current != null) return intro.current; // paso a paso: la que eligió el animador (Cote, 24 nov)
     var n = (intro.step || 0) + Math.floor(Math.max(0, now - intro.at) / MS);
-    return Math.min(n, 7);
+    return Math.min(n, intro.last != null ? intro.last : 7);
   }
   root.GAME_INTRO = { ms: MS, count: 8, slides: slides, art: art, stepOf: stepOf };
 })(this);

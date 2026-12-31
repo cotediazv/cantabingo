@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
 <!-- Letras del diseño nuevo (pedido de Cote, 22 nov): solo se usan con la clase «t2» puesta en <html> -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Alfa+Slab+One&display=swap">
 <!--
   Pantalla de los locales, versión liviana (pedido de Cote, 21 nov): la misma pantalla vertical, escrita para navegadores
   antiguos (el Chrome del decodificador de Kennedy y el iPad viejo con iOS 9.3.5). JavaScript antiguo (ES5, sin flechas,
@@ -438,6 +439,24 @@
   .t2 .lcw { top: 17rem; font-size: 5rem; }
   .t2 .lc-num { font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; }
   .t2 .lc-name { font-family: Manrope, system-ui, sans-serif; }
+  /* Lotería Enchilada, segunda vuelta (Cote, 31 dic): en la carta, el dibujo grande, el número chico en la esquina de
+     arriba a la izquierda y el nombre abajo (las mismas medidas de styles.css) */
+  .lc > .lc-art { top: 3.5%; bottom: 16%; left: 4%; right: 4%; overflow: hidden; border: 0; background: none; }
+  .lc > .lc-art img { object-fit: cover; }
+  .lc > .lc-num { top: 2.6%; left: 3.2%; right: auto; height: auto; z-index: 2; padding: .12em .28em .08em; font-size: .8em; line-height: 1; white-space: nowrap; background: #f7eedb; border: .07em solid #241812; border-radius: .26em; }
+  .lc > .lc-name { bottom: 3.5%; height: 11.5%; }
+  .lc-solonum > .lc-num { top: 0; left: 8%; right: 8%; height: 100%; padding: 0; font-size: 2.3em; line-height: 3.04; background: none; border: 0; }
+  /* Sala mexicana (Cote, 31 dic): con la clase «mx» en <html> (/api/tema → mx). Colores mexicanos (magenta, turquesa,
+     cempasúchil, rojo chile, verde agave) sobre noche morada, papel picado arriba y letras de lotería (Rye y Alfa Slab
+     One). Sin variables de CSS (Chrome antiguo). Sin la sala mexicana nada de esto aplica. */
+  .mx #cv, .mx #cv.th-frida, .mx #cv.th-kennedy, .mx #cv.th-tobalaba, .mx.t2 #cv, .mx.t2 #cv.th-frida, .mx.t2 #cv.th-kennedy, .mx.t2 #cv.th-tobalaba { background: #2a0f2e; background: radial-gradient(circle at 18% 14%, rgba(228, 0, 124, .45) 0, rgba(228, 0, 124, 0) 45%), radial-gradient(circle at 84% 88%, rgba(0, 166, 166, .36) 0, rgba(0, 166, 166, 0) 45%), linear-gradient(160deg, #3d1544, #2a0f2e 55%, #1a0a1e); }
+  .mx #cv:after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 4.6rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='64' viewBox='0 0 300 64'%3E%3Cpath d='M0 3H300' stroke='%23fff5e6' stroke-width='2'/%3E%3Cpath fill='%23e4007c' fill-rule='evenodd' d='M2 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM23 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM14 29l5 5 -5 5 -5 -5zM46 29l5 5 -5 5 -5 -5zM11 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM43 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM30 36l4 4 -4 4 -4 -4zM20 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM36 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%2300a6a6' fill-rule='evenodd' d='M62 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM83 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM74 29l5 5 -5 5 -5 -5zM106 29l5 5 -5 5 -5 -5zM71 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM103 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM90 36l4 4 -4 4 -4 -4zM80 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM96 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%23ffb400' fill-rule='evenodd' d='M122 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM143 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM134 29l5 5 -5 5 -5 -5zM166 29l5 5 -5 5 -5 -5zM131 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM163 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM150 36l4 4 -4 4 -4 -4zM140 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM156 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%23d7263d' fill-rule='evenodd' d='M182 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM203 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM194 29l5 5 -5 5 -5 -5zM226 29l5 5 -5 5 -5 -5zM191 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM223 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM210 36l4 4 -4 4 -4 -4zM200 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM216 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%232e9e4f' fill-rule='evenodd' d='M242 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM263 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM254 29l5 5 -5 5 -5 -5zM286 29l5 5 -5 5 -5 -5zM251 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM283 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM270 36l4 4 -4 4 -4 -4zM260 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM276 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3C/svg%3E") repeat-x 0 0; background-size: auto 100%; pointer-events: none; }
+  .mx .g-title, .mx.t2 .g-title { font-family: Rye, "Alfa Slab One", Georgia, serif; font-weight: 400; color: #ffb400; letter-spacing: .02em; text-transform: none; text-shadow: .3rem .3rem 0 #8a0045; }
+  .mx .lc-num, .mx .lc-name, .mx.t2 .lc-num, .mx.t2 .lc-name, .mx .prev .lc span, .mx.t2 .prev .lc span { font-family: "Alfa Slab One", Rockwell, Georgia, serif; font-weight: 400; }
+  .mx .gold, .mx.t2 .gold { color: #ffb400; }
+  /* Lotería Enchilada: las 54 láminas finales (31 dic): la imagen completa, tal cual, sin texto encima (900x1230) */
+  .lc.lc-lamina { width: 5em; height: 6.833em; padding: 0; overflow: hidden; background: #141119; border: 0; border-radius: .3em; box-shadow: 0 .3em .8em rgba(0, 0, 0, .35); line-height: 0; }
+  .lc.lc-lamina > img { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -474,6 +493,17 @@
   var FIGMASK = {"linea":31,"horizontal":31,"vertical":1082401,"diagonal":17043521,"dos-lineas":1023,"esquinas":17825809,"sello":99,"cruz":4357252,"marco":33080895,"cuadro":469440,"diamante":4539716,"piramide":32968704,"piramide-inv":4575,"reloj":32969183,"corazon":4685802,"estrella":18168804,"lleno":33554431,"a":18415150,"b":16301615,"c":32539711,"d":16303663,"e":32554047,"f":1096767,"g":33092671,"h":18415153,"i":32641183,"j":6594847,"k":18128177,"l":32539681,"m":18405233,"n":18667121,"o":15255086,"p":1097263,"q":23385646,"r":18136623,"s":33061951,"t":4329631,"u":33080881,"v":4539953,"w":18732593,"x":18157905,"y":4329809,"z":32575775};
   var FIG = { linea: 'Línea (cualquiera)', horizontal: 'Línea horizontal', vertical: 'Línea vertical', diagonal: 'Diagonal', 'dos-lineas': 'Dos líneas', esquinas: 'Cuatro esquinas', sello: 'Sello (2×2 en una esquina)', cruz: 'Cruz', marco: 'Marco', cuadro: 'Cuadro central', diamante: 'Diamante', piramide: 'Pirámide', 'piramide-inv': 'Pirámide invertida', reloj: 'Reloj de arena', corazon: 'Corazón', estrella: 'Estrella', lleno: 'Cartón lleno' };
   var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'], carrera: ['🏎️', 'Las 500 Millas'] }; // (Cote, 27 dic: «Ya, las 500 millas»)
+  // Sala mexicana (Cote, 31 dic): estética mexicana (clase «mx» en <html>, CSS al final de esta página), el bingo se llama
+  // «Lotería Enchilada» y los juegos de la sala son los suyos. Lo avisan /api/tema (mx) y el estado del bingo (tematica)
+  var MX = false;
+  var SALA_JUEGOS_BASE = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
+  var SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad'];
+  function mxSet(on) {
+    on = !!on; if (on === MX) return; MX = on;
+    document.documentElement.className = (T2 ? 't2' : '') + (MX ? ' mx' : '');
+    GAMES.bingo = MX ? ['🌶️', 'Lotería Enchilada'] : ['🎱', 'Bingo'];
+    SALA_JUEGOS = MX ? SALA_JUEGOS_MX : SALA_JUEGOS_BASE;
+  }
   var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
   var offset = 0;
   var cv = $('cv'); var view = $('view'); var vid = $('vid'); var tap = $('tap'); var perShown = ''; // texto del GC PER que está puesto
@@ -940,7 +970,7 @@
   }
   // Todos los juegos de la sala, los mismos de la pantalla completa (window.SALA_JUEGOS en bingo-gc.js; Cote, 27 dic: «Cuando
   // aparece en pantalla la sala de juegos, deberían aparecer los juegos al lado del QR… con todo lo que tenemos»)
-  var SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
+  var SALA_JUEGOS = MX ? SALA_JUEGOS_MX : SALA_JUEGOS_BASE; // sala mexicana: sus juegos (mxSet)
   function salaJuegos() { var o = ''; for (var i = 0; i < SALA_JUEGOS.length; i++) o += '<span>' + h(SALA_JUEGOS[i]) + '</span>'; return o; }
   function letra(st, v) { var hs = String(st.headers || 'BINGO'); for (var c = 0; c < 5; c++) if (v <= Math.floor(((c + 1) * (st.values || 75)) / 5)) return hs.charAt(c); return hs.charAt(4); }
   function sBingo() {
@@ -948,6 +978,7 @@
     function paint(st) {
       var sig = JSON.stringify([st.drawn, st.bigQr, st.celebrate, st.results, st.patterns, st.round, st.tematica || '', st.loteriaImgs || []]);
       var mx = st.tematica === 'mexicana' && window.LOTERIA; // temática mexicana (Cote, 31 dic): cada número, una carta de lotería
+      mxSet(st.tematica === 'mexicana');
       if (sig === last) return;
       last = sig;
       var title = { frida: 'El Bingo de Frida', kennedy: 'El Bingo de Mercado Kennedy', tobalaba: 'El Bingo de Tobalaba' }[st.theme] || String(st.name || '').replace(/^Los Juegos de /, 'El Bingo de '); // «El Bingo de <local>» no cambia (orden 15)
@@ -959,7 +990,7 @@
       if (st.celebrate) {
         var names = []; var seen = {};
         for (var i = 0; i < (st.results || []).length; i++) { var r = st.results[i]; if (r.name && !seen[r.name]) { seen[r.name] = 1; names.push(r.name); } }
-        o += '<div class="abs b-win" style="top:16rem"><b class="big gold' + tv('', ' fit') + '" style="font-size:' + tv('12', '16') + 'rem">¡BINGO!</b></div><div class="abs b-names' + (names.length === 1 ? ' b-one' : '') + '" style="top:34rem">';
+        o += '<div class="abs b-win" style="top:16rem"><b class="big gold' + tv('', ' fit') + '" style="font-size:' + tv('12', '16') + 'rem">' + (mx ? '¡LOTERÍA!' : '¡BINGO!') + '</b></div><div class="abs b-names' + (names.length === 1 ? ' b-one' : '') + '" style="top:34rem">';
         for (var n = 0; n < names.length && n < 6; n++) o += '<b class="mid fit" style="display:block;font-size:' + tv('5', names.length === 1 ? '6.8' : '4.8') + 'rem">' + h(names[n]) + '</b>';
         o += '</div><div class="abs g-sub b-figw" style="top:74rem">' + h(fig) + '</div>' + qrFoot();
       } else if (st.bigQr && !drawn.length) {
@@ -967,7 +998,7 @@
           '<div class="abs mid bq-sub" style="top:74rem">pon tu nombre, apellido y participa</div>';
       } else {
         var v = drawn.length ? drawn[drawn.length - 1] : null;
-        if (mx && v != null) o += '<div class="abs lcw">' + LOTERIA.html(v, '', st.loteriaImgs) + '</div>';
+        if (mx && v != null) o += '<div class="abs lcw">' + LOTERIA.html(v, '', st.loteriaImgs, '', LOTERIA.etiqueta(v)) + '</div>'; // con su columna en la esquina: «G9» (31 dic)
         else o += '<div class="ball">' + (v != null ? '<small>' + (st.format === 'numbers' ? letra(st, v) : '') + '</small><b>' + h(v) + '</b>' : '<small>&nbsp;</small><b class="soon' + tv('', ' fit') + '" style="font-size:' + tv('6', '5.6') + 'rem;margin-top:' + tv('4', '2.6') + 'rem">¡Ya comienza!</b>') + '</div>';
         if (drawn.length > 1) { o += '<div class="abs prev">'; for (var k = drawn.length - 2; k >= 0 && k >= drawn.length - 7; k--) o += mx ? LOTERIA.html(drawn[k], '', st.loteriaImgs, 'numero') : '<span>' + h(drawn[k]) + '</span>'; o += '</div>'; }
         o += '<div class="abs b-fig" style="top:58.5rem"><div class="mid fit">Figura: ' + h(fig) + '</div><div class="g-sub">' + drawn.length + ' de ' + (st.values || 75) + '</div></div>' + qrFoot();
@@ -984,8 +1015,10 @@
       if (left < 600) return;
       figShown = st.figAt;
       var pid = (st.patterns || [])[0] || ''; var m = FIGMASK[pid] || 0;
-      var o = '<div class="pv-fs"><div class="pv-fs-t">La figura de este bingo</div><div class="pv-fs-g">';
-      for (var r = 0; r < 5; r++) { o += '<div>'; for (var c = 0; c < 5; c++) o += '<i class="' + (m & (1 << (r * 5 + c)) ? 'x' : '') + '"></i>'; o += '</div>'; }
+      var mx = st.tematica === 'mexicana' && window.LOTERIA; var n = mx ? 4 : 5; // Lotería Enchilada (31 dic): cartón de 4x4
+      if (mx) { var f4 = LOTERIA.figura(pid) || LOTERIA.figura('linea'); m = f4.variants[0]; }
+      var o = '<div class="pv-fs"><div class="pv-fs-t">' + (mx ? 'La figura de esta lotería' : 'La figura de este bingo') + '</div><div class="pv-fs-g">';
+      for (var r = 0; r < n; r++) { o += '<div>'; for (var c = 0; c < n; c++) o += '<i class="' + (m & (1 << (r * n + c)) ? 'x' : '') + '"></i>'; o += '</div>'; }
       o += '</div><b class="pv-fs-n fit">' + h(FIG[pid] || (pid.length === 1 ? 'Figura ' + pid.toUpperCase() : pid)) + '</b></div>';
       var el = document.createElement('div'); el.innerHTML = o; el = el.firstChild;
       view.appendChild(el); fitAll();
@@ -1238,8 +1271,8 @@
       var k = GI.stepOf(g.intro, now());
       if (k === introShown) return;
       introShown = k;
-      var sl = GI.slides(SHORT[VENUE])[k];
-      var o = '<div class="abs gv-head" style="top:4rem"><div class="g-sub" style="color:#ffc400;text-transform:uppercase">' + tv('📢 ', '') + 'Antes de votar · ' + (k + 1) + ' de 8</div><b class="big fit" style="display:block;font-size:' + tv('5.4', '6.6') + 'rem">' + tv(sl.icon + ' ', '') + h(sl.title) + '</b></div>' +
+      var sl = GI.slides(SHORT[VENUE], !!g.mexicana)[k]; if (!sl) return; // sala mexicana (31 dic): sus juegos
+      var o = '<div class="abs gv-head" style="top:4rem"><div class="g-sub" style="color:#ffc400;text-transform:uppercase">' + tv('📢 ', '') + 'Antes de votar · ' + (k + 1) + ' de ' + GI.slides(SHORT[VENUE], !!g.mexicana).length + '</div><b class="big fit" style="display:block;font-size:' + tv('5.4', '6.6') + 'rem">' + tv(sl.icon + ' ', '') + h(sl.title) + '</b></div>' +
         '<div class="abs gi-art" style="top:16rem"><div style="width:36rem;margin:0 auto">' + GI.art(sl.key) + '</div></div><div class="abs" id="pvlines" style="top:41rem;bottom:32rem;text-align:left;overflow:hidden"><ul class="rows">';
       for (var i = 0; i < sl.lines.length; i++) o += '<li style="white-space:normal;font-size:3em">' + h(sl.lines[i]) + '</li>'; // en «em»: se achica junto con el recuadro si no cabe
       o += '</ul></div>' + qrFoot();
@@ -1288,13 +1321,15 @@
   function temaSet(on) {
     if (on === T2) return;
     T2 = on;
-    document.documentElement.className = T2 ? 't2' : '';
+    document.documentElement.className = (T2 ? 't2' : '') + (MX ? ' mx' : '');
     fsBtn.innerHTML = se(FS_TXT);
     layout();
     if (cur && cur !== 'video' && cur !== 'logo') go(cur); // se vuelve a dibujar la vista con el otro diseño
   }
   function temaLoad() { get('/api/tema', function (r) { if (r && typeof r.on === 'boolean') temaSet(r.on); }); }
   if (Q.tema !== '0' && Q.tema !== '1') { temaLoad(); setInterval(temaLoad, 60000); }
+  function mxLoad() { get('/api/tema', function (r) { if (r) mxSet(!!r.mx); }); } // sala mexicana (31 dic): cada 15 s
+  mxLoad(); setInterval(mxLoad, 15000);
 
   // ---------- Qué mostrar (las mismas reglas que la pantalla completa) ----------
   // «GC PER»: lo que va entre comillas ("…", “…” o «…») sale destacado y las comillas no se ven

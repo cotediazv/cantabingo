@@ -34,15 +34,32 @@ const SALA_LOCAL = { frida: 'Frida', kennedy: 'Mercado Kennedy', tobalaba: 'Toba
 // Bingo con temática mexicana (Cote, 31 dic): el bingo de siempre en que cada número es una carta de lotería. Se elige al
 // crear la sala (tematica: 'mexicana'); sin ella el bingo queda exactamente igual. Las cartas y el nombre: public/loteria-cartas.js
 const LOTERIA = require('./public/loteria-cartas.js');
-const LOTERIA_DIR = path.join(__dirname, 'public', 'img', 'loteria');
+const LOTERIA_DIR = path.join(__dirname, 'public', 'img', 'loteria'); // las láminas finales (31 dic)
 let loteriaImgsAt = 0; let loteriaImgsList = [];
 const loteriaImgs = () => { // los dibujos que ya existen (img/loteria/NN.webp); se vuelve a mirar cada minuto
   if (Date.now() - loteriaImgsAt < 60e3) return loteriaImgsList;
   loteriaImgsAt = Date.now();
-  try { loteriaImgsList = fs.readdirSync(LOTERIA_DIR).map((f) => (/^(\d\d)\.webp$/.exec(f) || [])[1]).filter(Boolean).map(Number).filter((n) => n >= 1 && n <= 75).sort((x, y) => x - y); } catch (e) { loteriaImgsList = []; }
+  try { loteriaImgsList = fs.readdirSync(LOTERIA_DIR).map((f) => (/^(\d\d)\.webp$/.exec(f) || [])[1]).filter(Boolean).map(Number).filter((n) => n >= 1 && n <= LOTERIA.CARTAS.length).sort((x, y) => x - y); } catch (e) { loteriaImgsList = []; }
   return loteriaImgsList;
 };
 const temaMx = (s) => !!s && s.tematica === 'mexicana';
+// Lotería Enchilada (Cote, 31 dic): cartón clásico de lotería de 4x4 (arriba dice TACO: columnas T, A, C, O; Cote, 31 dic),
+// con las cartas en uso (la lista única LOTERIA.CARTAS: la tómbola sortea del 1 al total) repartidas por columnas (LOTERIA.reparto). Los cartones de la
+// sala mexicana van en la sala (s.mxCards: 16 casillas, la casilla de la fila r y la columna c es la r*4+c); los del bingo de
+// siempre (5x5, en el proyecto) no se tocan.
+function makeCardMx() {
+  const cols = LOTERIA.reparto();
+  const card = new Array(16);
+  for (let c = 0; c < 4; c++) { const pool = shuffle(cols[c].slice()); for (let r = 0; r < 4; r++) card[r * 4 + c] = pool[r]; }
+  return card;
+}
+function makeCardsMx(count) {
+  const seen = new Set(); const cards = [];
+  for (let k = 0; cards.length < count && k < count * 50; k++) { const card = makeCardMx(); const key = card.join(','); if (!seen.has(key)) { seen.add(key); cards.push(card); } }
+  return cards;
+}
+const mxValues = () => LOTERIA.activas(); // las cartas que pueden salir en la tómbola
+const patDone = (s, pid, m) => (temaMx(s) ? LOTERIA.completa(pid, m) : PATTERNS.completed(pid, m)); // figura completa (4x4 o 5x5)
 const SALA_TIPO = { frida: 'Tarde de juegos', kennedy: 'Noche de juegos', tobalaba: 'Noche de juegos' };
 const salaNombre = (v) => (SALA_TIPO[v] ? (SALA_CON_LOCAL ? `${SALA_TIPO[v]} de ${SALA_LOCAL[v]}` : SALA_TIPO[v]) : '');
 // Un nombre de sala «de siempre» de un local (Los Juegos de…, El Bingo de…, Noche/Tarde de juegos, con o sin local) pasa
@@ -151,7 +168,10 @@ const gcDefaults = () => db.gcDefaults || { top: 'Escanea el código QR con tu c
 const clients = {}; // sessionId -> Set<res> (SSE)
 const timers = {}; // sessionId -> intervalo de modo automático
 
-function cardOf(s, cardNo) { return db.projects[s.projectId].cards[cardNo - 1]; }
+function cardOf(s, cardNo) {
+  if (temaMx(s)) { if (!s.mxCards) s.mxCards = makeCardsMx(db.projects[s.projectId].cards.length); return s.mxCards[cardNo - 1]; } // Lotería Enchilada: cartón 4x4
+  return db.projects[s.projectId].cards[cardNo - 1];
+}
 function drawnMask(s, cardNo) {
   const drawn = new Set(s.drawn);
   return cardOf(s, cardNo).reduce((m, v, i) => (v === 0 || drawn.has(v) ? m | (1 << i) : m), 0);
@@ -175,7 +195,7 @@ function evaluate(s) {
     const dm = drawnMask(s, cardNo);
     for (const pid of s.patterns) {
       if (s.results.some((r) => r.cardNo === cardNo && r.pattern === pid)) continue;
-      if (PATTERNS.completed(pid, dm)) {
+      if (patDone(s, pid, dm)) {
         // Gana apenas los números sorteados completan la figura, aunque la persona no haya marcado su cartón:
         // se le marcan solas las casillas ya anunciadas y la celebración sale en todas las pantallas.
         const drawnNow = new Set(s.drawn);
@@ -189,7 +209,7 @@ function evaluate(s) {
   }
   // Un cartón se valida solo cuando el jugador marca la última casilla del patrón.
   for (const r of s.results) {
-    if (!r.validated && PATTERNS.completed(r.pattern, markMask(s, r.cardNo))) { r.validated = true; s.hideWin = false; s.celebrateAt = Date.now(); } // cada ganador nuevo vuelve a mostrar la celebración
+    if (!r.validated && patDone(s, r.pattern, markMask(s, r.cardNo))) { r.validated = true; s.hideWin = false; s.celebrateAt = Date.now(); } // cada ganador nuevo vuelve a mostrar la celebración
   }
   return added;
 }
@@ -225,7 +245,7 @@ function publicState(s, full = false) { // eslint-disable-line complexity
   const results = full ? s.results : s.results.filter((r) => r.validated && !r.dismissed).map((r) => ({ cardNo: r.cardNo, pattern: r.pattern, validated: true, name: r.name }));
   return {
     id: s.id, name: s.name, round: s.round, closed: !!s.closed, expires: s.expires,
-    format: p.format, headers: p.headers, values: p.values, items: p.items, showName: s.showName,
+    format: p.format, headers: temaMx(s) ? LOTERIA.COLUMNAS : p.headers, values: temaMx(s) ? mxValues().length : p.values, items: p.items, showName: s.showName, // Lotería Enchilada: columnas G A N A y las cartas en uso
     gc: s.gc || gcDefaults(), startNumber: p.startNumber, theme: s.theme || 'frida',
     // Celebración a pantalla completa mientras haya ganadores y el moderador no la haya quitado
     bigQr: !!s.bigQr, tieWinner: s.tieWinner || null, rollMs: 6500, figAt: s.figAt || 0,
@@ -286,20 +306,21 @@ function draw(s, value) {
   if (roundOver(s)) return false;
   if (needsPublico(s)) { stopAuto(s); return false; }
   const p = db.projects[s.projectId];
+  const mx = temaMx(s) ? mxValues() : null; // Lotería Enchilada: solo las cartas en uso
   if (value == null) {
     const drawn = new Set(s.drawn);
     const left = [];
-    for (let v = 1; v <= p.values; v++) if (!drawn.has(v)) left.push(v);
+    if (mx) { for (const v of mx) if (!drawn.has(v)) left.push(v); } else for (let v = 1; v <= p.values; v++) if (!drawn.has(v)) left.push(v);
     if (!left.length) return false;
     value = left[crypto.randomInt(left.length)];
-  } else if (!(value >= 1 && value <= p.values) || s.drawn.includes(value)) return false;
+  } else if (!(mx ? mx.includes(value) : value >= 1 && value <= p.values) || s.drawn.includes(value)) return false;
   s.drawn.push(value);
   require('./momentos.js').emit('bingo_numero');
   if (db.stage === 'qr') setStage('bingo');
   s.bigQr = false; // al salir el primer número se retira el QR grande de la pantalla
   const added = evaluate(s);
   if (added) require('./momentos.js').emit('bingo_ganador_aparece'); // hay ganador: las luces vuelven al escenario
-  if ((added && s.auto.stopOnWin) || s.drawn.length >= p.values) stopAuto(s);
+  if ((added && s.auto.stopOnWin) || s.drawn.length >= (mx ? mx.length : p.values)) stopAuto(s);
   return true;
 }
 function closeSession(s) {
@@ -621,8 +642,9 @@ app.delete('/api/projects/:id', (req, res) => {
   res.json({ ok: true });
 });
 
-const cleanPatterns = (list) => {
-  const out = [...new Set((Array.isArray(list) ? list : []).filter((x) => PATTERNS.byId[x]))].slice(0, 1); // un patrón por ronda
+const cleanPatterns = (list, mx) => {
+  if (mx) return [LOTERIA.FIGURA]; // Lotería Enchilada: siempre cartón lleno (Cote, 31 dic: «siempre es a cartón lleno»)
+  const out = [...new Set((Array.isArray(list) ? list : []).filter((x) => (mx ? LOTERIA.figura(x) : PATTERNS.byId[x])))].slice(0, 1); // un patrón por ronda (Lotería Enchilada: las figuras de 4x4)
   return out.length ? out : ['linea'];
 };
 
@@ -651,7 +673,7 @@ function startSession(p, b) {
     auto: { on: false, interval: 10, stopOnWin: true },
     created: Date.now(), expires: Date.now() + SESSION_HOURS * 3600e3,
   };
-  if (!EVENTO && b.tematica === 'mexicana') s.tematica = 'mexicana'; // bingo con cartas de lotería (Cote, 31 dic); sin ella, la sala de siempre
+  if (!EVENTO && b.tematica === 'mexicana') { s.tematica = 'mexicana'; s.mxCards = makeCardsMx(p.cards.length); s.patterns = cleanPatterns(b.patterns, true); } // bingo con cartas de lotería (Cote, 31 dic), con su cartón 4x4 GANA; sin ella, la sala de siempre
   resetEvent(); // una sala nueva parte limpia: sin participantes ni roscos de jornadas anteriores
   db.sessions[s.id] = s;
   // Al crear la sala, las pantallas muestran la portada «KRB Stage · Sala de juegos» con el QR grande para que la gente
@@ -693,7 +715,7 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
       break;
     case 'restart':
       stopAuto(s);
-      Object.assign(s, { round: s.round + 1, figRound: s.round + 1, drawn: [], results: [], marks: {}, finalists: null, tieWinner: null, hideWin: false, confirmedAt: 0, patterns: cleanPatterns(b.patterns) });
+      Object.assign(s, { round: s.round + 1, figRound: s.round + 1, drawn: [], results: [], marks: {}, finalists: null, tieWinner: null, hideWin: false, confirmedAt: 0, patterns: cleanPatterns(b.patterns, temaMx(s)) });
       setStage('bingo'); // la ronda nueva devuelve la pantalla a la gráfica del bingo
       evaluate(s);
       break;
@@ -724,8 +746,8 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
     case 'patterns':
       if (s.drawn.length || roundOver(s)) return fail(res, 400, 'El bingo ya empezó: la figura se cambia en la ronda siguiente');
       // una figura que no existe no pasa a ser «Línea» sin avisar (13 dic: «salta un bingo de línea si la figura era otra»)
-      if (!(Array.isArray(b.patterns) && b.patterns.some((x) => PATTERNS.byId[x]))) return fail(res, 400, 'Esa figura no existe: elige otra');
-      s.patterns = cleanPatterns(b.patterns);
+      if (!temaMx(s) && !(Array.isArray(b.patterns) && b.patterns.some((x) => PATTERNS.byId[x]))) return fail(res, 400, 'Esa figura no existe: elige otra');
+      s.patterns = cleanPatterns(b.patterns, temaMx(s)); // Lotería Enchilada: siempre cartón lleno, venga lo que venga
       s.figRound = s.round; // figura elegida: el bingo de esta ronda empezó
       s.figAt = Date.now(); // las pantallas y los celulares muestran la figura en grande unos segundos (Cote, 24 nov)
       setTimeout(() => emisorCheck(), 0); // en Kennedy, el emisor de la pantalla vertical
@@ -762,7 +784,7 @@ app.get('/api/sessions/:sid/host', (req, res) => {
 // Sesiones activas: a ellas llevan el enlace y el QR fijos
 app.get('/api/current', (_req, res) => {
   res.json({ sessions: Object.values(db.sessions).sort((a, b) => b.created - a.created)
-    .map((s) => ({ id: s.id, name: s.name, round: s.round, locked: !!s.password, theme: s.theme || 'frida', projectId: s.projectId })) });
+    .map((s) => ({ id: s.id, name: s.name, round: s.round, locked: !!s.password, theme: s.theme || 'frida', projectId: s.projectId, ...(temaMx(s) ? { tematica: 'mexicana' } : {}) })) }); // sala mexicana: las pantallas se ponen su estética
 });
 
 // Lista pública de sesiones activas
@@ -817,7 +839,7 @@ app.post('/api/sessions/:sid/join', (req, res) => {
   }
   res.json({
     token, name: pl.name, place: pl.place || '', startNumber: p.startNumber,
-    cards: pl.cards.map((no) => ({ no, cells: p.cards[no - 1], marks: s.marks[no] || [] })),
+    cards: pl.cards.map((no) => ({ no, cells: cardOf(s, no), marks: s.marks[no] || [] })),
   });
 });
 
@@ -828,7 +850,7 @@ app.post('/api/sessions/:sid/mark', (req, res) => {
   if (!pl || !pl.cards.includes(b.cardNo)) return fail(res, 403, 'Cartón no asignado');
   const cell = clamp(b.cell, 0, 24, -1);
   const value = cardOf(s, b.cardNo)[cell];
-  if (cell < 0 || value === 0) return fail(res, 400, 'Casilla no válida');
+  if (cell < 0 || value === 0 || value == null) return fail(res, 400, 'Casilla no válida');
   const marks = new Set(s.marks[b.cardNo] || []);
   if (b.on) {
     if (!s.drawn.includes(value)) return fail(res, 409, 'Ese valor todavía no ha sido anunciado');
@@ -1461,7 +1483,7 @@ app.get('/api/consola', requireAdmin, async (_req, res) => {
     const c = await lightApi.carteleraOf(v).catch(() => null);
     return {
       venue: v,
-      main: isMain ? { name: main.name, stage: db.stage || 'bingo', stageName: (db.stage || 'bingo') === 'bingo' && !bingoStarted(main) ? 'Sala abierta (QR para entrar)' : STAGE_NAMES[db.stage || 'bingo'] || db.stage, players: Object.keys(main.players || {}).length } : null,
+      main: isMain ? { name: main.name, stage: db.stage || 'bingo', stageName: (db.stage || 'bingo') === 'bingo' && !bingoStarted(main) ? 'Sala abierta (QR para entrar)' : ((db.stage || 'bingo') === 'bingo' && temaMx(main) ? LOTERIA.NOMBRE : STAGE_NAMES[db.stage || 'bingo'] || db.stage), players: Object.keys(main.players || {}).length } : null,
       light: light.open ? { ...light, stageName: STAGE_NAMES[light.stage] || light.stage } : null,
       block: c ? { current: c.current, next: c.next, show: c.show } : null,
       karaoke: karaoke.nowOf(v),
@@ -1489,6 +1511,11 @@ const DRAW_GAMES = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera'
 // juego siguen con DRAW_GAMES, sin cambios. Sin la temática, nada cambia.
 const MX_GAMES = ['roskofrida', 'despecho', 'verdad'];
 const salaMx = () => Object.values(db.sessions).some((s) => s.tematica === 'mexicana');
+// Sala mexicana (Cote, 31 dic): «salen El Rosko, El Festival de Frida, ¿Quién quiere ser ganador? y Las 500 Millas»; El objeto
+// más extraño «sí podría ser». Con la temática, esos cuatro no están ni en Manual, ni en el sorteo, ni en la votación del juego
+// (drawGames); sin la temática, DRAW_GAMES de siempre
+const MX_FUERA = ['rosco', 'festival', 'desafio', 'carrera'];
+const drawGames = () => (salaMx() ? DRAW_GAMES.filter((x) => !MX_FUERA.includes(x)) : DRAW_GAMES);
 db.gameDraw ||= { played: [], last: null };
 if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.last.game] : []; db.gameDraw.rule2 = true; }
 // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez… Si yo aplico sorteo, es la vez que aprieto
@@ -1530,7 +1557,7 @@ app.post('/api/juego/salir', requireAdmin, (req, res) => {
   const keep = String((req.body || {}).keep || '');
   res.json({ ok: true, borrados: salirDe(keep), enCurso: enCurso() });
 });
-const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now(), ...(salaMx() ? { mexicana: true, mx: MX_GAMES } : {}) });
+const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: drawGames(), evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now(), ...(salaMx() ? { mexicana: true, mx: MX_GAMES } : {}) });
 app.get('/api/gamedraw', (_req, res) => res.json(drawPub()));
 // Los juegos sorteados de la noche, en orden: 1.º, 2.º, 3.º… (sin un total fijado antes: Cote, 26 dic)
 db.gameDraw.list ||= [];
@@ -1586,7 +1613,7 @@ const notFree = (res) => {
 app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
   if (howOf() !== 'manual') return fail(res, 409, howOf() === 'sorteo' ? 'Está elegida la pestaña «Por sorteo»: el juego sale en el sorteo' : 'Está elegida la pestaña «Por votación»: el juego lo elige el público');
   const game = String((req.body || {}).game);
-  if (!DRAW_GAMES.includes(game) && !(MX_GAMES.includes(game) && salaMx())) return fail(res, 400, 'Juego no válido');
+  if (!drawGames().includes(game) && !(MX_GAMES.includes(game) && salaMx())) return fail(res, 400, 'Juego no válido');
   salirDe(game); // las partidas a medias de los otros juegos se borran (el panel ya preguntó)
   // Sala mexicana (31 dic): El Rosko de Frida es el sorteo de concursantes de El Rosko con la marca de Frida; el Festival del
   // Despecho, un Festival con su variante; La Hora de la Verdad, su propio juego
@@ -1621,7 +1648,7 @@ app.post('/api/gamedraw/ready', requireAdmin, (_req, res) => {
   if (!notFree(res)) return;
   const g = db.gameDraw;
   drawSnap(g);
-  g.ready = { at: Date.now(), pool: DRAW_GAMES.filter((x) => !(g.last && g.last.game === x)) };
+  g.ready = { at: Date.now(), pool: drawGames().filter((x) => !(g.last && g.last.game === x)) };
   salirDe(); // el sorteo de juegos deja atrás el juego anterior: su partida a medias se borra (el panel ya preguntó)
   save();
   require('./momentos.js').emit('juego_siguiente');
@@ -1632,7 +1659,7 @@ app.post('/api/gamedraw/pick', requireAdmin, (req, res) => {
   if (!notFree(res)) return;
   const g = db.gameDraw;
   const game = String((req.body || {}).game);
-  if (!DRAW_GAMES.includes(game)) return fail(res, 400, 'Juego no válido');
+  if (!drawGames().includes(game)) return fail(res, 400, 'Juego no válido');
   drawSnap(g);
   g.played = [game]; g.list.push(game); g.ready = null; g.seq = (g.seq || 0) + 1;
   g.last = { game, pool: [game], at: Date.now(), direct: true };
@@ -1646,7 +1673,7 @@ app.post('/api/gamedraw/pick', requireAdmin, (req, res) => {
 app.post('/api/gamedraw', requireAdmin, (_req, res) => {
   if (!notFree(res)) return;
   const g = db.gameDraw;
-  const pool = DRAW_GAMES.filter((x) => !(g.last && g.last.game === x)); // el que salió recién queda fuera de este sorteo
+  const pool = drawGames().filter((x) => !(g.last && g.last.game === x)); // el que salió recién queda fuera de este sorteo
   drawSnap(g);
   const game = pool[crypto.randomInt(pool.length)];
   g.played = [game]; // bloqueado solo para el sorteo siguiente
@@ -1671,8 +1698,9 @@ const GV_MS = 30000;
 // Presentación antes de votar (pedido de Cote, 21 nov): las reglas para el público y cada juego con su dibujo, una lámina
 // cada 10 s (public/gameintro.js); el animador puede adelantar («Siguiente») o iniciar la votación cuando quiera
 const INTRO_MS = 10000; const INTRO_LAST = 7; // reglas, los 6 juegos (El Gran Premio desde el 13 dic) y «¡A votar!»
+const introLast = () => (salaMx() ? 3 : INTRO_LAST); // sala mexicana (31 dic): reglas, Lotería Enchilada, El objeto más extraño y «¡A votar!»
 // Paso a paso (pedido de Cote, 24 nov: «que las maneje el animador, para que sea fluido»): ya no avanzan solas
-const introStep = (g) => (g.intro ? Math.min(INTRO_LAST, g.intro.step || 0) : 0);
+const introStep = (g) => (g.intro ? Math.min(introLast(), g.intro.step || 0) : 0);
 function gvBlank() {
   const old = db.gameVote || {};
   return { id: old.id || 0, rev: (old.rev || 0) + 1, phase: 'idle', round: 0, options: [], votes: {}, until: 0, counts: null, total: 0, runoff: null, tie2: false, winner: null, tie: false, empty: false, decidedAt: 0 };
@@ -1726,9 +1754,9 @@ const gvPub = () => {
   if (g.phase === 'voting' && Date.now() >= g.until + 250) gvClose();
   const counts = g.phase === 'voting' ? gvCounts(g) : g.counts || Object.fromEntries(g.options.map((k) => [k, 0]));
   return { id: g.id, rev: g.rev, phase: g.phase, round: g.round, options: g.options, until: g.until, ms: GV_MS, now: Date.now(),
-    intro: g.phase === 'intro' && g.intro ? { at: g.intro.at, step: g.intro.step || 0, ms: INTRO_MS, current: introStep(g) } : null,
+    intro: g.phase === 'intro' && g.intro ? { at: g.intro.at, step: g.intro.step || 0, ms: INTRO_MS, current: introStep(g), ...(salaMx() ? { last: introLast() } : {}) } : null,
     counts, total: Object.values(counts).reduce((a, b) => a + b, 0), runoff: g.runoff, tie2: !!g.tie2, winner: g.winner, tie: !!g.tie,
-    empty: !!g.empty, decidedAt: g.decidedAt || 0, how: howOf(), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida' };
+    empty: !!g.empty, decidedAt: g.decidedAt || 0, how: howOf(), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', ...(salaMx() ? { mexicana: true } : {}) }; // sala mexicana: la presentación con sus juegos
 };
 app.get('/api/gamevote', (req, res) => {
   const out = gvPub();
@@ -1746,7 +1774,7 @@ app.post('/api/gamevote/start', requireAdmin, (_req, res) => {
   if (g.phase === 'voting' && Date.now() < g.until) return fail(res, 409, 'Ya hay una votación abierta');
   salirDe(); // elegir el juego por votación deja atrás el juego anterior: su partida a medias se borra (el panel ya preguntó)
   const second = g.phase === 'result' && Array.isArray(g.runoff) && g.runoff.length === 2;
-  Object.assign(g, { phase: 'voting', round: second ? 2 : 1, options: second ? g.runoff.slice() : DRAW_GAMES.slice(), votes: {}, until: Date.now() + GV_MS,
+  Object.assign(g, { phase: 'voting', round: second ? 2 : 1, options: second ? g.runoff.slice() : drawGames().slice(), votes: {}, until: Date.now() + GV_MS,
     counts: null, total: 0, winner: null, tie: false, empty: false, decidedAt: 0 });
   if (!second) { g.id = (g.id || 0) + 1; g.runoff = null; g.tie2 = false; }
   g.rev++;
@@ -1764,7 +1792,7 @@ app.post('/api/gamevote/intro', requireAdmin, (_req, res) => {
   if (g.phase === 'voting' && Date.now() < g.until) return fail(res, 409, 'Hay una votación abierta');
   salirDe(); // elegir el juego por votación deja atrás el juego anterior: su partida a medias se borra (el panel ya preguntó)
   gvStopTimer();
-  Object.assign(g, { phase: 'intro', intro: { at: Date.now(), step: 0 }, round: 0, options: DRAW_GAMES.slice(), votes: {}, until: 0, counts: null, total: 0, runoff: null, tie2: false, winner: null, tie: false, empty: false, decidedAt: 0 });
+  Object.assign(g, { phase: 'intro', intro: { at: Date.now(), step: 0 }, round: 0, options: drawGames().slice(), votes: {}, until: 0, counts: null, total: 0, runoff: null, tie2: false, winner: null, tie: false, empty: false, decidedAt: 0 });
   g.rev++;
   save();
   if (db.stage === 'votojuego') gvAll(); else setStage('votojuego');
@@ -1774,7 +1802,7 @@ app.post('/api/gamevote/intro', requireAdmin, (_req, res) => {
 app.post('/api/gamevote/next', requireAdmin, (_req, res) => {
   const g = db.gameVote;
   if (g.phase !== 'intro' || !g.intro) return fail(res, 409, 'No hay una presentación en pantalla');
-  g.intro = { at: Date.now(), step: Math.min(INTRO_LAST, introStep(g) + 1) };
+  g.intro = { at: Date.now(), step: Math.min(introLast(), introStep(g) + 1) };
   g.rev++;
   save();
   gvAll();
@@ -1803,7 +1831,7 @@ app.post('/api/gamevote/reset', requireAdmin, (_req, res) => {
 
 // Leer la pantalla actual es público, para que la fuente de OBS no necesite iniciar sesión; cambiarla es del moderador.
 // Diseño nuevo de las pantallas (pedido de Cote, 22 nov): encendido salvo que se apague en el Centro de control
-app.get('/api/tema', (_req, res) => { res.set('Cache-Control', 'no-store'); res.json({ on: db.tema !== false, pub: db.pubUrl || '', evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : { salas: { frida: salaNombre('frida'), kennedy: salaNombre('kennedy'), tobalaba: salaNombre('tobalaba') } }), priv: !!db.privacidad }); });
+app.get('/api/tema', (_req, res) => { res.set('Cache-Control', 'no-store'); res.json({ on: db.tema !== false, pub: db.pubUrl || '', evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : { salas: { frida: salaNombre('frida'), kennedy: salaNombre('kennedy'), tobalaba: salaNombre('tobalaba') } }), priv: !!db.privacidad, ...(salaMx() ? { mx: true } : {}) }); }); // mx: sala mexicana abierta (todas las pantallas se ponen su estética, tema-mexicana.css)
 // Aviso de datos personales al entrar (decisión de Cote, pregunta 9.2: desde diciembre, Ley 21.719; preparado por orden de
 // Code 0, 28 nov): una línea en la entrada de la sala de juegos y de la sala light. Apagado por defecto; se enciende en el
 // Centro de control. El texto final y la fecha los confirma Cote.
@@ -1848,13 +1876,13 @@ const cartonInfo = () => {
     const v = s.drawn[s.drawn.length - 1];
     const per = (p.values || 75) / 5;
     const letter = (x) => (p.format === 'numbers' && p.headers ? String(p.headers)[Math.min(4, Math.floor((x - 1) / per))] || '' : '');
-    out.big = v != null ? `${letter(v)} ${v}`.trim() : '¡Ya comienza!';
+    out.big = v != null ? (temaMx(s) ? LOTERIA.etiqueta(v) : `${letter(v)} ${v}`.trim()) : '¡Ya comienza!'; // Lotería Enchilada: «T9»
     out.small = v != null ? 'Último número' : 'Pon tu nombre y apellido y participa';
     if (temaMx(s) && v != null) { out.carta = LOTERIA.nombre(v); out.small = `Último número · ${out.carta}`; } // la carta del número
-    if (s.drawn.length > 1) out.lines.push(`Anteriores: ${s.drawn.slice(-6, -1).reverse().join(' · ')}`);
-    const pat = (PATTERNS.byId || {})[(s.patterns || [])[0]];
+    if (s.drawn.length > 1) out.lines.push(`Anteriores: ${s.drawn.slice(-6, -1).reverse().map((x) => (temaMx(s) ? LOTERIA.etiqueta(x) : x)).join(' · ')}`);
+    const pat = temaMx(s) ? LOTERIA.figura((s.patterns || [])[0]) : (PATTERNS.byId || {})[(s.patterns || [])[0]];
     if (pat) out.lines.push(`Figura: ${pat.name}`);
-    out.lines.push(`Van ${s.drawn.length} de ${p.values || 75} · ${Object.keys(s.players || {}).length} participantes`);
+    out.lines.push(`Van ${s.drawn.length} de ${temaMx(s) ? mxValues().length : p.values || 75} · ${Object.keys(s.players || {}).length} participantes`);
   } else if (st === 'rueda') {
     out.title = 'El Rosko';
     const w = Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0];

@@ -51,13 +51,14 @@
 
   // Presentación antes de votar (public/gameintro.js): lámina que toca y su contenido
   const introNow = (g, off) => (window.GAME_INTRO && g.intro ? window.GAME_INTRO.stepOf(g.intro, Date.now() + off) : 0);
-  const introSlide = (g, i) => (window.GAME_INTRO ? window.GAME_INTRO.slides(window.lugarCorto ? window.lugarCorto(g.venue) : 'Frida')[i] : null);
-  const introDots = (i) => `<div class="gv-dots">${[0, 1, 2, 3, 4, 5, 6].map((k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`;
+  const introSlide = (g, i) => (window.GAME_INTRO ? window.GAME_INTRO.slides(window.lugarCorto ? window.lugarCorto(g.venue) : 'Frida', !!g.mexicana)[i] : null); // sala mexicana (31 dic): sus juegos
+  const introN = (g) => (window.GAME_INTRO ? window.GAME_INTRO.slides('Frida', !!g.mexicana).length : 8); // cuántas láminas (8; en la sala mexicana, 4)
+  const introDots = (i, g) => `<div class="gv-dots">${Array.from({ length: introN(g) - 1 }, (_, k) => k).map((k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>`;
   const introHtml = (g, i, qrBox) => {
     const sl = introSlide(g, i);
     if (!sl) return '';
-    return `<div class="gv-card gv-intro gv-k-${sl.key}"><div class="gv-main"><small class="gv-top">${window.sinEmoji(`📢 Antes de votar · ${i + 1} de 8`)}</small><b class="gv-big">${esc(window.sinEmoji(`${sl.icon} ${sl.title}`))}</b>
-      <div class="gv-introbody"><div class="gi gv-art">${window.GAME_INTRO.art(sl.key)}</div><ul class="gv-lines">${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>${introDots(i)}</div>${qrBox}</div>`;
+    return `<div class="gv-card gv-intro gv-k-${sl.key}"><div class="gv-main"><small class="gv-top">${window.sinEmoji(`📢 Antes de votar · ${i + 1} de ${introN(g)}`)}</small><b class="gv-big">${esc(window.sinEmoji(`${sl.icon} ${sl.title}`))}</b>
+      <div class="gv-introbody"><div class="gi gv-art">${window.GAME_INTRO.art(sl.key)}</div><ul class="gv-lines">${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>${introDots(i, g)}</div>${qrBox}</div>`;
   };
 
   // ---------- Pantallas: tablero del local ('full') y GC de OBS ('gc') ----------
@@ -79,6 +80,7 @@
     const paint = () => {
       const box = $('#gv');
       if (!box || !g) return;
+      if (window.marcaMx) window.marcaMx(!!g.mexicana); // sala mexicana: «Lotería Enchilada»
       const info = GAME_INFO(g.venue);
       const step = g.phase === 'intro' ? introNow(g, off) : -1;
       const s = JSON.stringify([g.id, g.round, g.phase, g.options, g.runoff, g.winner, g.empty, g.tie, g.tie2, step]);
@@ -136,12 +138,13 @@
       const s = JSON.stringify([g.id, g.round, g.phase, g.mine, g.winner, g.runoff, g.empty, g.phase === 'voting' ? 0 : g.counts, step]);
       if (s === shown) return;
       shown = s;
+      if (window.marcaMx) window.marcaMx(!!g.mexicana); // sala mexicana: «Lotería Enchilada»
       const info = GAME_INFO(g.venue);
       const rows = () => `<div class="pgv-rows">${optionsOf(g).map((k) => { const p = pctOf((g.counts || {})[k] || 0, g.total); return `<div class="pgv-row ${clsOf(g, k)}" style="--c:${COLORS[k]};--p:${p.toFixed(1)}%"><span>${nameOf(info, k)}</span><b>${fmtPct(p)}</b></div>`; }).join('')}</div>`;
       let body;
       if (g.phase === 'intro') {
         const sl = introSlide(g, step);
-        body = sl ? `<p class="pgv-step">Antes de votar · ${step + 1} de 8</p><div class="pgv-intro"><b>${sl.icon} ${esc(sl.title)}</b><div class="gi">${window.GAME_INTRO.art(sl.key)}</div>
+        body = sl ? `<p class="pgv-step">Antes de votar · ${step + 1} de ${introN(g)}</p><div class="pgv-intro"><b>${sl.icon} ${esc(sl.title)}</b><div class="gi">${window.GAME_INTRO.art(sl.key)}</div>
           <ul>${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div><p class="muted small" style="text-align:center">📺 También en la pantalla del local</p>` : '';
       } else if (g.phase === 'voting') {
         body = `<p class="pvote-ask">${g.round === 2 ? 'Segunda vuelta' : 'Votación'}<b>¿Qué juego quieres jugar?</b></p>
@@ -196,6 +199,7 @@
     const g = await api('GET', '/api/gamevote').catch(() => null);
     if (!g) { panelT = setTimeout(() => window.paintGvote(how), 3000); return; } // un corte de red no deja el recuadro detenido
     if (g.phase === 'voting' || (g.phase === 'result' && g.runoff)) window.openNavMode('votacion'); // a medio hacer: se despliega sola
+    if (window.marcaMx) window.marcaMx(!!g.mexicana);
     const info = GAME_INFO(g.venue);
     const off = g.now - Date.now();
     const rows = `<div class="gvp-rows">${optionsOf(g).map((k) => { const n = (g.counts || {})[k] || 0; const p = pctOf(n, g.total); return `<div class="gvp-row ${clsOf(g, k)}" style="--c:${COLORS[k]};--p:${p.toFixed(1)}%"><span>${nameOf(info, k)}</span><b>${fmtPct(p)} · ${votos(n)}</b></div>`; }).join('')}</div>`;
@@ -206,8 +210,8 @@
       // Paso a paso (pedido de Cote, 24 nov): el animador va pasando cada explicación con el botón verde y, después de la
       // última, recién parte la votación
       const k = introNow(g, off); const sl = introSlide(g, k); const nx = introSlide(g, k + 1);
-      html = `<p class="gvp-now">📢 En pantalla: ${sl ? `${sl.icon} ${esc(sl.title)}` : ''} (${k + 1} de 8)</p>
-        ${k < 7 ? `<button type="button" class="primary big g-draw paso" data-paso="9" data-gv-next>▶ Siguiente: ${nx ? `${nx.icon} ${esc(nx.title)}` : ''}</button>
+      html = `<p class="gvp-now">📢 En pantalla: ${sl ? `${sl.icon} ${esc(sl.title)}` : ''} (${k + 1} de ${introN(g)})</p>
+        ${k < introN(g) - 1 ? `<button type="button" class="primary big g-draw paso" data-paso="9" data-gv-next>▶ Siguiente: ${nx ? `${nx.icon} ${esc(nx.title)}` : ''}</button>
         <button type="button" class="g-undo" data-gv-start>🗳️ Saltar a la votación</button>`
     : '<button type="button" class="primary big g-draw paso" data-paso="9" data-gv-start>🗳️ Iniciar votación (30 s)</button>'}${cancel}`;
     } else if (g.phase === 'voting') {

@@ -5339,3 +5339,96 @@ body.anim .dc-opts.barra-abajo.alto { max-height: 50vh; }
 #vf.vd-full .vf-main .vd-q { margin: 1.5vh 0 0; font-size: 5.2vh; font-weight: 800; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
 #vg .vg-main.vd-gcq > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .obs-question .obs-text .obs-xname { display: block; margin-bottom: .25em; color: #ffc400; font-size: .8em; }
+
+/* ===== Lotería Enchilada, segunda vuelta (Cote, 31 dic). Solo con la temática mexicana: estas clases no salen en las salas
+   normales. La estética (colores, papel picado, letras) va aparte, en tema-mexicana.css. =====
+   1) La carta: «El mono bien grande y el número más pequeño arriba… el número podría ir en una esquina»: el dibujo ocupa casi
+      toda la carta, el número chico en la esquina de arriba a la izquierda y el nombre abajo. */
+.lc > .lc-art { top: 3.5%; bottom: 16%; left: 4%; right: 4%; overflow: hidden; }
+.lc > .lc-art img { object-fit: cover; }
+.lc > .lc-num { top: 2.6%; left: 3.2%; right: auto; height: auto; z-index: 2; box-sizing: border-box; padding: .12em .28em .08em; font-size: .8em; line-height: 1; letter-spacing: 0; white-space: nowrap; background: #f7eedb; border: .07em solid #241812; border-radius: .26em; box-shadow: .06em .06em 0 rgba(36, 24, 18, .35); }
+.lc > .lc-name { bottom: 3.5%; height: 11.5%; }
+.lc.lc-solonum > .lc-num { top: 0; left: 8%; right: 8%; height: 100%; padding: 0; font-size: 2.3em; line-height: 3.04; background: none; border: 0; border-radius: 0; box-shadow: none; }
+/* 2) Cartón clásico de lotería en el celular: 4x4 con T A C O arriba; el dibujo llena la casilla, el número en la esquina y
+      el nombre abajo; la carta marcada lleva su frijol */
+.card-gana .grid5 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.card-gana .grid5.head span { font-size: 1.5rem; }
+.card-gana .cell.lcell { font-size: clamp(1.6rem, 8.6vw, 2.5rem); border-width: 2px; }
+.lc.lc-cell > .lc-art { top: 0; bottom: 0; left: 0; right: 0; opacity: 1; }
+.lc.lc-cell > .lc-num { display: block; top: 3%; left: 3%; right: auto; height: auto; padding: .1em .24em .06em; font-size: .4em; line-height: 1; color: #241812; }
+.lc.lc-cell > .lc-name { left: 0; right: 0; bottom: 0; height: 28%; padding: 0 3%; font-size: .3em; background: rgba(247, 238, 219, .93); color: #241812; }
+.lc.lc-cell.lc-sinnum > .lc-name { top: auto; bottom: 0; height: 28%; font-size: .3em; }
+.card-gana .cell.lcell.marked::after, .card-gana .cell.lcell.green::after { content: ""; position: absolute; z-index: 3; left: 50%; top: 40%; width: 42%; height: 30%; transform: translate(-50%, -50%) rotate(-24deg); border-radius: 50%; background: radial-gradient(ellipse at 35% 30%, #b8743c 0, #7a3f16 55%, #4a230a 100%); box-shadow: 0 .06em .14em rgba(0, 0, 0, .5); pointer-events: none; }
+.card-gana .cell.lcell.marked, .card-gana .cell.lcell.green { border-color: var(--mark); box-shadow: inset 0 0 0 2px var(--mark); }
+.card-gana .cell.lcell.green { border-color: var(--win); box-shadow: inset 0 0 0 3px var(--win); }
+/* 3) Figuras de 4x4 (panel, celular, tablero, GC y la figura en grande) */
+.mini.mini4 { grid-template-columns: repeat(4, 9px); }
+.gc-grid.grid4 { grid-template-columns: repeat(4, 1fr); }
+#figsplash.fs-mx4 .fs-grid { grid-template-columns: repeat(4, 1fr); }
+/* 4) Tablero: las cartas cantadas en sus cuatro columnas T A C O (con las 54, 14 o 13 por columna) */
+.fb-board.fb-mx4 { grid-template-rows: repeat(4, 1fr); }
+.fb-board.fb-mx4 .fb-row { grid-template-columns: 7.5vh repeat(var(--per, 19), minmax(0, 1fr)); gap: .6vh; }
+.fb-board.fb-mx4 .fb-row > span { font-size: 3.4vh; }
+html.t2 #fb .fb-board.fb-mx4 { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+html.t2 #fb .fb-board.fb-mx4 .fb-row { grid-template-columns: 6.6vh repeat(var(--per, 19), minmax(0, 1fr)); gap: .6vh; }
+html.t2 #fb .fb-board.fb-mx4 .fb-row > span { font-size: 4.2vh; }
+@media (orientation: portrait) and (min-width: 300px) {
+  #fb .fb-board.fb-mx4, html.t2 #fb .fb-board.fb-mx4 { grid-template-rows: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #fb .fb-board.fb-mx4 .fb-row, html.t2 #fb .fb-board.fb-mx4 .fb-row { grid-template-columns: minmax(0, 1fr); }
+}
+/* 5) Panel del animador: la carta «por lo menos 4 veces más grande. Y en el mismo espacio» (de 120x168 a 240x336 px: 4 veces
+      el área); a su lado, en una columna angosta, la anterior chica y el botón del QR, que pasa a ser un botón chico */
+.draws-mx { display: flex; gap: 12px; align-items: flex-end; justify-content: center; }
+.draws-mx .lc.dm-big { font-size: 49px; flex: none; } /* lámina: 245x335 px = 4,07 veces los 120x168 de antes */
+.draws-mx .dm-side { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 78px; flex: none; }
+.draws-mx .dm-side small { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.draws-mx .dm-prev .lc.prev { font-size: 15px; }
+.draws-mx .ball.dm-big { width: 240px; height: 336px; border-radius: 10px; }
+#bigqr.qr-chico { width: 78px; min-height: 0; padding: 7px 4px; font-size: .74rem; line-height: 1.15; white-space: normal; }
+/* Lotería Enchilada: el anuncio de la carta bajo la carta grande del panel («📣 G9 · La Michelada»; Cote, 31 dic) */
+.draws-mx + .dm-ann, #draws .dm-ann { margin: 8px 0 0; text-align: center; font-size: 1.15rem; font-weight: 800; }
+#draws .dm-ann:empty { display: none; }
+/* ===== Lotería Enchilada: las 54 láminas finales (Cote, 31 dic: «Aprobado. Dale nomás, con todo.»). La lámina ya trae el dibujo,
+   el número con su letra en el círculo de arriba a la izquierda y el nombre abajo: se muestra completa, tal cual, sin nada
+   encima (900x1230: 5em x 6.833em). En el cartón del celular, cada casilla con la forma de la lámina. ===== */
+.lc.lc-lamina { width: 5em; height: 6.833em; padding: 0; overflow: hidden; background: #141119; border: 0; border-radius: .3em; box-shadow: 0 .3em .8em rgba(0, 0, 0, .35); line-height: 0; }
+.lc.lc-lamina > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.mx .lc.lc-lamina { box-shadow: 0 .3em .8em rgba(0, 0, 0, .35); }
+.card-gana .cell.lcell { aspect-ratio: 900 / 1230; }
+.lc.lc-lamina.lc-cell { width: auto; height: auto; border-radius: 3px; box-shadow: none; }
+#fb .lc.lc-lamina.fbball, #gc .lc.lc-lamina.gcball { box-shadow: 0 .3em .8em rgba(0, 0, 0, .45); }
+/* ===== Lotería Enchilada: el cartón del celular como un álbum (Cote, 31 dic: «como un álbum que no tiene láminas… solamente con
+   su número en grande y abajo el nombre… cuando sale la carta, presiona y se gira y aparece la lámina»; «tiene que verse la
+   carta tal, de la misma manera»). Sin marcar: el espacio vacío del álbum (borde punteado, la letra y el número grandes, el
+   nombre abajo). Marcada (vuelta): la lámina completa, tal cual la imagen, sin recortar y sin nada encima. Al marcarla se
+   gira (rotateY, 0,5 s: la primera mitad gira la cara del álbum, la segunda trae la lámina), sin transform-style; sin
+   animación (Chrome antiguo o «reducir movimiento»), la lámina aparece de una. ===== */
+.card-gana .cell.lalb { padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; overflow: visible; font-size: clamp(1.1rem, 6vw, 1.7rem); }
+.card-gana .cell.lalb::after { display: none; }
+.cell.lalb > .lc-alb, .cell.lalb > .lc-lam { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: block; box-sizing: border-box; border-radius: 4px; }
+.cell.lalb > .lc-alb { background: #fbf3e2; border: 2px dashed #8a6a52; color: #2a0f2e; }
+.cell.lalb > .lc-alb > b, .cell.lalb > .lc-lam-sin > b { position: absolute; top: 18%; left: 0; right: 0; text-align: center; font-size: 1em; line-height: 1; letter-spacing: -.02em; }
+.cell.lalb .lc-name { position: absolute; left: 5%; right: 5%; bottom: 7%; height: 36%; display: flex; align-items: center; justify-content: center; text-align: center; font-size: .42em; font-weight: 800; line-height: 1.05; text-transform: uppercase; }
+.cell.lalb .lc-name > span { display: block; white-space: normal; }
+.cell.lalb > .lc-lam { display: none; overflow: hidden; background: none; }
+.cell.lalb > .lc-lam > img { display: block; width: 100%; height: 100%; }
+.cell.lalb > .lc-lam-sin { background: #f7eedb; border: 2px solid #2a0f2e; color: #2a0f2e; }
+.cell.lalb.vuelta > .lc-alb { display: none; }
+.cell.lalb.vuelta > .lc-lam { display: block; }
+.card-gana .cell.lalb.hint > .lc-alb { border-color: #e0742a; border-style: dashed; background: #fff6d6; }
+.card-gana .cell.lalb.green { outline: 3px solid var(--win); outline-offset: 2px; }
+.cell.lalb.girando { -webkit-animation: lalb-giro .5s linear both; animation: lalb-giro .5s linear both; }
+.cell.lalb.girando > .lc-alb { display: block; -webkit-animation: lalb-cara1 .5s step-end both; animation: lalb-cara1 .5s step-end both; -webkit-animation-delay: inherit; animation-delay: inherit; }
+.cell.lalb.girando > .lc-lam { -webkit-animation: lalb-cara2 .5s step-end both; animation: lalb-cara2 .5s step-end both; -webkit-animation-delay: inherit; animation-delay: inherit; }
+@-webkit-keyframes lalb-giro { 0% { -webkit-transform: perspective(500px) rotateY(0deg); } 50% { -webkit-transform: perspective(500px) rotateY(90deg); } 50.1% { -webkit-transform: perspective(500px) rotateY(-90deg); } 100% { -webkit-transform: perspective(500px) rotateY(0deg); } }
+@keyframes lalb-giro { 0% { transform: perspective(500px) rotateY(0deg); } 50% { transform: perspective(500px) rotateY(90deg); } 50.1% { transform: perspective(500px) rotateY(-90deg); } 100% { transform: perspective(500px) rotateY(0deg); } }
+@-webkit-keyframes lalb-cara1 { 0% { visibility: visible; } 50% { visibility: hidden; } 100% { visibility: hidden; } }
+@keyframes lalb-cara1 { 0% { visibility: visible; } 50% { visibility: hidden; } 100% { visibility: hidden; } }
+@-webkit-keyframes lalb-cara2 { 0% { visibility: hidden; } 50% { visibility: visible; } 100% { visibility: visible; } }
+@keyframes lalb-cara2 { 0% { visibility: hidden; } 50% { visibility: visible; } 100% { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) {
+  .cell.lalb.girando, .cell.lalb.girando > .lc-alb, .cell.lalb.girando > .lc-lam { -webkit-animation: none; animation: none; }
+  .cell.lalb.girando > .lc-alb { display: none; }
+}
+/* La lámina en todas partes (tablero, GC, panel, pv, la carta que salió en el celular): entera, sin recortar */
+.lc.lc-lamina > img { object-fit: fill; }

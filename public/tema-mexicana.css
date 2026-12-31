@@ -1,0 +1,99 @@
+/* Sala mexicana (sábados en Frida Kahlo; Cote, 31 dic: «la estética tiene que ser distinta, pues tiene que ser como
+   mexicana»). Va SOLO con la clase «mx» en <html>, que se pone cuando la sala abierta se creó con «Temática mexicana»
+   (window.marcaMx en app.js; /api/tema → mx). Sin la sala mexicana ninguna regla de esta hoja aplica.
+   Colores mexicanos: magenta, turquesa, amarillo cempasúchil, rojo chile y verde agave, sobre un fondo de noche morada;
+   papel picado (dibujo SVG aquí mismo, sin pedir nada a internet) y letras con carácter de lotería: Rye (títulos) y Alfa
+   Slab One (números y nombres de las cartas), de Google Fonts, con respaldo Georgia. Combina con los 75 dibujos (fondo
+   crema y papel picado en tonos pastel). Sin «inset:» ni sintaxis nueva (Chrome antiguo); sin blur ni 3D (OBS modesto). */
+html.mx {
+  --mx-magenta: #e4007c; --mx-turquesa: #00a6a6; --mx-cempasuchil: #ffb400; --mx-chile: #d7263d; --mx-agave: #2e9e4f;
+  --mx-noche: #2a0f2e; --mx-noche2: #3d1544; --mx-crema: #fff3dc;
+  --mx-titulo: "Rye", "Alfa Slab One", Georgia, "Times New Roman", serif;
+  --mx-slab: "Alfa Slab One", Rockwell, Georgia, "Times New Roman", serif;
+  --mx-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='64' viewBox='0 0 300 64'%3E%3Cpath d='M0 3H300' stroke='%23fff5e6' stroke-width='2'/%3E%3Cpath fill='%23e4007c' fill-rule='evenodd' d='M2 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM23 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM14 29l5 5 -5 5 -5 -5zM46 29l5 5 -5 5 -5 -5zM11 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM43 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM30 36l4 4 -4 4 -4 -4zM20 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM36 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%2300a6a6' fill-rule='evenodd' d='M62 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM83 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM74 29l5 5 -5 5 -5 -5zM106 29l5 5 -5 5 -5 -5zM71 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM103 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM90 36l4 4 -4 4 -4 -4zM80 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM96 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%23ffb400' fill-rule='evenodd' d='M122 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM143 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM134 29l5 5 -5 5 -5 -5zM166 29l5 5 -5 5 -5 -5zM131 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM163 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM150 36l4 4 -4 4 -4 -4zM140 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM156 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%23d7263d' fill-rule='evenodd' d='M182 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM203 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM194 29l5 5 -5 5 -5 -5zM226 29l5 5 -5 5 -5 -5zM191 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM223 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM210 36l4 4 -4 4 -4 -4zM200 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM216 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3Cpath fill='%232e9e4f' fill-rule='evenodd' d='M242 3h56v44l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8l-3.5 8l-3.5 -8zM263 22a7 7 0 1 0 14 0a7 7 0 1 0 -14 0zM254 29l5 5 -5 5 -5 -5zM286 29l5 5 -5 5 -5 -5zM251 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM283 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM270 36l4 4 -4 4 -4 -4zM260 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM276 24a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z'/%3E%3C/svg%3E");
+}
+/* El diseño nuevo toma los colores y las letras mexicanas: el color del local pasa a magenta, el foco dorado a cempasúchil */
+html.mx.t2, html.mx.t2 body[data-venue], html.mx.t2 .th-frida, html.mx.t2 .th-kennedy, html.mx.t2 .th-tobalaba {
+  --t-c: #e4007c; --t-onc: #fff; --t-ct: #ff5cad; --t-foco: #ffb400; --t-foco-tinta: #2a0f2e;
+  --t-noche: #2a0f2e; --t-tarima: #3d1544; --t-tarima2: #4d1b55; --t-linea: #6e2f73; --t-texto: #fff3dc; --t-tenue: #f0c9de;
+  --t-disp: "Alfa Slab One", Rockwell, Georgia, "Times New Roman", serif;
+}
+
+/* ---------- Pantallas del local (tablero y de pie): noche morada con focos magenta y turquesa, y papel picado arriba ---------- */
+html.mx.t2:has(body.full) { background-color: #2a0f2e !important; }
+html.mx.t2 body.full::before { background: radial-gradient(circle at 18% 20%, rgba(228, 0, 124, .42) 0, transparent 40%), radial-gradient(circle at 84% 78%, rgba(0, 166, 166, .34) 0, transparent 40%), radial-gradient(circle at 60% 10%, rgba(255, 180, 0, .18) 0, transparent 30%), linear-gradient(160deg, #3d1544, #2a0f2e 55%, #1a0a1e); }
+html.mx body.full::after { content: ""; position: fixed; z-index: 0; top: 0; left: 0; right: 0; height: 6.2vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; pointer-events: none; opacity: .95; }
+html.mx.t2 body.full #fb { padding-top: 7.4vh; }
+
+/* Títulos: letra de lotería en cempasúchil */
+html.mx.t2 #fb .fb-title, html.mx.t2 #gc .gc-title { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; letter-spacing: .02em; text-shadow: .35vh .35vh 0 #8a0045; }
+html.mx.t2 #fb:has(> .fb-top)::before { height: .5vh; background: linear-gradient(90deg, #e4007c, #ffb400 25%, #00a6a6 50%, #d7263d 75%, #2e9e4f); }
+/* Las columnas T A C O del tablero, cada una de un color mexicano */
+html.mx.t2 #fb .fb-mx4 .fb-row > b { font-family: var(--mx-titulo); font-weight: 400; }
+html.mx.t2 #fb .fb-mx4 .fb-row:nth-child(1) > b { background: #e4007c; }
+html.mx.t2 #fb .fb-mx4 .fb-row:nth-child(2) > b { background: #00a6a6; }
+html.mx.t2 #fb .fb-mx4 .fb-row:nth-child(3) > b { background: #ffb400; color: #2a0f2e; }
+html.mx.t2 #fb .fb-mx4 .fb-row:nth-child(4) > b { background: #2e9e4f; }
+html.mx.t2 #fb .fb-mx4 .fb-row > span { background: rgba(61, 21, 68, .85); border-color: #6e2f73; color: #b98ab8; font-family: var(--mx-slab); font-weight: 400; font-size: 3.3vh; letter-spacing: -.03em; }
+html.mx.t2 #fb .fb-mx4 .fb-row > span.hit { background: #ffb400; border-color: #ffb400; color: #2a0f2e; }
+html.mx.t2 #fb .fb-mx4 .fb-row > span.last { background: #d7263d; border-color: #fff; color: #fff; }
+html.mx.t2 #fb .fb-left:has(.fb-ballwrap)::before { content: "Última carta"; background: #00a6a6; }
+html.mx.t2 #fb .fb-pill b { color: #ffb400; }
+html.mx.t2 #fb .gc-grid i.x, html.mx.t2 #gc .gc-grid i.x { background: #ffb400; }
+html.mx.t2 #fb .gc-grid i, html.mx.t2 #gc .gc-grid i { background: #5a2560; }
+
+/* ---------- GC de OBS: la franja en noche morada, el papel picado colgando sobre ella y la figura en turquesa ---------- */
+html.mx.t2 #gc .gc-top { background: linear-gradient(90deg, rgba(42, 15, 46, .97), rgba(61, 21, 68, .95)); overflow: visible; }
+html.mx.t2 #gc .gc-top::before { height: .6vh; background: linear-gradient(90deg, #e4007c, #ffb400 25%, #00a6a6 50%, #d7263d 75%, #2e9e4f); }
+html.mx.t2 #gc:has(> .gc-top)::before { content: ""; position: absolute; left: 5vh; right: 5vh; bottom: calc(6vh + 16vh - .2vh); height: 5.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; transform: scaleY(-1); pointer-events: none; }
+html.mx.t2 #gc .gc-figure { background: #00a6a6; }
+html.mx.t2 #gc .gc-figure .gc-grid { background: #2a0f2e; }
+html.mx.t2 #gc .gc-people { background: linear-gradient(90deg, rgba(61, 21, 68, .97), rgba(42, 15, 46, .97)); }
+html.mx.t2 #gc .gc-people b { color: #ffb400; }
+html.mx.t2 #gc .gc-sub { color: #f0c9de; }
+
+/* ---------- La carta de lotería: letras de lotería; el número de la esquina sobre crema ---------- */
+html.mx .lc-num, html.mx .lc-name, html.mx.t2 #fb .lc-num, html.mx.t2 #gc .lc-num, html.mx.t2 body[data-view="jugar"] .lc-num,
+html.mx.t2 #fb .lc-name, html.mx.t2 #gc .lc-name, html.mx.t2 body[data-view="jugar"] .lc-name { font-family: var(--mx-slab); font-weight: 400; }
+html.mx .lc { border-color: #2a0f2e; box-shadow: inset 0 0 0 .12em #f7eedb, inset 0 0 0 .2em #d7263d, 0 .3em .8em rgba(0, 0, 0, .35); }
+html.mx .lc.lc-cell { box-shadow: none; }
+
+/* ---------- La celebración del ganador: «¡LOTERÍA!» en letra de lotería ---------- */
+html.mx .bwin-title { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; }
+html.mx #figsplash small, html.mx #figsplash b { font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 #figsplash .fs-grid i.x { background: #ffb400; }
+
+/* ---------- Celular del público: noche morada con papel picado arriba, títulos de lotería y el cartón T A C O de colores ---------- */
+html.mx.t2 body[data-view="jugar"] {
+  --bg: #2a0f2e; --surface: #3d1544; --raised: #4d1b55; --line: #6e2f73; --primary: #ffb400; --primary-ink: #2a0f2e; --link: #ffb400; --mark: #e4007c; --win: #2e9e4f;
+  background: var(--mx-papel) repeat-x 0 0 / auto 44px, radial-gradient(120% 60% at 50% -10%, rgba(228, 0, 124, .32), transparent 70%) #2a0f2e fixed;
+  padding-top: 40px;
+}
+html.mx body[data-view="jugar"] :is(h1, h2) { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; letter-spacing: .02em; text-transform: none; }
+html.mx body[data-view="jugar"] .card-gana { background: #fff3dc; border: 3px solid #2a0f2e; box-shadow: 0 0 0 3px #e4007c, 0 8px 22px rgba(0, 0, 0, .45); }
+html.mx body[data-view="jugar"] .card-gana .card-top { color: #2a0f2e; font-family: var(--mx-slab); }
+html.mx body[data-view="jugar"] .card-gana .card-top .left { color: #d7263d; }
+html.mx body[data-view="jugar"] .card-gana .grid5.head span { font-family: var(--mx-titulo); font-weight: 400; color: #fff; border-radius: 0; }
+html.mx body[data-view="jugar"] .card-gana .grid5.head span:nth-child(1) { background: #e4007c; }
+html.mx body[data-view="jugar"] .card-gana .grid5.head span:nth-child(2) { background: #00a6a6; }
+html.mx body[data-view="jugar"] .card-gana .grid5.head span:nth-child(3) { background: #ffb400; color: #2a0f2e; }
+html.mx body[data-view="jugar"] .card-gana .grid5.head span:nth-child(4) { background: #2e9e4f; }
+html.mx body[data-view="jugar"] .card-gana .cell.lcell { background: #f7eedb; border-color: #2a0f2e; border-radius: 0; }
+html.mx body[data-view="jugar"] .card-gana .cell.lcell.hint { border-color: #ffb400; box-shadow: inset 0 0 0 2px #ffb400; }
+html.mx body[data-view="jugar"] .card-gana .cell.lcell.marked { border-color: #e4007c; box-shadow: inset 0 0 0 3px #e4007c; }
+html.mx body[data-view="jugar"] .card-gana .cell.lcell.green { border-color: #2e9e4f; box-shadow: inset 0 0 0 4px #2e9e4f; }
+html.mx body[data-view="jugar"] .bingo-banner { font-family: var(--mx-titulo); font-weight: 400; background: #e4007c; color: #ffb400; }
+
+/* ---------- Paneles del animador y del moderador: los mismos colores (los paneles no tienen el diseño nuevo) ---------- */
+html.mx body:not(.full):not(.obs):not([data-view="jugar"]) { background: radial-gradient(120% 50% at 50% -10%, rgba(228, 0, 124, .28), transparent 70%) #2a0f2e fixed; }
+html.mx body:not(.full):not(.obs):not([data-view="jugar"]) #host-bingo h1 { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; letter-spacing: .02em; text-transform: none; }
+html.mx #host-bingo .panel { border-top-color: #e4007c; }
+html.mx .draws-mx .dm-side small { color: #f0c9de; }
+html.mx #bigqr.qr-chico { background: #3d1544; border-color: #00a6a6; color: #fff3dc; }
+/* «¡LOTERÍA!» con su tilde entera (el título del ganador tiene el interlineado muy justo para la letra de lotería) */
+html.mx.t2 #fb .bwin-title, html.mx.t2 #gc .bwin-title { padding-top: .16em; line-height: 1; }
+/* Cartón de álbum (31 dic): las casillas vacías con el papel del álbum y letras de lotería; la marcada es solo la lámina */
+html.mx body[data-view="jugar"] .card-gana .cell.lalb, html.mx body[data-view="jugar"] .card-gana .cell.lalb.marked, html.mx body[data-view="jugar"] .card-gana .cell.lalb.hint { background: none; border: 0; box-shadow: none; }
+html.mx body[data-view="jugar"] .card-gana .cell.lalb.green { box-shadow: none; outline: 3px solid #2e9e4f; outline-offset: 2px; }
+html.mx .cell.lalb > .lc-alb > b { font-family: var(--mx-slab); font-weight: 400; color: #2a0f2e; }
+html.mx .cell.lalb .lc-name { font-family: var(--mx-slab); font-weight: 400; color: #7a1f3d; }
