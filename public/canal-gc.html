@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control GC · Canal KRB</title>
+<!-- Control GC del canal 24/7 (Cote por Duet, 31 dic: «un control GC para esta pantalla… poner un GC, información, todo lo
+     que yo quisiera… un flyer», «con la estética de KRB Stage… con un logo de KRB Stage, con Mercado Kennedy»).
+     /canal-gc?l=kennedy | frida | tobalaba. Desde el teléfono: pone y saca encima del video el GC (título y bajada), un
+     texto en franja, un flyer y los logos, sin cortar el video. Pide la clave de moderador. ES5. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Manrope:wght@600;800&family=JetBrains+Mono:wght@700&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0c0b12; color: #f3eee6; font: 600 16px/1.35 "Manrope", Arial, sans-serif; }
+  .caja { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
+  h1 { font: 900 30px/1 "Big Shoulders Display", "Arial Narrow", sans-serif; text-transform: uppercase; margin: 4px 0 2px; letter-spacing: .01em; }
+  h1 em { font-style: normal; color: #a58bf0; }
+  .mono { font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
+  .vista { position: relative; width: 100%; padding-top: 56.25%; background: #000; margin: 12px 0 4px; border-top: 3px solid #f4bf5a; overflow: hidden; }
+  .vista iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .bloque { background: #15131e; border-left: 4px solid #7350c8; padding: 12px 12px 14px; margin-top: 14px; }
+  .bloque h2 { font: 800 21px/1 "Big Shoulders Display", sans-serif; text-transform: uppercase; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .estado { font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .12em; padding: 5px 8px; background: #2a2636; color: #a59fb0; }
+  .estado.on { background: #e5413a; color: #fff; }
+  input[type=text], input[type=password], textarea { width: 100%; font: 600 17px "Manrope", Arial, sans-serif; padding: 10px; background: #0c0b12; color: #f3eee6; border: 1px solid #2a2636; margin: 4px 0; }
+  textarea { min-height: 70px; resize: vertical; }
+  .fila { display: flex; gap: 8px; margin-top: 8px; }
+  button { flex: 1; font: 800 17px "Manrope", Arial, sans-serif; padding: 13px 10px; border: 0; cursor: pointer; }
+  .poner { background: #3ecf8e; color: #062018; }
+  .sacar { background: #2a2636; color: #f3eee6; }
+  .sub { background: #f4bf5a; color: #1a1407; }
+  .mini { max-height: 140px; display: block; margin: 8px 0 0; border-top: 3px solid #f4bf5a; }
+  .nota { font-size: 13px; color: #a59fb0; margin-top: 6px; }
+  #aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #f4bf5a; color: #1a1407; padding: 10px 16px; font-weight: 800; display: none; z-index: 5; }
+  #login { display: none; }
+</style>
+</head>
+<body>
+<div class="caja">
+  <div class="mono">Canal KRB 24/7 · Control GC</div>
+  <h1 id="tit">Mercado <em>Kennedy</em></h1>
+  <div id="login" class="bloque">
+    <h2>Entrar como moderador</h2>
+    <input id="u" type="text" placeholder="Usuario" autocomplete="username">
+    <input id="p" type="password" placeholder="Clave" autocomplete="current-password">
+    <div class="fila"><button id="entrar" class="poner" type="button">Entrar</button></div>
+  </div>
+  <div id="control">
+    <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
+    <div class="nota">Así se ve la pantalla ahora (sin sonido).</div>
+
+    <div class="bloque">
+      <h2>GC <span id="e-gc" class="estado">FUERA</span></h2>
+      <input id="gc-t" type="text" maxlength="80" placeholder="Título (ej.: ESTA NOCHE: KARAOKE)">
+      <input id="gc-s" type="text" maxlength="120" placeholder="Bajada (ej.: Desde las 21:00 · Mercado Kennedy)">
+      <div class="fila"><button id="gc-on" class="poner" type="button">Poner GC</button><button id="gc-off" class="sacar" type="button">Sacar</button></div>
+    </div>
+
+    <div class="bloque">
+      <h2>Información <span id="e-tx" class="estado">FUERA</span></h2>
+      <textarea id="tx" maxlength="300" placeholder="Texto en la franja de abajo (si es largo, corre solo)"></textarea>
+      <div class="fila"><button id="tx-on" class="poner" type="button">Poner texto</button><button id="tx-off" class="sacar" type="button">Sacar</button></div>
+    </div>
+
+    <div class="bloque">
+      <h2>Flyer <span id="e-fl" class="estado">FUERA</span></h2>
+      <input id="archivo" type="file" accept="image/*" style="display:none">
+      <div class="fila"><button id="elegir" class="sub" type="button">Subir un flyer</button></div>
+      <img id="fl-mini" class="mini" alt="" style="display:none">
+      <div class="fila"><button id="fl-on" class="poner" type="button">Poner flyer</button><button id="fl-off" class="sacar" type="button">Sacar</button></div>
+      <div class="nota">Se sube desde la galería del teléfono. Va al lado derecho, encima del video.</div>
+    </div>
+
+    <div class="bloque">
+      <h2>Logos <span id="e-lg" class="estado">FUERA</span></h2>
+      <div class="nota" style="margin-top:0">KRB Stage y el logo del local, arriba a la derecha.</div>
+      <div class="fila"><button id="lg-on" class="poner" type="button">Poner logos</button><button id="lg-off" class="sacar" type="button">Sacar</button></div>
+    </div>
+  </div>
+</div>
+<div id="aviso"></div>
+<script>
+(function () {
+  var m = /[?&]l=(kennedy|frida|tobalaba)/.exec(location.search); var LOCAL = m ? m[1] : 'kennedy';
+  var NOMBRE = { kennedy: ['Mercado', 'Kennedy'], frida: ['Frida', 'Kahlo'], tobalaba: ['Mall Plaza', 'Tobalaba'] };
+  var $ = function (id) { return document.getElementById(id); };
+  $('tit').innerHTML = NOMBRE[LOCAL][0] + ' <em>' + NOMBRE[LOCAL][1] + '</em>';
+  var estado = null; var flyerNuevo = '';
+  function token() { try { return localStorage.getItem('adminToken') || ''; } catch (e) { return ''; } }
+  function aviso(t) { var a = $('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(aviso.t); aviso.t = setTimeout(function () { a.style.display = 'none'; }, 2200); }
+  function pedir(metodo, url, cuerpo, tipo, cb) {
+    var x = new XMLHttpRequest(); x.open(metodo, url, true);
+    if (tipo) x.setRequestHeader('Content-Type', tipo);
+    x.setRequestHeader('x-admin', token());
+    x.onreadystatechange = function () { if (x.readyState !== 4) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; } if (x.status === 401) verLogin(true); cb(x.status, r); };
+    x.send(cuerpo);
+  }
+  function verLogin(si) { $('login').style.display = si ? 'block' : 'none'; $('control').style.display = si ? 'none' : 'block'; }
+  $('entrar').onclick = function () {
+    var x = new XMLHttpRequest(); x.open('POST', '/api/login', true); x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
+      if (x.status === 200 && r && r.token) { try { localStorage.setItem('adminToken', r.token); } catch (e) { /* nada */ } verLogin(false); leer(); } else aviso((r && r.error) || 'No se pudo entrar');
+    };
+    x.send(JSON.stringify({ user: $('u').value, pass: $('p').value }));
+  };
+  function marcar(id, on) { var e = $(id); e.textContent = on ? 'AL AIRE' : 'FUERA'; e.className = 'estado' + (on ? ' on' : ''); }
+  function pintar(g) {
+    estado = g;
+    marcar('e-gc', g.gc.on); marcar('e-tx', g.texto.on); marcar('e-fl', g.flyer.on); marcar('e-lg', g.logo);
+    var act = document.activeElement;
+    if (act !== $('gc-t') && !$('gc-t').value) $('gc-t').value = g.gc.titulo;
+    if (act !== $('gc-s') && !$('gc-s').value) $('gc-s').value = g.gc.sub;
+    if (act !== $('tx') && !$('tx').value) $('tx').value = g.texto.texto;
+    var url = flyerNuevo || g.flyer.url;
+    if (url) { $('fl-mini').src = url; $('fl-mini').style.display = 'block'; }
+  }
+  function leer() { pedir('GET', '/api/canal/' + LOCAL, null, '', function (s, r) { if (s === 200 && r && r.gc) pintar(r.gc); }); }
+  function mandar(cambio, txt) {
+    cambio.local = LOCAL;
+    pedir('POST', '/api/canal/gc', JSON.stringify(cambio), 'application/json', function (s, r) {
+      if (s === 200 && r && r.gc) { pintar(r.gc); aviso(txt); } else if (s !== 401) aviso((r && r.error) || 'No se pudo');
+    });
+  }
+  $('gc-on').onclick = function () { if (!$('gc-t').value.trim()) return aviso('Escribe el título'); mandar({ gc: { on: true, titulo: $('gc-t').value, sub: $('gc-s').value } }, 'GC al aire'); };
+  $('gc-off').onclick = function () { mandar({ gc: { on: false } }, 'GC fuera'); };
+  $('tx-on').onclick = function () { if (!$('tx').value.trim()) return aviso('Escribe el texto'); mandar({ texto: { on: true, texto: $('tx').value } }, 'Texto al aire'); };
+  $('tx-off').onclick = function () { mandar({ texto: { on: false } }, 'Texto fuera'); };
+  $('lg-on').onclick = function () { mandar({ logo: true }, 'Logos al aire'); };
+  $('lg-off').onclick = function () { mandar({ logo: false }, 'Logos fuera'); };
+  $('fl-on').onclick = function () { var url = flyerNuevo || (estado && estado.flyer.url); if (!url) return aviso('Primero sube un flyer'); mandar({ flyer: { on: true, url: url } }, 'Flyer al aire'); };
+  $('fl-off').onclick = function () { mandar({ flyer: { on: false } }, 'Flyer fuera'); };
+  // Subir: el teléfono achica la imagen a 1920 px de alto (JPG) antes de mandarla
+  $('elegir').onclick = function () { $('archivo').click(); };
+  $('archivo').onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    aviso('Subiendo…');
+    var lector = new FileReader();
+    lector.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1920 / im.height, 1920 / im.width); var c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          pedir('POST', '/api/canal/flyer?local=' + LOCAL, b, 'image/jpeg', function (s, r) {
+            if (s === 200 && r && r.url) { flyerNuevo = r.url; $('fl-mini').src = r.url; $('fl-mini').style.display = 'block'; aviso('Flyer listo: toca «Poner flyer»'); } else if (s !== 401) aviso((r && r.error) || 'No se pudo subir');
+          });
+        }, 'image/jpeg', 0.88);
+      };
+      im.src = lector.result;
+    };
+    lector.readAsDataURL(f);
+  };
+  // Vista previa: la pantalla real, achicada al ancho del teléfono
+  var fr = $('vista'); fr.src = '/canal?l=' + LOCAL + '&mudo=1&vista=1';
+  function escalar() { fr.style.transform = 'scale(' + (fr.parentNode.offsetWidth / 1280) + ')'; }
+  window.addEventListener('resize', escalar); escalar();
+  verLogin(!token()); if (token()) leer();
+  setInterval(function () { if (token()) leer(); }, 5000);
+})();
+</script>
+</body>
+</html>

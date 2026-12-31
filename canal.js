@@ -29,6 +29,7 @@ const DESCARGA = process.env.CANAL_DESCARGA || 'https://drive.usercontent.google
 // URLs de lista JSON: el script de Google (Canal.gs) o el Worker de Cloudflare con el espacio R2 «krb-tv» (canal-tv/worker.js)
 const urlValida = (u) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || /^https:\/\/[\w-]+\.krbstage\.workers\.dev\//.test(u) || (process.env.CANAL_DRIVE_TEST === '1' && /^http:\/\/localhost:\d+\//.test(u));
 
+const fs = require('fs');
 module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () => {}, dir }) {
   const st = () => {
     db.canal ||= {};
@@ -188,10 +189,61 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       whep: senal ? `${CF}/${SENALES[senal]}/webRTC/play` : '',
       lista,
       video: `/vertical/${PROGRAMA[local]}.mp4`,
+      gc: gcDe(local),
     };
   };
 
+  // Control GC del canal (Cote por Duet, 31 dic: «un control GC para esta pantalla… poner un GC, información… un flyer»,
+  // «con la estética de KRB Stage… con un logo de KRB Stage, con Mercado Kennedy»): encima del video, sin cortarlo
+  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' } });
+  const gcDe = (local) => {
+    const c = st(); c.gc ||= {};
+    const g = c.gc[local] ||= GC_VACIO();
+    const v = GC_VACIO();
+    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer } };
+  };
+  const txt = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+  app.post('/api/canal/gc', requireAdmin, (req, res) => {
+    const b = req.body || {}; const local = String(b.local || '');
+    if (!PROGRAMA[local]) return fail(res, 400, 'Local desconocido');
+    const g = gcDe(local);
+    if (b.logo !== undefined) g.logo = !!b.logo;
+    if (b.gc) g.gc = { on: b.gc.on !== undefined ? !!b.gc.on : g.gc.on, titulo: b.gc.titulo !== undefined ? txt(b.gc.titulo, 80) : g.gc.titulo, sub: b.gc.sub !== undefined ? txt(b.gc.sub, 120) : g.gc.sub };
+    if (b.texto) g.texto = { on: b.texto.on !== undefined ? !!b.texto.on : g.texto.on, texto: b.texto.texto !== undefined ? txt(b.texto.texto, 300) : g.texto.texto };
+    if (b.flyer) {
+      const url = b.flyer.url !== undefined ? String(b.flyer.url) : g.flyer.url;
+      if (url && !/^\/canal-flyer\/[\w.-]+$/.test(url)) return fail(res, 400, 'Flyer inválido');
+      g.flyer = { on: b.flyer.on !== undefined ? !!b.flyer.on && !!url : g.flyer.on && !!url, url };
+    }
+    if (g.gc.on && !g.gc.titulo) g.gc.on = false;
+    if (g.texto.on && !g.texto.texto) g.texto.on = false;
+    st().gc[local] = g; save(); aviso();
+    res.json({ ok: true, gc: g });
+  });
+  // Flyer: la imagen llega tal cual (la achica el teléfono) y se guarda en el disco de datos; quedan las 5 últimas por local
+  const FLYERS = path.join(dir || '.', 'canal-flyers');
+  const TIPOS_IMG = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  app.post('/api/canal/flyer', requireAdmin, require('express').raw({ type: Object.keys(TIPOS_IMG), limit: '8mb' }), (req, res) => {
+    const local = String(req.query.local || '');
+    const ext = TIPOS_IMG[String(req.headers['content-type'] || '').split(';')[0]];
+    if (!PROGRAMA[local]) return fail(res, 400, 'Local desconocido');
+    if (!ext || !Buffer.isBuffer(req.body) || req.body.length < 100) return fail(res, 400, 'Falta la imagen (JPG, PNG o WEBP)');
+    fs.mkdirSync(FLYERS, { recursive: true });
+    const nombre = `${local}-${Date.now()}.${ext}`;
+    fs.writeFileSync(path.join(FLYERS, nombre), req.body);
+    const viejos = fs.readdirSync(FLYERS).filter((f) => f.startsWith(`${local}-`)).sort().reverse().slice(5);
+    for (const f of viejos) { try { fs.unlinkSync(path.join(FLYERS, f)); } catch (e) { /* nada */ } }
+    res.json({ ok: true, url: `/canal-flyer/${nombre}` });
+  });
+  app.get('/canal-flyer/:f', (req, res) => {
+    const f = String(req.params.f);
+    if (!/^[a-z]+-\d+\.(jpg|png|webp)$/.test(f) || !fs.existsSync(path.join(FLYERS, f))) return res.status(404).end();
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.sendFile(path.join(FLYERS, f));
+  });
+
   app.get('/canal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal.html')));
+  app.get('/canal-gc', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal-gc.html')));
 
   // El video: el aparato lo pide directo a Drive (redirección), que lo entrega por partes (streaming). No pasa por el
   // servidor de la Sala: un mix de 2,8 GB repetido todo el día por Render costaría mucho en tráfico

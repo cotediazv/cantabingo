@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Canal KRB 24/7</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Manrope:wght@600;800&family=JetBrains+Mono:wght@700&display=swap">
 <!-- Canal 24/7 de prueba (Cote por Duet, 30 dic): una señal para todos los locales, que se interviene en lo macro (global)
      o en cada local. /canal?l=kennedy | frida | tobalaba. ?diag=1 muestra el estado; ?panel=1 el control (moderador).
      Fuente «vivo»: la transmisión del local en Cloudflare Stream. Primero por WebRTC (WHEP: menos de 1 s de retraso; Cote,
@@ -25,11 +26,48 @@
   #panel .nota { font-size: 13px; color: #b9b3c4; margin-top: 8px; }
   #sonido { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 7; background: #3ecf8e; color: #062018;
     border: 0; font-size: 22px; font-weight: bold; padding: 14px 26px; border-radius: 8px; display: none; cursor: pointer; }
+  /* Control GC (Cote por Duet, 31 dic): logos, GC, texto y flyer encima del video, con la línea de KRB Stage (noche, foco
+     dorado, color del local, Big Shoulders, cortes en diagonal). Se manejan desde /canal-gc */
+  .capa { position: absolute; z-index: 3; pointer-events: none; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s; }
+  #logos { right: 3vh; top: 3vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: rgba(12,11,18,.78);
+    padding: 1.2vh 2vh 1.2vh 2.6vh; border-top: .5vh solid #f4bf5a; -webkit-clip-path: polygon(2vh 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(2vh 0, 100% 0, 100% 100%, 0 100%); }
+  #logos img { height: 5.6vh; display: block; }
+  #logos i { width: .25vh; height: 4.6vh; background: rgba(243,238,230,.35); margin: 0 1.8vh; }
+  #logos.fuera { opacity: 0; transform: translateY(-3vh); }
+  #gcx { left: 5vw; bottom: 9vh; max-width: 70vw; }
+  body.contexto #gcx { bottom: 16vh; }
+  #gcx .t { display: inline-block; background: #7350c8; color: #fff; font: 900 7.4vh/1 "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; text-transform: uppercase;
+    letter-spacing: .01em; padding: 1.6vh 5vh 1.4vh 3vh; border-left: 1.1vh solid #f4bf5a; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 3.4vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 3.4vh) 100%, 0 100%); }
+  #gcx .s { display: block; width: -webkit-max-content; width: max-content; max-width: 66vw; margin-top: .6vh; background: rgba(12,11,18,.9); color: #f3eee6;
+    font: 700 3.4vh/1.25 "Manrope", Arial, sans-serif; padding: 1.1vh 4vh 1.1vh 3vh; border-left: 1.1vh solid #f4bf5a; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.2vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.2vh) 100%, 0 100%); }
+  #gcx .s:empty { display: none; }
+  #gcx.fuera { opacity: 0; transform: translateX(-12vw); }
+  #texto { left: 0; right: 0; bottom: 0; height: 9vh; background: rgba(12,11,18,.92); border-top: .5vh solid #7350c8; overflow: hidden; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #texto b { -webkit-flex: none; flex: none; height: 100%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: #f4bf5a; color: #1a1407;
+    font: 700 2.4vh/1 "JetBrains Mono", Menlo, monospace; letter-spacing: .14em; padding: 0 4vh 0 3vh; position: relative; z-index: 1;
+    -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.6vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.6vh) 100%, 0 100%); }
+  #texto .vent { -webkit-flex: 1; flex: 1; overflow: hidden; position: relative; height: 100%; }
+  #texto span { position: absolute; top: 50%; left: 0; white-space: nowrap; color: #f3eee6; font: 800 4vh/1 "Manrope", Arial, sans-serif; padding-left: 3vh; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+  #texto span.corre { -webkit-animation: corre var(--dur, 20s) linear infinite; animation: corre var(--dur, 20s) linear infinite; }
+  @-webkit-keyframes corre { from { -webkit-transform: translate(var(--desde, 100vw), -50%); } to { -webkit-transform: translate(-100%, -50%); } }
+  @keyframes corre { from { transform: translate(var(--desde, 100vw), -50%); } to { transform: translate(-100%, -50%); } }
+  #texto.fuera { transform: translateY(10vh); }
+  /* el flyer va bajo los logos y sobre la franja de texto, sin taparlos */
+  #flyer { right: 3vh; top: 13.5vh; height: 82vh; }
+  body.contexto #flyer { height: 75vh; }
+  body.sinlogos #flyer { top: 4vh; height: 91vh; }
+  body.sinlogos.contexto #flyer { height: 84vh; }
+  #flyer img { height: 100%; display: block; box-shadow: 0 2vh 6vh rgba(0,0,0,.65); border-top: .7vh solid #f4bf5a; }
+  #flyer.fuera { opacity: 0; transform: translateX(14vw); }
 </style>
 </head>
 <body>
 <video id="prog" muted playsinline loop autoplay></video>
 <video id="vivo" muted playsinline autoplay></video>
+<div id="logos" class="capa fuera"><img src="/krb-stage.png" alt="KRB Stage"><i></i><img id="logo-local" src="/logo-kennedy.png" alt="Mercado Kennedy"></div>
+<div id="flyer" class="capa fuera"><img alt=""></div>
+<div id="gcx" class="capa fuera"><div class="t"></div><div class="s"></div></div>
+<div id="texto" class="capa fuera"><b>KRB STAGE</b><div class="vent"><span></span></div></div>
 <div id="diag"></div>
 <div id="panel"></div>
 <button id="sonido" type="button">🔊 Activar el sonido</button>
@@ -123,7 +161,7 @@
   }
   function ponerEnVivo(on) {
     enVivo = on;
-    document.body.className = on ? 'envivo' : '';
+    document.body.className = document.body.className.replace(/ ?envivo/g, '') + (on ? ' envivo' : '');
     // el sonido va con lo que está al aire
     vivo.muted = !(on && conSonido); prog.muted = !(!on && conSonido);
     // la carpeta se detiene mientras hay vivo y, al terminar, sigue desde el punto donde quedó (Cote, 31 dic)
@@ -197,10 +235,41 @@
     }
   }
 
+  // Control GC: pone y saca las capas según lo que manda /canal-gc
+  var capaTxt = '';
+  document.getElementById('logo-local').src = '/logo-' + LOCAL + '.png';
+  function capa(id, on) { var el = document.getElementById(id); el.className = 'capa' + (on ? '' : ' fuera'); return el; }
+  function pintarGc(g) {
+    g = g || {};
+    capa('logos', g.logo !== false);
+    document.body.className = document.body.className.replace(/ ?sinlogos/g, '') + (g.logo === false ? ' sinlogos' : '');
+    var gc = g.gc || {}; var el = capa('gcx', !!gc.on);
+    if (gc.on) { el.querySelector('.t').textContent = gc.titulo || ''; el.querySelector('.s').textContent = gc.sub || ''; }
+    var fl = g.flyer || {}; el = capa('flyer', !!(fl.on && fl.url));
+    if (fl.on && fl.url) { var im = el.querySelector('img'); if (im.getAttribute('src') !== fl.url) im.setAttribute('src', fl.url); }
+    var tx = g.texto || {}; el = capa('texto', !!(tx.on && tx.texto));
+    document.body.className = document.body.className.replace(/ ?contexto/g, '') + (tx.on && tx.texto ? ' contexto' : '');
+    if (tx.on && tx.texto && tx.texto !== capaTxt) {
+      capaTxt = tx.texto;
+      var sp = el.querySelector('span'); var vent = el.querySelector('.vent');
+      sp.className = ''; sp.textContent = tx.texto;
+      // si no cabe, corre de derecha a izquierda (a unos 12 vh por segundo); si cabe, queda quieto
+      setTimeout(function () {
+        if (sp.offsetWidth > vent.offsetWidth) {
+          var vh = window.innerHeight / 100;
+          sp.style.setProperty('--desde', vent.offsetWidth + 'px');
+          sp.style.setProperty('--dur', Math.round((sp.offsetWidth + vent.offsetWidth) / (12 * vh)) + 's');
+          sp.className = 'corre';
+        }
+      }, 60);
+    }
+  }
+
   function aplicar(r) {
     cfg = r;
     ponerBase(r);
     if (r.fuente === 'vivo' && r.hls) conectarVivo(r); else if (hlsUrl) pararVivo();
+    pintarGc(r.gc);
     pintar(); pintarPanel();
   }
   function leer() { get('/api/canal/' + LOCAL, function (s, r) { if (s === 200 && r) aplicar(r); }); }

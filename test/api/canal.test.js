@@ -3,7 +3,7 @@
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('http');
-const { startServer } = require('../helpers');
+const { startServer, ADMIN } = require('../helpers');
 
 const VIDEO = Buffer.alloc(2048, 7);
 let lista = { ok: true, carpetas: { general: [{ id: 'a1', nombre: '01 intro.mp4', bytes: 2048, cambio: 1 }, { id: 'b2', nombre: '02 show.mp4', bytes: 2048, cambio: 1 }], kennedy: [], frida: [{ id: 'f9', nombre: 'frida.mp4', bytes: 2048, cambio: 5 }], tobalaba: [] } };
@@ -178,4 +178,28 @@ test('canal: la copia a R2 no pasa del tope gratis (10 GB): lo que no cabe se av
     assert.equal(subio, false);
     assert.match((await srv.ok('GET', '/api/canal/kennedy')).copia.error, /Mix enorme\.mp4: no cabe en los .* GB gratis de R2/);
   } finally { m2.close(); m3.close(); }
+});
+
+test('canal: control GC (GC, texto, flyer subido y logos) encima del video (Cote por Duet, 31 dic)', async () => {
+  const srv = await startServer(); srvs.push(srv);
+  let g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
+  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' } });
+  assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'x' } })).status, 401);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'Esta noche: karaoke', sub: 'Desde las 21:00' }, texto: { on: true, texto: 'Reserva tu mesa' }, logo: false });
+  g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
+  assert.deepEqual(g.gc, { on: true, titulo: 'Esta noche: karaoke', sub: 'Desde las 21:00' }); assert.equal(g.texto.on, true); assert.equal(g.logo, false);
+  assert.equal((await srv.ok('GET', '/api/canal/frida')).gc.gc.on, false); // cada local tiene el suyo
+  // sacar el GC deja el texto
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: false } });
+  g = (await srv.ok('GET', '/api/canal/kennedy')).gc; assert.equal(g.gc.on, false); assert.equal(g.gc.titulo, 'Esta noche: karaoke'); assert.equal(g.texto.on, true);
+  // flyer: se sube la imagen y se pone
+  const img = Buffer.alloc(2000, 7);
+  const up = await fetch(`${srv.url}/api/canal/flyer?local=kennedy`, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-admin': (await srv.ok('POST', '/api/login', ADMIN)).token }, body: img });
+  assert.equal(up.status, 200); const { url } = await up.json(); assert.match(url, /^\/canal-flyer\/kennedy-\d+\.jpg$/);
+  assert.equal((await fetch(srv.url + url)).status, 200);
+  assert.equal((await srv.admin.call('POST', '/api/canal/gc', { local: 'kennedy', flyer: { on: true, url: 'https://otro.sitio/x.jpg' } })).status, 400);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', flyer: { on: true, url } });
+  assert.deepEqual((await srv.ok('GET', '/api/canal/kennedy')).gc.flyer, { on: true, url });
+  assert.equal((await fetch(`${srv.url}/canal-flyer/..%2Fdata.json`)).status, 404);
+  assert.equal((await fetch(`${srv.url}/canal-gc`)).status, 200);
 });
