@@ -18,8 +18,8 @@
       'La Adelita', 'El Luchador', 'La Máscara', 'El Cactus', 'La Tuna', 'El Agave', 'La Cruda', 'El Shot', 'La Botella', 'El Brindis',
       'La Serenata', 'El Corazón', 'La Sirena', 'El Gallo', 'La Dama', 'El Valiente', 'La Chancla', 'El Cantarito', 'La Muñeca', 'El Diablito',
       'La Luna', 'El Sol', 'La Estrella', 'El Nopal', 'El Chilaquil', 'El Chicharrón', 'La Paleta', 'El Churro', 'La Horchata', 'El Pulque',
-      'La Tequilera', 'El Mariachi Loco', 'La Rosa', 'El Beso', 'La Guitarra', 'El Trompetista', 'La Maraca', 'El Bandido', 'La Fiesta', 'El Gusano',
-      'La Llorona', 'El Coyote', 'La Paloma', 'El Chapulín', 'La Última Copa'
+      'La Tequilera', 'El Mariachi Loco', 'La Rosa', 'El Beso', 'La Guitarra', 'El Trompetista', 'El Ajolote', 'El Bandido', 'La Fiesta', 'El Gusano',
+      'La Llorona', 'El Coyote', 'La Paloma', 'El Chapulín', 'La Chilindrina'
     ],
     // Dibujos que ya existen (números). Lo manda el servidor en el estado del bingo (loteriaImgs); vacío = todas con el marco vacío
     imgs: [],

@@ -44,9 +44,9 @@ test('las 75 cartas y el nombre están en un solo archivo, con los cambios de Co
   assert.equal(LOTERIA.nombre(48), 'El Cantarito');
   assert.equal(LOTERIA.nombre(55), 'El Chilaquil');
   assert.equal(LOTERIA.nombre(62), 'El Mariachi Loco');
-  assert.equal(LOTERIA.nombre(67), 'La Maraca');
+  assert.equal(LOTERIA.nombre(67), 'El Ajolote');
   assert.equal(LOTERIA.nombre(70), 'El Gusano');
-  assert.equal(LOTERIA.nombre(75), 'La Última Copa');
+  assert.equal(LOTERIA.nombre(75), 'La Chilindrina');
   assert.ok(['ambos', 'numero', 'carta'].includes(LOTERIA.CARTON));
 });
 
