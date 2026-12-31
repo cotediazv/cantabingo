@@ -144,3 +144,10 @@ test('canal: Kennedy parte «En vivo: Mercado Kennedy», con la carpeta de respa
   await srv.admin.post('/api/canal', { local: 'kennedy', fuente: 'global' });
   assert.equal((await srv.ok('GET', '/api/canal/kennedy')).rama, 'global');
 });
+
+test('canal: al reiniciarse el sitio, sigue con la última lista de la carpeta desde el primer segundo (31 dic)', async () => {
+  const ultimaLista = { general: [{ id: 'm1', nombre: '01 Mix.mp4', url: 'https://krb-tv.krbstage.workers.dev/01%20Mix.mp4' }] };
+  const srv = await startServer({ env: { CANAL_CARPETA: 'https://krb-tv.krbstage.workers.dev/lista', CANAL_CADA_MS: '3600000' }, data: { projects: {}, sessions: {}, canal: { ultimaLista } } }); srvs.push(srv);
+  const k = await srv.ok('GET', '/api/canal/kennedy'); // antes de la primera revisión de la carpeta
+  assert.equal(k.fuente, 'carpeta'); assert.deepEqual(k.lista, [{ nombre: '01 Mix.mp4', url: 'https://krb-tv.krbstage.workers.dev/01%20Mix.mp4' }]);
+});

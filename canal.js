@@ -48,7 +48,9 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
   // La lista de la carpeta de Drive: { carpetas: { general: [{ id, nombre }] }, at, error }
   // Los videos NO se bajan al disco (Cote, 30 dic: un mix largo; «que transmita, tipo streaming»): el servidor los pasa
   // desde Drive por partes, a medida que el aparato los pide (con «Range»), así parten al tiro y no hay tope de tamaño
-  let drive = { carpetas: {}, at: 0, error: '', faltan: [] };
+  // La última lista se guarda en los datos: al reiniciarse el sitio (una publicación) el canal sigue con su carpeta desde
+  // el primer segundo, sin pasar al video del local ni partir de cero (Cote por Duet, 31 dic)
+  let drive = { carpetas: (db.canal && db.canal.ultimaLista) || {}, at: 0, error: '', faltan: [] };
   // con «url» (R2) el aparato va directo ahí; sin ella (Drive), por /canal-video/<id>
   const listaDe = (rama) => (drive.carpetas[rama] || []).map((f) => ({ nombre: f.nombre, url: f.url || `/canal-video/${encodeURIComponent(f.id)}` }));
   const conocidos = () => new Set(RAMAS.flatMap((r) => (drive.carpetas[r] || []).map((f) => f.id)));
@@ -96,7 +98,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       for (const rama of RAMAS) carpetas[rama] = (carpetas[rama] || []).slice(0, 200);
       const antes = JSON.stringify(RAMAS.map(listaDe));
       drive = { carpetas, at: Date.now(), error: '', faltan: [] };
-      if (JSON.stringify(RAMAS.map(listaDe)) !== antes) aviso();
+      if (JSON.stringify(RAMAS.map(listaDe)) !== antes) { c.ultimaLista = carpetas; save(); aviso(); }
     } catch (e) {
       drive.error = String(e.message || e); drive.at = Date.now();
     }

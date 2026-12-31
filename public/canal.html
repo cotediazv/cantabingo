@@ -72,16 +72,32 @@
     var t = (Date.now() / 1000) % prog.duration;
     if (Math.abs(prog.currentTime - t) > 1.5) { try { prog.currentTime = t; } catch (e) { /* nada */ } }
   }
-  function tocar(url) {
+  var CLAVE_POS = 'canalPos-' + LOCAL;
+  function leerPos() { try { return JSON.parse(window.localStorage.getItem(CLAVE_POS) || 'null'); } catch (e) { return null; } }
+  function tocar(url, desde) {
     progUrl = url; prog.src = url;
+    if (desde > 0) prog.onloadedmetadata = function () { prog.onloadedmetadata = null; try { prog.currentTime = Math.min(desde, (prog.duration || desde + 1) - 1); } catch (e) { /* nada */ } };
+    else prog.onloadedmetadata = null;
     var p = prog.play(); if (p && p.catch) p.catch(function () {});
   }
+  // cada 5 s: guarda el punto; y si el video está pegado (no avanza sin estar en pausa), lo recarga en el mismo segundo
+  var ultT = -1; var pegado = 0;
+  setInterval(function () {
+    if (!modoLista || !progUrl || enVivo) { pegado = 0; return; }
+    try { window.localStorage.setItem(CLAVE_POS, JSON.stringify({ url: progUrl, t: prog.currentTime })); } catch (e) { /* nada */ }
+    if (!prog.paused && prog.currentTime === ultT) { if (++pegado >= 3) { pegado = 0; tocar(progUrl, prog.currentTime); } } else pegado = 0;
+    ultT = prog.currentTime;
+  }, 5000);
   function ponerBase(r) {
     var l = (r.lista || []).map(function (x) { return x.url; });
     if (l.length) {
       var cambio = l.join('|') !== lista.join('|');
       lista = l; prog.loop = false;
-      if (!modoLista || cambio && lista.indexOf(progUrl) < 0) { modoLista = true; idx = 0; tocar(lista[0]); }
+      if (!modoLista || cambio && lista.indexOf(progUrl) < 0) {
+        // al abrir la página, sigue en el video y el segundo donde quedó este aparato
+        var pos = !modoLista ? leerPos() : null; var i = pos ? lista.indexOf(pos.url) : -1;
+        modoLista = true; idx = i >= 0 ? i : 0; tocar(lista[idx], i >= 0 ? pos.t : 0);
+      }
       else idx = Math.max(0, lista.indexOf(progUrl));
       return;
     }
@@ -110,11 +126,13 @@
     document.body.className = on ? 'envivo' : '';
     // el sonido va con lo que está al aire
     vivo.muted = !(on && conSonido); prog.muted = !(!on && conSonido);
+    // la carpeta se detiene mientras hay vivo y, al terminar, sigue desde el punto donde quedó (Cote, 31 dic)
+    if (on) { try { prog.pause(); } catch (e) { /* nada */ } } else if (prog.paused && progUrl) { var p = prog.play(); if (p && p.catch) p.catch(function () {}); }
     pintar();
   }
   function tocarVivo() { var p = vivo.play(); if (p && p.catch) p.catch(function () {}); }
-  // Sin señal (o se cortó): vuelve a lo de abajo y se reintenta en 15 s, primero por WebRTC
-  function reintentar(r) { var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(cfg); }, 15000); }
+  // Sin señal (o se cortó): vuelve a lo de abajo y se reintenta en 4 s, primero por WebRTC
+  function reintentar(r) { var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(cfg); }, 4000); }
   function conectarVivo(r) {
     if (r.hls === hlsUrl) return;
     pararVivo(); hlsUrl = r.hls;
@@ -129,7 +147,7 @@
     me.addTransceiver('video', { direction: 'recvonly' });
     me.addTransceiver('audio', { direction: 'recvonly' });
     var ms = new MediaStream();
-    me.ontrack = function (e) { ms.addTrack(e.track); if (vivo.srcObject !== ms) vivo.srcObject = ms; tocarVivo(); };
+    me.ontrack = function (e) { ms.addTrack(e.track); if (vivo.srcObject !== ms) vivo.srcObject = ms; tocarVivo(); e.track.onended = function () { if (pc === me && enVivo) { ultimoError = 'terminó la transmisión'; reintentar(r); } }; };
     me.oniceconnectionstatechange = function () {
       var c = me.iceConnectionState;
       if (pc === me && (c === 'failed' || c === 'closed')) { if (enVivo) { ultimoError = 'se cortó (WebRTC)'; reintentar(r); } else malo('WebRTC sin conexión'); }
@@ -146,10 +164,15 @@
       .catch(function (e) { malo('sin señal WebRTC (' + (e && e.message ? e.message : e) + ')'); });
     // si en 8 s no hay imagen, se prueba por HLS; si se congela 6 s al aire, se reintenta
     setTimeout(function () { if (pc === me && !(vivo.currentTime > 0)) malo('sin imagen por WebRTC'); }, 8000);
+    // Al apretar Stop en el celular la conexión puede seguir abierta sin cuadros (la tele quedaba pegada en el último):
+    // se miran los bytes de video que llegan; 3 s sin nada → vuelve a la carpeta y busca la señal de nuevo
     var ultimo = -1; var quieto = 0;
     revisaVivo = setInterval(function () {
-      if (pc !== me || !enVivo) return;
-      if (vivo.currentTime !== ultimo) { ultimo = vivo.currentTime; quieto = 0; } else if (++quieto >= 6) { ultimoError = 'se congeló (WebRTC)'; reintentar(r); }
+      if (pc !== me || !enVivo || !me.getStats) return;
+      me.getStats().then(function (st) {
+        var b = 0; st.forEach(function (x) { if (x.type === 'inbound-rtp' && (x.kind === 'video' || x.mediaType === 'video')) b += x.bytesReceived || 0; });
+        if (b !== ultimo) { ultimo = b; quieto = 0; } else if (++quieto >= 3 && pc === me) { ultimoError = 'terminó la transmisión'; reintentar(r); }
+      }).catch(function () {});
     }, 1000);
   }
   function conectarHls(r) {
