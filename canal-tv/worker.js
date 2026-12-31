@@ -10,7 +10,7 @@ export default {
     if (p.startsWith('subir/')) {
       if (!env.CLAVE || req.headers.get('x-clave') !== env.CLAVE) return new Response('no', { status: 401 });
       const key = url.searchParams.get('k');
-      if (p === 'subir/iniciar') { const m = await env.BUCKET.createMultipartUpload(key, { httpMetadata: { contentType: 'video/mp4' } }); return Response.json({ id: m.uploadId }); }
+      if (p === 'subir/iniciar') { const m = await env.BUCKET.createMultipartUpload(key, { httpMetadata: { contentType: url.searchParams.get('t') || 'video/mp4' } }); return Response.json({ id: m.uploadId }); }
       const m = env.BUCKET.resumeMultipartUpload(key, url.searchParams.get('id'));
       if (p === 'subir/parte') { const r = await m.uploadPart(Number(url.searchParams.get('n')), req.body); return Response.json(r); }
       if (p === 'subir/fin') { const o = await m.complete(await req.json()); return Response.json({ ok: true, size: o.size }); }
@@ -20,7 +20,7 @@ export default {
     // Lista para el canal: { ok, carpetas: { general: [{ id, nombre, url }] } } en orden alfabético
     if (p === '' || p === 'lista') {
       const l = await env.BUCKET.list({ limit: 1000 });
-      const vids = l.objects.filter((o) => /\.(mp4|m4v|mov|webm)$/i.test(o.key)).sort((a, b) => a.key.localeCompare(b.key, 'es', { numeric: true }));
+      const vids = l.objects.filter((o) => /\.(mp4|m4v|mov|webm|mkv)$/i.test(o.key)).sort((a, b) => a.key.localeCompare(b.key, 'es', { numeric: true }));
       const base = `${url.origin}/`;
       return Response.json({ ok: true, carpetas: { general: vids.map((o) => ({ id: o.key, nombre: o.key, url: base + encodeURIComponent(o.key), bytes: o.size })) } }, { headers: { ...CORS, 'cache-control': 'no-store' } });
     }

@@ -84,3 +84,53 @@ test('canal: tv.krbstage.cl a secas abre el canal de Kennedy', async () => {
   const r = await new Promise((ok, ko) => http.get(`${srv.url}/`, { headers: { host: 'tv.krbstage.cl' } }, (x) => { x.resume(); ok(x); }).on('error', ko));
   assert.equal(r.statusCode, 302); assert.equal(r.headers.location, '/canal?l=kennedy');
 });
+
+// Copia automática Drive → R2 (Cote por Duet, 31 dic): lo nuevo de la carpeta se prepara para streaming (índice al
+// principio, misma calidad) y se sube por partes al Worker de R2; lo que sale de la carpeta se borra de R2
+const caja = (tipo, cuerpo) => { const b = Buffer.alloc(8); b.writeUInt32BE(8 + cuerpo.length, 0); b.write(tipo, 4, 'latin1'); return Buffer.concat([b, cuerpo]); };
+function mp4FinalConIndice() {
+  const ftyp = caja('ftyp', Buffer.from('isom\0\0\0\0isomavc1', 'latin1'));
+  const free = caja('free', Buffer.alloc(0));
+  const mdat = caja('mdat', Buffer.alloc(100, 9));
+  const offMdat = ftyp.length + free.length + 8; // primer byte de los datos
+  const stcoC = Buffer.alloc(12); stcoC.writeUInt32BE(1, 4); stcoC.writeUInt32BE(offMdat, 8);
+  const moov = caja('moov', caja('trak', caja('mdia', caja('minf', caja('stbl', caja('stco', stcoC))))));
+  return { buf: Buffer.concat([ftyp, free, mdat, moov]), ftyp, free, mdat, moovLen: moov.length, offMdat };
+}
+
+test('canal: copia automática de la carpeta de Drive a R2, preparada para streaming', async () => {
+  const V = mp4FinalConIndice();
+  const r2 = new Map([['viejo.mp4', Buffer.from('x')]]); const subidas = {};
+  const m2 = http.createServer(async (req, res) => {
+    const u = new URL(req.url, 'http://x'); const k = u.searchParams.get('k');
+    const cuerpo = await new Promise((ok) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c))); });
+    res.setHeader('content-type', 'application/json');
+    if (u.pathname === '/lista') return res.end(JSON.stringify({ ok: true, carpetas: { general: [...r2.keys()].map((n) => ({ id: n, nombre: n, url: `https://krb-tv.krbstage.workers.dev/${encodeURIComponent(n)}` })) } }));
+    if (req.headers['x-clave'] !== 'clave-r2') { res.statusCode = 401; return res.end('{}'); }
+    if (u.pathname === '/subir/iniciar') { subidas.s1 = []; return res.end(JSON.stringify({ id: 's1' })); }
+    if (u.pathname === '/subir/parte') { subidas.s1[Number(u.searchParams.get('n')) - 1] = cuerpo; return res.end(JSON.stringify({ partNumber: Number(u.searchParams.get('n')), etag: 'e' })); }
+    if (u.pathname === '/subir/fin') { r2.set(k, Buffer.concat(subidas.s1)); return res.end(JSON.stringify({ ok: true })); }
+    if (u.pathname === '/subir/borrar') { r2.delete(k); return res.end(JSON.stringify({ ok: true })); }
+    res.statusCode = 404; res.end('{}');
+  });
+  const m3 = http.createServer((req, res) => {
+    if (req.url.startsWith('/vista')) { res.setHeader('content-type', 'text/html'); return res.end('<div class="flip-entry" id="entry-mixA"><a href="https://drive.google.com/file/d/mixA/view"><div class="flip-entry-title">Mix nuevo.mp4</div></a></div>'); }
+    const m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || ''); const a = Number(m[1]); const b = m[2] ? Math.min(Number(m[2]), V.buf.length - 1) : V.buf.length - 1;
+    res.writeHead(206, { 'content-range': `bytes ${a}-${b}/${V.buf.length}`, 'content-type': 'video/mp4' }); res.end(V.buf.subarray(a, b + 1));
+  });
+  await new Promise((r) => m2.listen(0, r)); await new Promise((r) => m3.listen(0, r));
+  const srv = await startServer({ env: { CANAL_DRIVE_TEST: '1', CANAL_R2_CLAVE: 'clave-r2', CANAL_R2_WORKER: `http://localhost:${m2.address().port}`, CANAL_R2_CARPETA: 'carpetaX', CANAL_VISTA: `http://localhost:${m3.address().port}/vista?id=`, CANAL_DESCARGA: `http://localhost:${m3.address().port}/dl?id=`, CANAL_R2_CADA_MS: '3600000' } });
+  srvs.push(srv);
+  try {
+    await srv.admin.post('/api/canal/actualizar');
+    assert.deepEqual([...r2.keys()], ['Mix nuevo.mp4']); // el viejo, que no está en la carpeta, se sacó de R2
+    const sub = r2.get('Mix nuevo.mp4');
+    assert.equal(sub.length, V.buf.length);
+    assert.equal(sub.toString('latin1', 4, 8), 'ftyp');
+    assert.equal(sub.toString('latin1', V.ftyp.length + 4, V.ftyp.length + 8), 'moov'); // índice al principio
+    // la posición de los datos quedó corrida en lo que mide el índice
+    const stco = sub.indexOf(Buffer.from('stco', 'latin1'));
+    assert.equal(sub.readUInt32BE(stco + 12), V.offMdat + V.moovLen);
+    assert.deepEqual(sub.subarray(V.offMdat + V.moovLen, V.offMdat + V.moovLen + 100), Buffer.alloc(100, 9)); // los datos, intactos
+  } finally { m2.close(); m3.close(); }
+});

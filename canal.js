@@ -100,6 +100,45 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
   setTimeout(sincronizar, 5000);
   setInterval(sincronizar, CADA);
 
+  // Copia automática Drive → R2 (Cote por Duet, 31 dic: «todo lo que se suba a una carpeta de Drive se copia a R2.
+  // Automático»; canal-r2.js). Solo con la clave de subida del Worker en Render (CANAL_R2_CLAVE). Lo nuevo de la carpeta se
+  // prepara para streaming y se sube, de a uno; lo que se sacó de la carpeta se saca de R2. El original no se toca.
+  const R2_WORKER = process.env.CANAL_R2_WORKER || 'https://krb-tv.krbstage.workers.dev';
+  const R2_CARPETA = process.env.CANAL_R2_CARPETA !== undefined ? process.env.CANAL_R2_CARPETA : '1u95z27dq7V2WPQGW0Wp76z0YD6lyS2iz'; // KRB TV RADIO ONLINE
+  const R2_CADA = Number(process.env.CANAL_R2_CADA_MS || 10 * 60 * 1000);
+  let copia = { at: 0, error: '', ahora: '', hechos: [] };
+  let copiando = null;
+  const copiarTodo = () => {
+    if (copiando || !process.env.CANAL_R2_CLAVE || !R2_CARPETA) return copiando || Promise.resolve();
+    copiando = (async () => {
+      const R2 = require('./canal-r2.js')({ descarga: DESCARGA, worker: R2_WORKER, clave: process.env.CANAL_R2_CLAVE, log: (m) => { copia.ahora = m; } });
+      try {
+        const enDrive = (await leerCarpeta(R2_CARPETA)).general;
+        const lr = await fetch(`${R2_WORKER}/lista`, { signal: AbortSignal.timeout(30000) });
+        const enR2 = ((await lr.json()).carpetas || {}).general || [];
+        const nombresR2 = new Set(enR2.map((f) => f.nombre));
+        const nombresDrive = new Set(enDrive.map((f) => f.nombre));
+        const fallas = [];
+        for (const f of enDrive) {
+          if (nombresR2.has(f.nombre)) continue;
+          copia.ahora = `copiando ${f.nombre}`;
+          try {
+            const r = await R2.copiar(f.id, f.nombre);
+            copia.hechos.unshift(`${f.nombre}${r.movido ? ' (preparado para streaming)' : ''}`); copia.hechos = copia.hechos.slice(0, 10);
+          } catch (e) { fallas.push(`${f.nombre}: ${e.message || e}`); } // uno que falla no frena a los demás
+        }
+        for (const f of enR2) if (!nombresDrive.has(f.nombre)) await R2.borrar(f.nombre);
+        copia = { ...copia, at: Date.now(), error: fallas.join(' · '), ahora: '' };
+        await sincronizar(); aviso();
+      } catch (e) {
+        copia = { ...copia, at: Date.now(), error: String(e.message || e), ahora: '' };
+      }
+    })().finally(() => { copiando = null; });
+    return copiando;
+  };
+  setTimeout(copiarTodo, 20000);
+  setInterval(copiarTodo, R2_CADA);
+
   const fuenteDe = (local) => {
     const c = st();
     const propia = c.locales[local];
@@ -140,6 +179,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     res.set('Cache-Control', 'no-store');
     const c = st();
     res.json({ ...describe(local), config: { global: c.global, locales: c.locales, drive: !!c.driveUrl }, fuentes: FUENTES,
+      copia: { activa: !!process.env.CANAL_R2_CLAVE, at: copia.at, error: copia.error, ahora: copia.ahora, hechos: copia.hechos },
       drive: { at: drive.at, error: drive.error, faltan: drive.faltan, videos: Object.fromEntries(RAMAS.map((r) => [r, listaDe(r).length])) } });
   });
 
@@ -166,7 +206,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     aviso();
     res.json({ ok: true });
   });
-  app.post('/api/canal/actualizar', requireAdmin, async (req, res) => { await sincronizar(); res.json({ ok: true, at: drive.at, error: drive.error, faltan: drive.faltan }); });
+  app.post('/api/canal/actualizar', requireAdmin, async (req, res) => { await copiarTodo(); await sincronizar(); res.json({ ok: true, at: drive.at, error: drive.error, faltan: drive.faltan }); });
 };
 module.exports.SENALES = SENALES;
 module.exports.FUENTES = FUENTES;
