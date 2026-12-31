@@ -279,8 +279,11 @@ function speakText(g, v) {
   if (g.format === 'numbers') return `${g.headers[colOf(g, v)]}, ${v}`;
   return g.format === 'emojis' ? emojiParts(g.items[v - 1])[1] || g.items[v - 1] : g.items[v - 1];
 }
+// Temática mexicana (Cote, 31 dic): cada número es una carta de lotería (public/loteria-cartas.js). Sin la temática, nada cambia
+const temaMx = (g) => !!g && g.tematica === 'mexicana' && !!window.LOTERIA;
 function cellInner(g, v) {
   if (v === 0) return 'LIBRE';
+  if (temaMx(g)) return window.LOTERIA.html(v, 'lc-cell', g.loteriaImgs, window.LOTERIA.CARTON); // en el cartón: número y carta (o lo que diga CARTON)
   if (g.format === 'numbers') return String(v);
   if (g.format === 'emojis') {
     const [e, n] = emojiParts(g.items[v - 1]);
@@ -290,6 +293,7 @@ function cellInner(g, v) {
 }
 function ballHTML(g, v, cls = '') {
   if (!v) return `<span class="ball ${cls}"><span class="v">—</span></span>`;
+  if (temaMx(g)) return window.LOTERIA.html(v, cls, g.loteriaImgs, /fbprev|gcprev/.test(cls) ? 'numero' : ''); // el número cantado, como carta de lotería (las anteriores del tablero y del GC, cartas chicas con el número)
   const letter = g.headers[colOf(g, v)];
   if (g.format === 'numbers') return `<span class="ball ${cls}"><span class="l">${esc(letter)}</span><span class="v">${v}</span></span>`;
   if (g.format === 'emojis') {
@@ -327,9 +331,9 @@ function cardHTML(g, cells, { no = '', marks = 0, green = 0, hint = 0, note = ''
     const cls = v === 0 ? 'free' : green & (1 << i) ? 'green' : marks & (1 << i) ? 'marked' : '';
     const h = hint & (1 << i) ? 'hint' : '';
     const g2 = v === 0 && green & (1 << i) ? 'green' : '';
-    return `<button class="cell ${txt} ${cls} ${g2} ${h}" data-i="${i}">${cellInner(g, v)}</button>`;
+    return `<button class="cell ${txt} ${cls} ${g2} ${h}${temaMx(g) && v !== 0 ? ' lcell' : ''}" data-i="${i}">${cellInner(g, v)}</button>`;
   }).join('');
-  return `<div class="card" data-no="${esc(no)}">
+  return `<div class="card${temaMx(g) ? ' card-mx' : ''}" data-no="${esc(no)}">
     ${no !== '' ? `<div class="card-top"><span>Cartón #${esc(no)}</span><span class="left">${esc(note)}</span></div>` : ''}
     <div class="grid5 head">${[...g.headers].map((h) => `<span>${esc(h)}</span>`).join('')}</div>
     <div class="grid5 cells">${body}</div>
@@ -410,7 +414,8 @@ window.figSplash = (st, again) => {
 // La sala se llama «Tarde de juegos» / «Noche de juegos» (orden 15, 28 nov; antes «Los Juegos de Frida»); dentro del bingo,
 // el juego sigue llamándose «El Bingo de Frida»: se arma con el local de la sala (theme), no con su nombre
 const BINGO_LOCAL = { frida: 'Frida', kennedy: 'Mercado Kennedy', tobalaba: 'Tobalaba' };
-function bingoName(name, theme) {
+function bingoName(name, theme, tematica) {
+  if (tematica === 'mexicana' && window.LOTERIA) return window.LOTERIA.NOMBRE; // temática mexicana (Cote, 31 dic): el nombre de loteria-cartas.js
   if (BINGO_LOCAL[theme] && /^(?:Los Juegos de|Noche de juegos|Tarde de juegos)\b/i.test(String(name || ''))) return `El Bingo de ${BINGO_LOCAL[theme]}`;
   return String(name || '').replace(/^Los Juegos de /, 'El Bingo de ');
 }
@@ -832,6 +837,7 @@ views.nuevo = async () => {
       <label class="f" id="ptheme-wrap" hidden>Colores en pantalla<select id="ptheme">
         <option value="frida">Magenta (como Frida)</option><option value="tobalaba">Rojo (como Tobalaba)</option><option value="kennedy">Morado (como Mercado Kennedy)</option></select></label>
       <label class="f">Número de participantes <span class="hint">de 25 a 3.000</span><input type="number" name="count" min="25" max="3000" value="320" required></label>
+      <label class="check wide" id="mx-wrap"><input type="checkbox" name="tematica" value="mexicana"> Temática mexicana: en el bingo, cada número es una carta de lotería</label>
       <div class="wide"><button class="primary big">Crear juego</button></div>
     </form>`;
   const f = $('#f');
@@ -840,7 +846,7 @@ views.nuevo = async () => {
   if (ev) {
     f.querySelector('.wide').outerHTML = `<label class="f wide">Nombre del evento<input type="text" id="evname" maxlength="45" required placeholder="Ej.: Colada Continua"></label>
       <p class="muted small wide" id="ev-note">La sala se llamará «Los Juegos de …» y el bingo «El Bingo de …».</p>`;
-    $('#pname-wrap').remove(); $('#ptheme-wrap').remove();
+    $('#pname-wrap').remove(); $('#ptheme-wrap').remove(); $('#mx-wrap').remove();
     f.insertAdjacentHTML('afterbegin', '<input type="hidden" name="theme" value="evento"><input type="hidden" name="name" value="">');
     $('#evname').oninput = (e) => { const n = e.target.value.trim(); f.name.value = n ? `Los Juegos de ${n}` : ''; $('#ev-note').textContent = n ? `La sala se llamará «Los Juegos de ${n}» y el bingo «El Bingo de ${n}».` : 'La sala se llamará «Los Juegos de …» y el bingo «El Bingo de …».'; };
     setTimeout(() => $('#evname').focus(), 50);
@@ -869,7 +875,7 @@ views.nuevo = async () => {
     try {
       const p = await api('POST', '/api/projects', body);
       try {
-        await api('POST', `/api/projects/${p.id}/session`, { name: p.name, theme: p.theme || 'frida', password: '', cardsPerPlayer: 1, isPublic: true, showName: true, patterns: ['linea'] });
+        await api('POST', `/api/projects/${p.id}/session`, { name: p.name, theme: p.theme || 'frida', password: '', cardsPerPlayer: 1, isPublic: true, showName: true, patterns: ['linea'], ...(d.tematica === 'mexicana' ? { tematica: 'mexicana' } : {}) }); // temática mexicana (Cote, 31 dic): solo si se marcó
       } catch (err) { await api('DELETE', `/api/projects/${p.id}`).catch(() => {}); throw err; } // si la sala no se abrió, no queda un proyecto suelto
       store.set('lastBingo', p.id);
       location.hash = '#/juegos';
@@ -918,7 +924,7 @@ views.figura = async (pid) => {
   const cambiar = cambiarFig === pid && !info.drawn;
   cambiarFig = '';
   if (info.started && !cambiar) { location.replace(`#/anfitrion/${pid}`); return undefined; }
-  app.innerHTML = `<p class="back"><a href="${cambiar ? `#/anfitrion/${pid}">← Volver al bingo` : '#/juegos">← Juegos'}</a></p><h1>${esc(bingoName(p.name, p.theme))}</h1>
+  app.innerHTML = `<p class="back"><a href="${cambiar ? `#/anfitrion/${pid}">← Volver al bingo` : '#/juegos">← Juegos'}</a></p><h1>${esc(bingoName(p.name, p.theme, info.tematica))}</h1>
     <form class="panel" id="f"><h2>${cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?'}</h2>${patternPicker(info.patterns)}
       <button class="primary big paso">${cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo'}</button></form>`;
   $('#f').onsubmit = async (e) => {
@@ -1093,12 +1099,13 @@ async function hostConsole(p) {
       <p class="small an-hide" style="text-align:center;margin-top:22px"><a href="#/admin/${p.id}">⚙️ Administración</a></p>
     </div>`;
   const render = () => {
-    $('#title').textContent = bingoName(st.name, st.theme);
+    $('#title').textContent = bingoName(st.name, st.theme, st.tematica);
     const mins = Math.max(0, Math.round((st.expires - Date.now()) / 60000));
     $('#meta').textContent = `Ronda ${st.round} · ${st.players} participantes · ${st.players * st.cardsPerPlayer} de ${st.totalCards} cartones repartidos · quedan ${Math.floor(mins / 60)} h ${mins % 60} min`;
     $('#pats').innerHTML = patternsInline(st.patterns); // figura de la ronda, a la vista del animador
     $('#chfig').hidden = !!(st.drawn.length || st.winConfirmed); // antes del primer número se puede cambiar la figura
     $('#draws').innerHTML = drawsHTML(st, st.drawn);
+    if (temaMx(st)) window.LOTERIA.ajusta($('#draws'));
     $('#count').textContent = `Tablero · ${st.drawn.length} de ${st.values}`;
     $('#board').innerHTML = boardHTML(st, st.drawn, manual);
     // Pedido de Cote (20 nov): el tablero no va en el panel del animador; aparece solo con «Selección manual», para tocar el número
@@ -1588,7 +1595,7 @@ views.jugar = async (sid) => {
     } else if (k === 'bingofin') {
       const wins = (st.results || []).filter((x) => x.validated && !x.dismissed);
       const names = [...new Set(wins.map((x) => x.name).filter(Boolean))];
-      head = `🎱 ${bingoName(st.name, st.theme)}`;
+      head = `🎱 ${bingoName(st.name, st.theme, st.tematica)}`;
       body = (wins.some((x) => marks[x.cardNo]) ? '<div class="pvote-win">🎉 ¡BINGO!<small>¡Ganaste el bingo!</small></div>'
         : `<p class="pvote-ask">¡Tenemos ganador!${names.map((n) => `<b>${esc(n)}</b>`).join('')}</p>`) +
         '<p class="pact-next">Ya viene el próximo juego</p>';
@@ -1670,7 +1677,7 @@ views.jugar = async (sid) => {
       phoneHowto(`${des ? '¿Quién quiere ser ganador?' : 'El Rosko'} · Inscripciones`, window.INSC_HOWTO(des));
     } else if (key.startsWith('rosco')) phoneHowto('El Rosko', window.ROSCO_HOWTO);
     else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
-    else phoneHowto(bingoName(st.name, st.theme), BINGO_HOWTO);
+    else phoneHowto(bingoName(st.name, st.theme, st.tematica), BINGO_HOWTO);
   };
   // Pedido de Cote (21 nov): el botón de KRB Kids no aparece durante los juegos, solo en los intermedios (sala abierta
   // esperando, QR, show, karaoke, sorteo o votación del próximo juego, y cuando un juego ya terminó)
@@ -1713,7 +1720,7 @@ views.jugar = async (sid) => {
     syncStage();
     if (round !== null && st.round !== round) me.cards.forEach((c) => marks[c.no].clear());
     round = st.round;
-    $('#title').textContent = bingoName(st.name, st.theme);
+    $('#title').textContent = bingoName(st.name, st.theme, st.tematica);
     $('#meta').textContent = `${me.name} · Ronda ${st.round} · ${st.drawn.length} valores anunciados`;
     $('#pats').innerHTML = st.started ? patternsInline(st.patterns) : ''; // la figura se ve cuando el bingo empieza
     $('#now').innerHTML = `${ballHTML(st, st.drawn.at(-1), 'mid')}<div><div class="small"><b>Valor actual</b> · anteriores:</div>
@@ -1739,6 +1746,7 @@ views.jugar = async (sid) => {
       const green = mine.filter((r) => r.cardNo === c.no).reduce((g, r) => g | PATTERNS.completed(r.pattern, m), 0);
       return cardHTML(st, c.cells, { no: me.startNumber + c.no - 1, marks: m, green, hint: st.started ? bestFor(m) : 0, note: st.started ? noteFor(m) : '' });
     }).join('');
+    if (temaMx(st)) { window.LOTERIA.ajusta($('#now')); window.LOTERIA.ajusta($('#cards')); } // nombres de las cartas enteros
   };
   $('#cards').onclick = async (e) => {
     const cell = e.target.closest('.cell');

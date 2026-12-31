@@ -422,6 +422,22 @@
   .t2 .s-hero .lv-by { margin-top: 1.4rem; font-size: 3.4rem; }
   .t2 .i-tag { top: 30rem !important; } .t2 .i-hero { top: 36rem !important; }
   .t2 .i-hero .big { font-size: 9rem; text-transform: none; }
+  /* Bingo con temática mexicana (Cote, 31 dic): cada número cantado es una carta de lotería (loteria-cartas.js; las mismas
+     reglas de styles.css, sin variables de CSS para el Chrome antiguo) */
+  .lc { position: relative; display: inline-block; vertical-align: middle; box-sizing: border-box; width: 5em; height: 7em; padding: 0; background: #f7eedb; border: .14em solid #241812; border-radius: .16em; box-shadow: inset 0 0 0 .12em #f7eedb, inset 0 0 0 .2em #c0392b, 0 .3em .8em rgba(0, 0, 0, .35); color: #241812; text-align: center; line-height: 1; overflow: hidden; }
+  .lc > span { position: absolute; left: 8%; right: 8%; display: block; }
+  .lc-num { top: 5%; height: 29%; font-size: 2.3em; font-weight: 900; line-height: .9; }
+  .lc-art { top: 35%; bottom: 21%; box-sizing: border-box; border: .05em dashed rgba(36, 24, 18, .35); background: rgba(36, 24, 18, .06); }
+  .lc-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .lc-name { bottom: 6%; height: 13%; font-size: .95em; font-weight: 800; line-height: .96; white-space: nowrap; }
+  .lc-name > span { display: inline-block; vertical-align: middle; line-height: 1.1; white-space: nowrap; }
+  .lc-solonum .lc-num { top: 0; height: 100%; line-height: 3.04; }
+  .lcw { top: 13.5rem; font-size: 4.6rem; }
+  .prev .lc, .t2 .prev .lc { width: 5em; height: 7em; margin: 0 .5rem; font-size: 1.2rem; border-radius: .16em; background: #f7eedb; color: #241812; box-shadow: inset 0 0 0 .12em #f7eedb, inset 0 0 0 .2em #c0392b; line-height: 1; }
+  .prev .lc span, .t2 .prev .lc span { width: auto; height: 100%; margin: 0; border-radius: 0; background: none; box-shadow: none; color: #241812; font-size: 2.3em; font-weight: 900; line-height: 3.04; }
+  .t2 .lcw { top: 17rem; font-size: 5rem; }
+  .t2 .lc-num { font-family: "Big Shoulders Display", "Arial Narrow", "HelveticaNeue-CondensedBold", "Roboto Condensed", sans-serif-condensed, Impact, sans-serif; }
+  .t2 .lc-name { font-family: Manrope, system-ui, sans-serif; }
 </style>
 </head>
 <body>
@@ -438,6 +454,7 @@
 <div id="t2pre"><b>.</b><s>.</s><i>.</i><u>.</u><em>.</em></div>
 <script src="gameintro.js"></script>
 <script src="conejos.js"></script>
+<script src="loteria-cartas.js"></script>
 <script>
 (function () {
   'use strict';
@@ -928,10 +945,12 @@
   function sBingo() {
     var sid = ''; var last = '';
     function paint(st) {
-      var sig = JSON.stringify([st.drawn, st.bigQr, st.celebrate, st.results, st.patterns, st.round]);
+      var sig = JSON.stringify([st.drawn, st.bigQr, st.celebrate, st.results, st.patterns, st.round, st.tematica || '', st.loteriaImgs || []]);
+      var mx = st.tematica === 'mexicana' && window.LOTERIA; // temática mexicana (Cote, 31 dic): cada número, una carta de lotería
       if (sig === last) return;
       last = sig;
       var title = { frida: 'El Bingo de Frida', kennedy: 'El Bingo de Mercado Kennedy', tobalaba: 'El Bingo de Tobalaba' }[st.theme] || String(st.name || '').replace(/^Los Juegos de /, 'El Bingo de '); // «El Bingo de <local>» no cambia (orden 15)
+      if (mx) title = LOTERIA.NOMBRE; // el nombre de loteria-cartas.js
       var pid = (st.patterns || [])[0] || '';
       var fig = FIG[pid] || (pid.length === 1 ? 'Figura ' + pid.toUpperCase() : pid);
       var drawn = st.drawn || [];
@@ -947,12 +966,14 @@
           '<div class="abs mid bq-sub" style="top:74rem">pon tu nombre, apellido y participa</div>';
       } else {
         var v = drawn.length ? drawn[drawn.length - 1] : null;
-        o += '<div class="ball">' + (v != null ? '<small>' + (st.format === 'numbers' ? letra(st, v) : '') + '</small><b>' + h(v) + '</b>' : '<small>&nbsp;</small><b class="soon' + tv('', ' fit') + '" style="font-size:' + tv('6', '5.6') + 'rem;margin-top:' + tv('4', '2.6') + 'rem">¡Ya comienza!</b>') + '</div>';
-        if (drawn.length > 1) { o += '<div class="abs prev">'; for (var k = drawn.length - 2; k >= 0 && k >= drawn.length - 7; k--) o += '<span>' + h(drawn[k]) + '</span>'; o += '</div>'; }
+        if (mx && v != null) o += '<div class="abs lcw">' + LOTERIA.html(v, '', st.loteriaImgs) + '</div>';
+        else o += '<div class="ball">' + (v != null ? '<small>' + (st.format === 'numbers' ? letra(st, v) : '') + '</small><b>' + h(v) + '</b>' : '<small>&nbsp;</small><b class="soon' + tv('', ' fit') + '" style="font-size:' + tv('6', '5.6') + 'rem;margin-top:' + tv('4', '2.6') + 'rem">¡Ya comienza!</b>') + '</div>';
+        if (drawn.length > 1) { o += '<div class="abs prev">'; for (var k = drawn.length - 2; k >= 0 && k >= drawn.length - 7; k--) o += mx ? LOTERIA.html(drawn[k], '', st.loteriaImgs, 'numero') : '<span>' + h(drawn[k]) + '</span>'; o += '</div>'; }
         o += '<div class="abs b-fig" style="top:58.5rem"><div class="mid fit">Figura: ' + h(fig) + '</div><div class="g-sub">' + drawn.length + ' de ' + (st.values || 75) + '</div></div>' + qrFoot();
       }
       putKeepQr(view, o);
       fitAll();
+      if (mx) LOTERIA.ajusta(view); // los nombres de las cartas, enteros
     }
     // La figura del bingo en grande unos segundos al elegirla (pedido de Cote, 24 nov: «en todos los dispositivos»)
     var figShown = 0;

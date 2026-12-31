@@ -31,6 +31,18 @@ for (const s of Object.values(db.sessions)) s.auto = { on: false, interval: 10, 
 // «Los Juegos de <evento>».
 const SALA_CON_LOCAL = false;
 const SALA_LOCAL = { frida: 'Frida', kennedy: 'Mercado Kennedy', tobalaba: 'Tobalaba' };
+// Bingo con temática mexicana (Cote, 31 dic): el bingo de siempre en que cada número es una carta de lotería. Se elige al
+// crear la sala (tematica: 'mexicana'); sin ella el bingo queda exactamente igual. Las cartas y el nombre: public/loteria-cartas.js
+const LOTERIA = require('./public/loteria-cartas.js');
+const LOTERIA_DIR = path.join(__dirname, 'public', 'img', 'loteria');
+let loteriaImgsAt = 0; let loteriaImgsList = [];
+const loteriaImgs = () => { // los dibujos que ya existen (img/loteria/NN.webp); se vuelve a mirar cada minuto
+  if (Date.now() - loteriaImgsAt < 60e3) return loteriaImgsList;
+  loteriaImgsAt = Date.now();
+  try { loteriaImgsList = fs.readdirSync(LOTERIA_DIR).map((f) => (/^(\d\d)\.webp$/.exec(f) || [])[1]).filter(Boolean).map(Number).filter((n) => n >= 1 && n <= 75).sort((x, y) => x - y); } catch (e) { loteriaImgsList = []; }
+  return loteriaImgsList;
+};
+const temaMx = (s) => !!s && s.tematica === 'mexicana';
 const SALA_TIPO = { frida: 'Tarde de juegos', kennedy: 'Noche de juegos', tobalaba: 'Noche de juegos' };
 const salaNombre = (v) => (SALA_TIPO[v] ? (SALA_CON_LOCAL ? `${SALA_TIPO[v]} de ${SALA_LOCAL[v]}` : SALA_TIPO[v]) : '');
 // Un nombre de sala «de siempre» de un local (Los Juegos de…, El Bingo de…, Noche/Tarde de juegos, con o sin local) pasa
@@ -238,6 +250,8 @@ function publicState(s, full = false) { // eslint-disable-line complexity
     auto: s.auto, cardsPerPlayer: s.cardsPerPlayer, totalCards: p.cards.length,
     players: Object.values(s.players).length,
     ...(full ? { current: currentGame(s) } : {}),
+    // Temática mexicana: la carta de cada número cantado (en el orden de drawn) y los dibujos que ya existen. Sin la temática, nada
+    ...(temaMx(s) ? { tematica: 'mexicana', cartas: s.drawn.map((v) => LOTERIA.nombre(v)), loteriaImgs: loteriaImgs() } : {}),
   };
 }
 // Los avisos se agrupan: si llegan muchos cambios seguidos (cientos de personas entrando o
@@ -633,6 +647,7 @@ function startSession(p, b) {
     auto: { on: false, interval: 10, stopOnWin: true },
     created: Date.now(), expires: Date.now() + SESSION_HOURS * 3600e3,
   };
+  if (!EVENTO && b.tematica === 'mexicana') s.tematica = 'mexicana'; // bingo con cartas de lotería (Cote, 31 dic); sin ella, la sala de siempre
   resetEvent(); // una sala nueva parte limpia: sin participantes ni roscos de jornadas anteriores
   db.sessions[s.id] = s;
   // Al crear la sala, las pantallas muestran la portada «KRB Stage · Sala de juegos» con el QR grande para que la gente
@@ -737,7 +752,7 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
 app.get('/api/sessions/:sid/host/state', (req, res) => { const s = hostSession(req, res); if (s) res.json(publicState(s, true)); });
 app.get('/api/sessions/:sid/host', (req, res) => {
   const s = hostSession(req, res);
-  if (s) res.json({ password: s.password, isPublic: s.isPublic, round: s.round, patterns: s.patterns, gc: s.gc || gcDefaults(), roundOver: roundOver(s), drawn: s.drawn.length, started: bingoStarted(s) });
+  if (s) res.json({ password: s.password, isPublic: s.isPublic, round: s.round, patterns: s.patterns, gc: s.gc || gcDefaults(), roundOver: roundOver(s), drawn: s.drawn.length, started: bingoStarted(s), ...(temaMx(s) ? { tematica: 'mexicana' } : {}) });
 });
 
 // Sesiones activas: a ellas llevan el enlace y el QR fijos
@@ -1805,11 +1820,13 @@ const cartonInfo = () => {
   if (st === 'bingo') {
     const p = db.projects[s.projectId] || {};
     out.title = SALA_LOCAL[s.theme] ? `El Bingo de ${SALA_LOCAL[s.theme]}` : String(s.name || '').replace(/^Los Juegos de /, 'El Bingo de '); // «El Bingo de <local>» no cambia
+    if (temaMx(s)) out.title = LOTERIA.NOMBRE; // temática mexicana: el nombre de loteria-cartas.js
     const v = s.drawn[s.drawn.length - 1];
     const per = (p.values || 75) / 5;
     const letter = (x) => (p.format === 'numbers' && p.headers ? String(p.headers)[Math.min(4, Math.floor((x - 1) / per))] || '' : '');
     out.big = v != null ? `${letter(v)} ${v}`.trim() : '¡Ya comienza!';
     out.small = v != null ? 'Último número' : 'Pon tu nombre y apellido y participa';
+    if (temaMx(s) && v != null) { out.carta = LOTERIA.nombre(v); out.small = `Último número · ${out.carta}`; } // la carta del número
     if (s.drawn.length > 1) out.lines.push(`Anteriores: ${s.drawn.slice(-6, -1).reverse().join(' · ')}`);
     const pat = (PATTERNS.byId || {})[(s.patterns || [])[0]];
     if (pat) out.lines.push(`Figura: ${pat.name}`);

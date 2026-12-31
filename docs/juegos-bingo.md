@@ -2,6 +2,18 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Bingo con temática mexicana: «Lotería Enchilada» (31 dic, sin publicar)
+
+- Pedido de Cote (31 dic, llamada): «quisiera que pudieras avanzar en una nueva sala que es con temática mexicana… primero quiero que desarrolles el juego del bingo con los 75 números, pero con la propuesta que habíamos hecho, que tiene que ver con el mezcalito, el gusano, eh, el chilaquil, puros monos animados que tengan que ver con México. Un bingo normal, pero que tenga sus números sean como una carta, por decirlo así.» Para los sábados en Frida Kahlo (Canta y Gana). Decisiones de Cote del mismo día: el nombre es **«Lotería Enchilada»**; cartas 2 «El Chile», 48 «El Cantarito», 55 «El Chilaquil» y 62 «El Mariachi Loco»; 67 y 75 quedan por ahora (las está decidiendo).
+- **Dónde se elige**: al crear la sala, casilla «Temática mexicana» en `#/nuevo` (plataforma) y en `/cc#/nuevo` (iPad viejo); queda en la sala (`s.tematica = 'mexicana'`) para todas sus rondas. Sin marcarla, la sala y el bingo quedan exactamente igual que siempre (el estado no cambia en nada). Las salas automáticas no la ponen.
+- **Mismas reglas**: 75 números, figuras, «Anda al público», ganador, desempate, festejo. Solo cambia cómo se ve cada número: **una carta de lotería** (número grande arriba, el dibujo al medio, el nombre abajo) en el tablero, el GC de OBS, la pantalla liviana (`pv.html`), el celular del público, el panel del animador y `/cc`. Las anteriores del tablero, del GC y de `pv.html` van como cartas chicas con el número; el tablero de los 75 números y el «Orden de salida» siguen con números.
+- **Cartón del público**: cada casilla con el número y el nombre de la carta (propuesta). `CARTON` en `public/loteria-cartas.js` lo cambia: `'ambos'`, `'numero'` (solo el número) o `'carta'` (solo la carta). Lo decide Cote.
+- **Un solo archivo**: `public/loteria-cartas.js` (ES5; lo usan `server.js`, `app.js`, `pv.html` y `cc.html`) tiene el nombre en pantalla (`NOMBRE`), las 75 cartas (`CARTAS`, número = carta) y la carta en HTML (`html()`); `ajusta()` achica la letra de un nombre que no cabe (nunca se corta).
+- **Dibujos**: todavía no hay (se harán cuando Cote apruebe el costo). Cada carta muestra el marco vacío (espacio punteado neutro). Al poner `public/img/loteria/NN.webp` (01 a 75), esa carta lo muestra sola: el servidor mira la carpeta cada minuto y manda la lista en el estado (`loteriaImgs`).
+- Estado del bingo con la temática: `tematica`, `cartas` (la carta de cada número de `drawn`, en el mismo orden) y `loteriaImgs`; `/api/carton` lleva `carta` y el título. CSS: al final de `styles.css` (`.lc`), de `tema-bingo.css` (letras del diseño nuevo) y en `pv.html` y `cc.html` (sin variables de CSS).
+- QR, «Escanea el código QR con tu celular», `sfx.tombola`, la figura en grande y los conejos: igual que en el bingo de siempre.
+- Prueba: `test/api/bingo-mexicano.test.js`.
+
 ## Reglas
 
 - **El cartón no desaparece con el bingo en juego** (Frida, 27 dic: una persona con Android contó que el cartón «se le desaparecía… y volvía a aparecer»; Code 0 vio en Twitch que a las 15:14:53 la pantalla pasó unos 30 s a «Último número» con el QR, y Cote confirmó que lo hizo él desde el panel): si ya salieron números y no hay ganador confirmado, el cartón sigue en el celular aunque la pantalla pase a QR, Show o Nada (`actOf()` en `app.js`). Al elegir otro juego el bingo se cierra como antes. Prueba en `test/api/bingo.test.js`.

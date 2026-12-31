@@ -5287,3 +5287,34 @@ body.anim .dc-opts.barra-abajo.alto { max-height: 50vh; }
 /* /animador, el aviso «📢 Instrucciones»: si es más alto que la pantalla (El último en pie), se baja dentro del aviso, como el
    de Las 500 Millas. Tocar cierra como antes; deslizar el dedo para bajar no es un toque y no lo cierra (diseñador, 28 dic) */
 #an-howto .an-card { max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+/* ---------- Bingo con temática mexicana (Cote, 31 dic): cada número cantado es una carta de lotería (loteria-cartas.js) ----------
+   Número grande arriba, el dibujo al medio (img/loteria/NN.webp; mientras no esté, el marco vacío) y el nombre abajo. Todo en
+   «em»: cada pantalla fija el tamaño de la carta con font-size. Sin la temática no se usa nada de esto */
+.lc { position: relative; display: inline-block; vertical-align: middle; box-sizing: border-box; width: 5em; height: 7em; padding: 0; font-size: 20px; background: #f7eedb; border: .14em solid #241812; border-radius: .16em; box-shadow: inset 0 0 0 .12em #f7eedb, inset 0 0 0 .2em #c0392b, 0 .3em .8em rgba(0, 0, 0, .35); color: #241812; text-align: center; line-height: 1; overflow: hidden; font-family: inherit; font-style: normal; }
+.lc > span { position: absolute; left: 8%; right: 8%; display: block; }
+.lc-num { top: 5%; height: 29%; font-size: 2.3em; font-weight: 900; line-height: .9; letter-spacing: -.02em; }
+.lc-art { top: 35%; bottom: 21%; box-sizing: border-box; border: .05em dashed rgba(36, 24, 18, .35); background: rgba(36, 24, 18, .06); }
+.lc-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.lc:not(.lc-vacia) .lc-art { border: 0; background: none; }
+.lc-name { bottom: 6%; height: 13%; font-size: .95em; font-weight: 800; line-height: .96; white-space: nowrap; }
+.lc-name > span { display: inline-block; vertical-align: middle; line-height: 1.1; white-space: nowrap; }
+.lc-sinnum .lc-art { top: 7%; }
+.lc-solonum .lc-num { top: 0; height: 100%; line-height: 3.04; }
+/* Tamaño de la carta en cada pantalla */
+#fb .lc.fbball { font-size: 6.2vh; }
+#fb .lc.fbprev, #gc .lc.gcprev { font-size: 1.25vh; margin: 0 .3vh; box-shadow: inset 0 0 0 .12em #f7eedb, inset 0 0 0 .2em #c0392b; }
+#gc .lc.gcball { font-size: 3.7vh; }
+.draws .lc { font-size: 24px; } .draws .lc.prev { font-size: 15px; }
+#now .lc.mid { flex: none; font-size: 17px; }
+/* En el cartón del público: número y carta en cada casilla (o solo uno de los dos: CARTON en loteria-cartas.js) */
+.cell.lcell { position: relative; padding: 0; }
+.lc.lc-cell { position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: auto; height: auto; font-size: inherit; background: none; border: 0; border-radius: 0; box-shadow: none; color: inherit; }
+.lc-cell > span { left: 3%; right: 3%; display: flex; align-items: center; justify-content: center; }
+.lc-cell .lc-num { top: 4%; height: 46%; font-size: 1.15em; line-height: 1; }
+.lc-cell .lc-art { top: 0; bottom: 0; left: 0; right: 0; border: 0; background: none; opacity: .45; }
+.lc-cell.lc-vacia .lc-art { display: none; }
+.lc-cell .lc-art img { object-fit: cover; }
+.lc-cell .lc-name { bottom: 4%; height: 46%; font-size: .5em; font-weight: 700; line-height: 1.05; white-space: normal; }
+.lc-cell .lc-name > span { display: block; white-space: normal; line-height: 1.05; }
+.lc-cell.lc-sinnum .lc-name { top: 8%; bottom: 8%; height: auto; font-size: .62em; }
+.lc-cell.lc-solonum .lc-num { top: 0; height: 100%; line-height: 1; }

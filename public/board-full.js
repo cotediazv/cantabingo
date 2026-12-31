@@ -81,7 +81,7 @@
       const previous = st.drawn.slice(-6, -1).reverse().map((v) => ballHTML(st, v, 'fbprev')).join('');
       setKeepQr($('#fb'), `
         <header class="fb-top">
-          <b class="fb-title">${esc(bingoName(st.name, st.theme))}</b>
+          <b class="fb-title">${esc(bingoName(st.name, st.theme, st.tematica))}</b>
           <span class="fb-pill"><span class="t2-emo">👥</span> <b>${st.players}</b> ${st.players === 1 ? 'participante' : 'participantes'}</span>
           <span class="fb-pill">Ronda <b>${st.round}</b></span>
           <span class="fb-pill"><b>${st.drawn.length}</b> de ${st.values}</span>
@@ -97,6 +97,7 @@
         </aside>`); // sin volver a cargar el QR (no se va a blanco con cada bolita)
       // El título entero (ej. «El Bingo de Mercado Kennedy»): si no cabe se achica la letra, nunca se corta con «…»
       fitTitle(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
+      if (st.tematica && window.LOTERIA) { const fb = $('#fb'); window.LOTERIA.ajusta(fb); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => window.LOTERIA.ajusta(fb)); } // temática mexicana: nombres enteros
       if (!inPlay) { inPlay = true; $('#fb').classList.add('t2-entra'); }
     };
 

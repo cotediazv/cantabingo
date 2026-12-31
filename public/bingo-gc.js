@@ -105,7 +105,7 @@
             $('#gc').className = `th-${st.theme}`;
             $('#gc').innerHTML = `<div class="gc-winlow ${w.length > 1 ? 'many' : ''} ${st.winConfirmed ? '' : 'hold'}"><span class="gc-winlow-tag">¡Bingo! · ${w.length > 1 ? 'Ganadores' : 'Ganador'}</span>
               <b style="--n:${w.slice(0, 4).map((r) => r.name || 'Participante').join(' · ').length}">${w.slice(0, 4).map((r) => esc(r.name || 'Participante')).join(' · ')}</b>
-              <small>${w.length > 1 ? esc(bingoName(st.name, st.theme)) : `Cartón #${st.startNumber + w[0].cardNo - 1}${w[0].place ? ` · ${esc(w[0].place)}` : ''} · ${esc(PATTERNS.byId[id].name)}`}</small></div>`;
+              <small>${w.length > 1 ? esc(bingoName(st.name, st.theme, st.tematica)) : `Cartón #${st.startNumber + w[0].cardNo - 1}${w[0].place ? ` · ${esc(w[0].place)}` : ''} · ${esc(PATTERNS.byId[id].name)}`}</small></div>`;
           } else $('#gc').innerHTML = winScreenHTML(st);
         }
         return;
@@ -130,7 +130,7 @@
       }
       bigShown = false;
       setKeepQr($('#gc'), `
-        <header class="gc-top"><b class="gc-title">${esc(bingoName(st.name, st.theme))}</b>${st.gc.top ? `<span class="gc-sub">${esc(st.gc.top)}</span>` : ''}</header>
+        <header class="gc-top"><b class="gc-title">${esc(bingoName(st.name, st.theme, st.tematica))}</b>${st.gc.top ? `<span class="gc-sub">${esc(st.gc.top)}</span>` : ''}</header>
         <div class="gc-bunting">${bunting}</div>
         <div class="gc-people"><span class="t2-emo">👥</span> <b>${st.players}</b> ${st.players === 1 ? 'participante' : 'participantes'}</div>
         ${nextUpHTML()}
@@ -148,6 +148,7 @@
       // El título también (ej. «El Bingo de Mercado Kennedy»), antes que la frase, que usa el espacio que él deja
       fitTop();
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTop);
+      if (st.tematica && window.LOTERIA) { const gc = $('#gc'); window.LOTERIA.ajusta(gc); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => window.LOTERIA.ajusta(gc)); } // temática mexicana: nombres enteros
       if (!inPlay) { inPlay = true; $('#gc').classList.add('t2-entra'); }
     };
 

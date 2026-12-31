@@ -347,3 +347,6 @@ html.t2 #fb .fb-idle-auto { grid-area: a; justify-self: start; display: block; w
   html.t2 #fb .fb-idle.fb-invita .fb-idle-qr .qr { width: 46vw; height: 46vw; }
   html.t2 #fb .fb-idle-auto { justify-self: center; height: 9vh; }
 }
+/* Bingo con temática mexicana (Cote, 31 dic): las cartas de lotería con las letras del diseño nuevo */
+html.t2 #fb .lc-num, html.t2 #gc .lc-num, html.t2 body[data-view="jugar"] .lc-num { font-family: var(--t-disp); }
+html.t2 #fb .lc-name, html.t2 #gc .lc-name, html.t2 body[data-view="jugar"] .lc-name { font-family: var(--t-txt); }
