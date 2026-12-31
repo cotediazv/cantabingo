@@ -121,7 +121,7 @@ test('El Rosko normal sigue igual: completar las letras gana al tiro y sin pregu
   await srv.admin.del(`/api/wheels/${id}`);
 });
 
-test('Sala mexicana: los tres juegos aparecen solo en Manual y solo con la temática mexicana', async () => {
+test('Sala mexicana: los tres juegos aparecen solo con la temática mexicana', async () => {
   let sid = await openMx('');
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   let g = await srv.ok('GET', '/api/gamedraw');
@@ -133,7 +133,7 @@ test('Sala mexicana: los tres juegos aparecen solo en Manual y solo con la temá
   g = await srv.ok('GET', '/api/gamedraw');
   assert.equal(g.mexicana, true);
   assert.deepEqual(g.mx, ['roskofrida', 'despecho', 'verdad']);
-  assert.ok(!(g.options || []).includes('verdad')); // el sorteo y la votación del juego no cambian
+  assert.ok(g.games.includes('verdad')); // también en el sorteo y la votación (Cote, 31 dic: «Sí, suma los tres»)
   // El Rosko de Frida: el sorteo de concursantes con su nombre
   await srv.admin.post('/api/gamedraw/free', { game: 'roskofrida' });
   assert.equal((await srv.ok('GET', '/api/raffle')).frida, true);
@@ -147,7 +147,7 @@ test('Sala mexicana: los tres juegos aparecen solo en Manual y solo con la temá
   await close(sid);
 });
 
-test('Sala mexicana (Cote, 31 dic): sin El Rosko, El Festival, ¿Quién quiere ser ganador? ni Las 500 Millas en Manual, sorteo y votación', async () => {
+test('Sala mexicana (Cote, 31 dic): cinco juegos en Manual, sorteo y votación; sin El Rosko, El Festival, ¿Quién quiere ser ganador? ni Las 500 Millas', async () => {
   const FUERA = ['rosco', 'festival', 'desafio', 'carrera'];
   // sala normal: los seis juegos de siempre
   let sid = await openMx('');
@@ -164,33 +164,48 @@ test('Sala mexicana (Cote, 31 dic): sin El Rosko, El Festival, ¿Quién quiere s
   assert.equal(v.intro.last, undefined);
   await srv.admin.post('/api/gamevote/reset');
   await close(sid);
-  // sala mexicana: Lotería (bingo), El objeto más extraño y sus tres juegos
+  // sala mexicana: Lotería (bingo), El objeto más extraño y sus tres juegos («Sí, suma los tres»)
+  const CINCO = ['bingo', 'objeto', 'roskofrida', 'despecho', 'verdad'];
   sid = await openMx();
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   g = await srv.ok('GET', '/api/gamedraw');
-  assert.deepEqual(g.games, todos.filter((k) => !FUERA.includes(k)));
+  assert.deepEqual(g.games, CINCO);
   assert.ok(g.games.includes('bingo') && g.games.includes('objeto'));
   assert.deepEqual(g.mx, ['roskofrida', 'despecho', 'verdad']);
   for (const k of FUERA) assert.equal((await srv.admin.call('POST', '/api/gamedraw/free', { game: k })).status, 400, k);
   await srv.admin.post('/api/gamedraw/free', { game: 'objeto' });
-  // sorteo: solo entre los que quedan
+  // sorteo: entre los cinco (los cuatro sacados nunca); con muchas vueltas salen los cinco
   await srv.admin.post('/api/gamedraw/mode', { how: 'sorteo' });
-  for (let i = 0; i < 4; i++) {
+  await srv.admin.post('/api/gamedraw/ready');
+  assert.deepEqual([...(await srv.ok('GET', '/api/gamedraw')).ready.pool].sort(), [...CINCO].sort()); // los cinco pueden salir
+  const salieron = new Set();
+  for (let i = 0; i < 60 && salieron.size < 5; i++) {
     const r = await srv.admin.call('POST', '/api/gamedraw', {});
     if (r.status !== 200) break;
-    const d = await srv.ok('GET', '/api/gamedraw');
-    const ult = d.last && d.last.game;
-    if (ult) assert.ok(!FUERA.includes(ult), ult);
+    const ult = (await srv.ok('GET', '/api/gamedraw')).last.game;
+    assert.ok(CINCO.includes(ult), ult);
+    salieron.add(ult);
   }
-  // votación: solo esos juegos, y la presentación con 4 pasos (reglas, Lotería Enchilada, El objeto más extraño, ¡A votar!)
+  assert.deepEqual([...salieron].sort(), [...CINCO].sort());
+  // elegir uno directo en el sorteo: también los de la sala mexicana; los sacados no
+  await srv.admin.post('/api/gamedraw/ready');
+  assert.equal((await srv.admin.call('POST', '/api/gamedraw/pick', { game: 'rosco' })).status, 400);
+  await srv.admin.post('/api/gamedraw/pick', { game: 'verdad' });
+  assert.equal((await srv.ok('GET', '/api/gamedraw')).last.game, 'verdad');
+  // votación: los cinco, y la presentación con 7 pasos (reglas, los cinco juegos, ¡A votar!)
   await srv.admin.post('/api/gamedraw/mode', { how: 'votacion' });
   await srv.admin.post('/api/gamevote/intro');
   v = await srv.ok('GET', '/api/gamevote');
   assert.equal(v.mexicana, true);
-  assert.deepEqual(v.options, g.games);
-  assert.equal(v.intro.last, 3);
-  for (let i = 0; i < 6; i++) await srv.admin.call('POST', '/api/gamevote/next', {});
-  assert.equal((await srv.ok('GET', '/api/gamevote')).intro.current, 3);
+  assert.deepEqual(v.options, CINCO);
+  for (const k of FUERA) assert.ok(!v.options.includes(k), k);
+  assert.equal(v.intro.last, 6);
+  for (let i = 0; i < 9; i++) await srv.admin.call('POST', '/api/gamevote/next', {});
+  assert.equal((await srv.ok('GET', '/api/gamevote')).intro.current, 6);
+  // la presentación de la sala mexicana tiene una lámina por juego
+  const GI = {}; require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'public', 'gameintro.js'), 'utf8'), GI);
+  assert.deepEqual(Array.from(GI.GAME_INTRO.slides('Frida', true), (x) => x.key), ['reglas', ...CINCO, 'votar']);
+  assert.equal(GI.GAME_INTRO.slides('Frida').length, 8); // la de siempre, igual
   await srv.admin.post('/api/gamevote/reset');
   // /api/tema avisa a las pantallas
   assert.equal((await srv.ok('GET', '/api/tema')).mx, true);

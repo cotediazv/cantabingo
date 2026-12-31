@@ -372,7 +372,7 @@ function noteOf(x, d) { return Number(x).toFixed(d === 2 ? 2 : 1).replace('.', '
 // Cómo se elige el juego (pedido de Cote, 21 nov): «Manual», «Por sorteo» o «Por votación»
 function howOf(g) { return g ? (g.how || (g.free ? 'manual' : 'sorteo')) : 'sorteo'; }
 // Votación del juego: 30 s, gana el que pasa la mitad de los votos; si no, segunda vuelta entre los 2 primeros
-var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
+var GVC = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a', roskofrida: '#e4007c', despecho: '#c2185b', verdad: '#ff7a1a' }; // sala mexicana: sus juegos
 function gvPct(n, t) { return t ? (n * 100) / t : 0; }
 function gvFmt(p) { var r = Math.round(p); return (r === 50 && p !== 50 ? p.toFixed(1).replace('.', ',') : r) + '%'; }
 function votos(n) { return n + (n === 1 ? ' voto' : ' votos'); }
@@ -426,8 +426,8 @@ function nav(current, inGame, lobby) {
       var played = note && g && g.played && g.played.indexOf(gk) >= 0;
       r += btn(gameIcon(gk) + '<br>' + h(gameName(gk)) + (played ? '<br><small style="color:#3fe08f">fuera del próximo sorteo</small>' : ''), 'game', d('g', gk), 'game' + (gk === current ? ' cur' : '') + (played ? ' played' : ''));
     }
-    // sala mexicana: solo en «Manual» (note es false en Manual)
-    if (!note && g && g.mx) for (var mk = 0; mk < MX.length; mk++) if (g.mx.indexOf(MX[mk][0]) >= 0) r += btn(MX[mk][1] + '<br>' + h(MX[mk][2]), 'game', d('g', MX[mk][0]), 'game' + (MX[mk][0] === current ? ' cur' : ''));
+    // sala mexicana: sus tres juegos, en Manual y también en el sorteo (Cote, 31 dic: «Sí, suma los tres»)
+    if (g && g.mx) for (var mk = 0; mk < MX.length; mk++) if (g.mx.indexOf(MX[mk][0]) >= 0) { var mp = note && g.played && g.played.indexOf(MX[mk][0]) >= 0; r += btn(MX[mk][1] + '<br>' + h(MX[mk][2]) + (mp ? '<br><small style="color:#3fe08f">fuera del próximo sorteo</small>' : ''), 'game', d('g', MX[mk][0]), 'game' + (MX[mk][0] === current ? ' cur' : '') + (mp ? ' played' : '')); }
     return r + '</div>';
   };
   // Karaoke en «Manual» (Cote, 26 dic): lleva a los botones del GC Light del local de la sala abierta, con «Volver al juego»

@@ -1515,7 +1515,9 @@ const salaMx = () => Object.values(db.sessions).some((s) => s.tematica === 'mexi
 // más extraño «sí podría ser». Con la temática, esos cuatro no están ni en Manual, ni en el sorteo, ni en la votación del juego
 // (drawGames); sin la temática, DRAW_GAMES de siempre
 const MX_FUERA = ['rosco', 'festival', 'desafio', 'carrera'];
-const drawGames = () => (salaMx() ? DRAW_GAMES.filter((x) => !MX_FUERA.includes(x)) : DRAW_GAMES);
+// Cote, 31 dic: «Sí, suma los tres»: en la sala mexicana, el sorteo y la votación ofrecen cinco juegos: la Lotería Enchilada,
+// El objeto más extraño, El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad
+const drawGames = () => (salaMx() ? [...DRAW_GAMES.filter((x) => !MX_FUERA.includes(x)), ...MX_GAMES] : DRAW_GAMES);
 db.gameDraw ||= { played: [], last: null };
 if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.last.game] : []; db.gameDraw.rule2 = true; }
 // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez… Si yo aplico sorteo, es la vez que aprieto
@@ -1601,6 +1603,10 @@ const startGame = (game) => {
   if (game === 'desafio') desafio.fresh();
   if (game === 'rosco') { raffleApi.fresh(); db.roskoFrida = false; } // El Rosko de nuevo: sin los anotados del rosko anterior (y el de siempre, no el de Frida)
   if (game === 'carrera') carreraApi.fresh();
+  // Sala mexicana (31 dic): también salen en el sorteo y la votación
+  if (game === 'roskofrida' && !roscoRef.inPlay()) { raffleApi.fresh(); db.roskoFrida = true; }
+  if (game === 'despecho') startContest('despecho');
+  if (game === 'verdad') verdadApi.fresh();
 };
 // Cada pestaña permite solo su forma de elegir
 const notFree = (res) => {
@@ -1698,7 +1704,7 @@ const GV_MS = 30000;
 // Presentación antes de votar (pedido de Cote, 21 nov): las reglas para el público y cada juego con su dibujo, una lámina
 // cada 10 s (public/gameintro.js); el animador puede adelantar («Siguiente») o iniciar la votación cuando quiera
 const INTRO_MS = 10000; const INTRO_LAST = 7; // reglas, los 6 juegos (El Gran Premio desde el 13 dic) y «¡A votar!»
-const introLast = () => (salaMx() ? 3 : INTRO_LAST); // sala mexicana (31 dic): reglas, Lotería Enchilada, El objeto más extraño y «¡A votar!»
+const introLast = () => (salaMx() ? 6 : INTRO_LAST); // sala mexicana (31 dic): reglas, sus 5 juegos y «¡A votar!»
 // Paso a paso (pedido de Cote, 24 nov: «que las maneje el animador, para que sea fluido»): ya no avanzan solas
 const introStep = (g) => (g.intro ? Math.min(introLast(), g.intro.step || 0) : 0);
 function gvBlank() {

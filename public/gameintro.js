@@ -5,12 +5,16 @@
 // antiguos. Los dibujos son SVG; en la plataforma completa se mueven con las animaciones de styles.css (.gi …).
 (function (root) {
   var MS = 10000;
-  var C = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
-  // mx: sala mexicana (Cote, 31 dic): solo sus juegos del sorteo y la votación (Lotería Enchilada y El objeto más extraño)
+  var C = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a', roskofrida: '#e4007c', despecho: '#c2185b', verdad: '#ff7a1a' };
+  // mx: sala mexicana (Cote, 31 dic: «Sí, suma los tres»): sus cinco juegos del sorteo y la votación (Lotería Enchilada, El objeto
+  // más extraño, El Rosko de Frida, Festival del Despecho y La Hora de la Verdad)
   function slides(venueShort, mx) {
     if (mx) {
       var all = slides(venueShort);
-      return [all[0], { key: 'bingo', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero la figura: línea, cuatro esquinas, cartón lleno…'] }, all[4], all[7]];
+      return [all[0], { key: 'bingo', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero el cartón lleno'] }, all[4],
+        { key: 'roskofrida', icon: '🌺', title: 'El Rosko de Frida', lines: ['Te inscribes desde el celular y sorteamos 3 concursantes', 'Una pregunta por cada letra de F-R-I-D-A, sobre la vida y obra de Frida Kahlo', 'Gana quien acierta más. Tú juegas la Trivia desde el celular'] },
+        { key: 'despecho', icon: '💔', title: 'Festival del Despecho', lines: ['Concurso de karaoke de canciones de despecho: te inscribes desde el celular con tu canción', 'Cantas y el público pone nota del 1 al 10', 'Gana el mejor promedio'] },
+        { key: 'verdad', icon: '🔥', title: 'La Hora de la Verdad', lines: ['Te inscribes desde el celular y sorteamos quién sube', 'El animador le hace 2 o 3 preguntas picantes', 'El público vota en el celular «Le creo» o «No le creo»: si le creen, gana el premio'] }, all[7]];
     }
     return [
       { key: 'reglas', icon: '🗳️', title: '¡Tú eliges el próximo juego!', lines: ['Entra a la sala escaneando el código QR', 'Cuando parta la votación, toca en tu celular el juego que quieres', 'Tienes 30 segundos y puedes cambiar tu voto', 'Gana el que tenga más de la mitad de los votos. Si ninguno completa el quórum, habrá segunda vuelta entre los dos más votados.'] },
@@ -36,6 +40,8 @@
     return o;
   }
   function art(key) {
+    if (key === 'roskofrida') key = 'rosco'; // sala mexicana: el dibujo de El Rosko y el de El Festival
+    if (key === 'despecho') key = 'festival';
     var s = '<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" font-family="Fredoka, Arial, sans-serif" font-weight="700">';
     if (key === 'reglas') {
       s += '<rect x="22" y="6" width="74" height="128" rx="13" fill="#1b1838" stroke="#ffffff" stroke-width="3"/><rect x="48" y="12" width="22" height="4" rx="2" fill="#ffffff" opacity=".5"/>' +
@@ -86,6 +92,11 @@
           '<text x="' + tx + '" y="' + (ty + 40) + '" text-anchor="middle" font-size="42" font-weight="900" font-style="italic" fill="#ffffff">' + tags[n][3] + '</text></g>';
       }
       return '<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image href="/img/lamina-500-millas.jpg" xlink:href="/img/lamina-500-millas.jpg" x="0" y="0" width="1280" height="720"/>' + t + '</svg>';
+    } else if (key === 'verdad') { // La Hora de la Verdad: el celular con «Le creo» y «No le creo»
+      s += '<rect x="70" y="6" width="80" height="128" rx="13" fill="#1b1838" stroke="#ffffff" stroke-width="3"/>' +
+        '<rect class="gi-pulse" x="80" y="40" width="60" height="30" rx="8" fill="#2e9e4f"/><text x="110" y="61" text-anchor="middle" font-size="13" fill="#ffffff">Le creo</text>' +
+        '<rect x="80" y="80" width="60" height="30" rx="8" fill="#d7263d"/><text x="110" y="100" text-anchor="middle" font-size="11" fill="#ffffff">No le creo</text>' +
+        '<text x="110" y="28" text-anchor="middle" font-size="18" fill="' + C.verdad + '">🔥</text>';
     } else {
       var ks = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; var hs = [62, 96, 48, 30, 74, 84];
       for (var k = 0; k < 6; k++) s += '<rect class="gi-bar" style="animation-delay:' + (k * 0.2).toFixed(1) + 's" x="' + (26 + k * 29) + '" y="' + (120 - hs[k]) + '" width="22" height="' + hs[k] + '" rx="6" fill="' + C[ks[k]] + '"/>';

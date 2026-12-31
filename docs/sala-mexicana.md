@@ -11,12 +11,14 @@
 
 ## Juegos de la sala mexicana (Cote, 31 dic, segunda vuelta) — vigente
 
-- **Fuera**: El Rosko, El Festival de Frida, ¿Quién quiere ser ganador? y Las 500 Millas no aparecen en Manual, sorteo, votación
-  ni `/cc` de la sala mexicana (`MX_FUERA`, `drawGames()` en `server.js`; el panel y `/cc` esconden los que no vienen en
-  `games` de `/api/gamedraw`). **Quedan** la Lotería Enchilada (el bingo), El objeto más extraño y, solo en Manual, El Rosko de
-  Frida, el Festival del Despecho y La Hora de la Verdad; El último en pie sigue como «Juego en prueba».
-- El sorteo y la votación de la sala mexicana son entre la Lotería Enchilada y El objeto más extraño; la presentación antes de
-  votar tiene 4 láminas (reglas, Lotería Enchilada, El objeto más extraño, «¡A votar!»).
+- **Cinco juegos en Manual, sorteo y votación** (Cote, 31 dic: «Sí, suma los tres»): la Lotería Enchilada (el bingo), El
+  objeto más extraño, El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad (`drawGames()` en `server.js`: sin
+  `MX_FUERA` y con `MX_GAMES`; `startGame()` prepara los tres de la sala mexicana también cuando salen en el sorteo o la
+  votación). El panel (`.g-mx`), `/cc`, `pv.html` y la presentación antes de votar los muestran.
+- **Fuera**: El Rosko, El Festival de Frida, ¿Quién quiere ser ganador? y Las 500 Millas no aparecen en Manual, sorteo,
+  votación ni `/cc` de la sala mexicana (`MX_FUERA`). El último en pie sigue como «Juego en prueba».
+- La presentación antes de votar tiene 7 láminas: reglas, los cinco juegos y «¡A votar!» (`introLast()` = 6;
+  `GAME_INTRO.slides(local, true)`).
 - Bingo → «Lotería Enchilada» en todo lo que se ve, estética mexicana (`public/tema-mexicana.css`), carta grande en el panel,
   QR chico, las 54 láminas, cartón 4x4 T A C O como álbum (se gira y aparece la lámina), siempre a cartón lleno y lista única de cartas:
   `docs/juegos-bingo.md` («Segunda vuelta»).
@@ -90,6 +92,8 @@
 - Lo único que choca es el final de `public/styles.css` (las dos ramas agregan CSS al final): se dejan los dos bloques.
 
 ## Historia
+
+- 31 dic: el sorteo y la votación de la sala mexicana eran solo entre la Lotería Enchilada y El objeto más extraño (presentación de 4 láminas); El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad, solo en Manual. Cambiado el mismo día: los cinco en todas partes.
 
 - 31 dic (primera vuelta): en la sala mexicana seguían todos los juegos de siempre (El Rosko, El Festival, ¿Quién quiere
   ser ganador?, Las 500 Millas) en Manual, sorteo y votación. Reemplazado el mismo día (arriba).

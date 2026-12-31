@@ -3,7 +3,7 @@
 // ninguno lo logra, hay segunda vuelta entre los 2 primeros. En el tablero y en el GC: un gráfico en círculo por juego,
 // con su porcentaje y sus votos. Servidor: /api/gamevote en server.js (escenario «votojuego»).
 (() => {
-  const COLORS = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a' };
+  const COLORS = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a', roskofrida: '#e4007c', despecho: '#c2185b', verdad: '#ff7a1a' }; // sala mexicana: sus juegos
   const C = 2 * Math.PI * 42; // largo del anillo (radio 42 en un cuadro de 100)
   const pctOf = (n, total) => (total ? (n * 100) / total : 0);
   // Porcentaje entero; justo en torno al 50 % va con un decimal, para que se vea si pasó la mitad o no
