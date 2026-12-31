@@ -1,7 +1,7 @@
 /* Festival del Despecho (sala mexicana de los sábados en Frida Kahlo): la lista de canciones. Cote, 31 dic: «debería ser de
    una lista», «La lista tiene que ser de 30 canciones», «Partiendo por Rata de dos patas… Yo no soy esa mujer».
-   LISTA EN UN SOLO LUGAR: para cambiar una canción, se cambia solo aquí (canción | artista, una por línea). La usan el
-   servidor (vote.js) y el celular (vote-ui.js). Propuesta del 31 dic, todavía sin aprobar por Cote. */
+   Cote, 31 dic (después): sin lista fija; cada persona escribe la canción que quiera, «al igual que un karaoke». Esta
+   lista queda solo como ejemplos para la sala simulada (simulador-mx.js); el juego no la usa. */
 (function (root) {
   var RAW = [
     'Rata de dos patas | Paquita la del Barrio',

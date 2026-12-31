@@ -27,7 +27,7 @@
   // Para leer al partir cada juego (pedido de Cote)
   const howtoLines = (st) => (isK(st) ? [
     `${st.max} participantes cantan. Si se inscriben más, sorteo.`,
-    ...(st.variante === 'despecho' ? ['Canciones de despecho: cada uno elige la suya de la lista.'] : []), // Festival del Despecho (Cote, 31 dic)
+    ...(st.variante === 'despecho' ? ['Canciones de despecho: cada uno escribe la que quiera.'] : []), // Festival del Despecho (Cote, 31 dic)
     'Canciones cortas.',
     'Todos votan desde las mesas: nota del 1 al 10.',
     'Al terminar la votación, se muestran en pantalla <b>5 notas del público al azar</b>, que no determinan el promedio. El promedio se conoce al final del concurso.',

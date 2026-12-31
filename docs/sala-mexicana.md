@@ -39,10 +39,9 @@
 ## Festival del Despecho
 
 - El Festival de siempre con la variante `despecho` (`vote.js`): se llama **«Festival del Despecho»** en todo lo que se ve.
-- **Las canciones salen de una lista de 30** (Cote: «debería ser de una lista»; «La lista tiene que ser de 30 canciones»;
-  «Partiendo por Rata de dos patas… Yo no soy esa mujer»): cada inscrito elige la suya en el celular. La lista está en un solo
-  archivo fácil de editar: `public/despecho-canciones.js` (una línea por canción: `Canción | Artista`). **Propuesta: falta que
-  Cote apruebe la lista.**
+- **Cada persona escribe la canción que quiera** (Cote, 31 dic: sin lista fija, «al igual que un karaoke»), igual que en
+  El Festival de Frida: canción y artista, con la ayuda de búsqueda. `public/despecho-canciones.js` queda solo como ejemplos
+  para la sala simulada. (Antes, el mismo 31 dic: lista fija de 30 canciones; se sacó.)
 - Lo demás, igual que El Festival (cupos, sorteo, notas del 1 al 10, resultados, ganador).
 
 ## La Hora de la Verdad
@@ -58,14 +57,14 @@
   confeti en el GC (`festejo`) y «📣 Para anunciar» en el panel. Si gana «No le creo», no hay premio.
 - **Empate**: se vota de nuevo («🗳️ Votar de nuevo»). (Duda para Cote: otra regla de empate.)
 - Escenario `verdad` (`db.verdad`; `verdadRev`/`verdadGen` en el estado de la sala; `/api/verdad`, `/api/verdad/host`,
-  `/api/verdad/join`, `/api/verdad/vote`). También en `/cc` (`#/verdad`), `pv.html`, la sala simulada (`simulador-mx.js`, aparte: `simulador.js` no se toca porque es el mismo archivo del motor de `/gps`, con resumen fijo; también inscribe en el Despecho con canciones de la lista) y
+  `/api/verdad/join`, `/api/verdad/vote`). También en `/cc` (`#/verdad`), `pv.html`, la sala simulada (`simulador-mx.js`, aparte: `simulador.js` no se toca porque es el mismo archivo del motor de `/gps`, con resumen fijo; también inscribe en el Despecho con canciones escritas) y
   los conejos de las pantallas.
 
 ## Pruebas
 
 - `test/api/sala-mexicana.test.js`: banco de Frida, el Rosko de Frida (completar no gana, más correctas, empate a tres con
   preguntas extra repetidas), El Rosko normal igual, los juegos solo en Manual y con la temática, el Festival del Despecho
-  (nombre, lista, canción de la lista) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate).
+  (nombre, canción escrita por cada uno) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate).
 
 ## Juntar con la Lotería Enchilada (rama `claude/sala-mexicana`)
 

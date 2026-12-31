@@ -4,7 +4,6 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('../helpers');
 const FRIDA = require('../../questions-frida.js');
-const DESPECHO = require('../../public/despecho-canciones.js');
 const VERDAD = require('../../questions-verdad.js');
 
 let srv;
@@ -142,9 +141,7 @@ test('Sala mexicana: los tres juegos aparecen solo en Manual y solo con la temá
   await close(sid);
 });
 
-test('Festival del Despecho: su nombre, la lista de 30 canciones y la canción elegida de la lista', async () => {
-  assert.equal(DESPECHO.LISTA.length, 30);
-  assert.equal(DESPECHO.LISTA[0].cancion, 'Rata de dos patas');
+test('Festival del Despecho: su nombre y cada uno escribe la canción que quiera, como en un karaoke', async () => {
   const sid = await openMx();
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'despecho' });
@@ -152,18 +149,18 @@ test('Festival del Despecho: su nombre, la lista de 30 canciones y la canción e
   assert.equal(v.mode, 'karaoke');
   assert.equal(v.variante, 'despecho');
   assert.equal(v.title, 'Festival del Despecho');
-  assert.equal(v.lista.length, 30);
+  assert.equal(v.lista, undefined); // sin lista fija (Cote, 31 dic)
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'voto');
   assert.deepEqual((await srv.ok('GET', '/api/gamedraw')).enCurso || [], []);
   await srv.admin.post('/api/vote/host', { action: 'signup', on: true });
   const ana = await srv.join(sid, 'ANA', 'UNO');
   const beto = await srv.join(sid, 'BETO', 'DOS');
-  assert.equal((await srv.call('POST', '/api/vote/join', { sid, token: ana.token, song: 'Otra', artist: 'Nadie' })).status, 400); // la canción sale de la lista
-  await srv.ok('POST', '/api/vote/join', { sid, token: ana.token, pick: 0 });
-  await srv.ok('POST', '/api/vote/join', { sid, token: beto.token, pick: 1 });
+  assert.equal((await srv.call('POST', '/api/vote/join', { sid, token: ana.token, pick: 0 })).status, 400); // ya no se elige de una lista
+  await srv.ok('POST', '/api/vote/join', { sid, token: ana.token, song: 'Rata de dos patas', artist: 'Paquita la del Barrio' });
+  await srv.ok('POST', '/api/vote/join', { sid, token: beto.token, song: 'Cualquier canción', artist: 'Quien sea' });
   v = await srv.admin.get('/api/vote/host');
   assert.match(v.players[0].thing, /Rata de dos patas/);
-  assert.ok(v.players[1].thing.includes(DESPECHO.LISTA[1].cancion));
+  assert.match(v.players[1].thing, /Cualquier canción · Quien sea/);
   assert.deepEqual((await srv.ok('GET', '/api/gamedraw')).enCurso, ['despecho']);
   await srv.admin.post('/api/vote/host', { action: 'title', title: 'Otro nombre' });
   assert.equal((await srv.ok('GET', '/api/vote')).title, 'Festival del Despecho'); // el nombre no cambia

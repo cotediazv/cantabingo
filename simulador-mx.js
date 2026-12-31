@@ -1,10 +1,12 @@
 // Sala simulada para los juegos de la sala mexicana (Cote, 31 dic). simulador.js no se toca (es el mismo archivo del motor
 // de /gps, con su resumen fijo); este módulo aparte hace jugar a las mismas personas virtuales (db.sim.bots):
-//   - Festival del Despecho: algunas se inscriben eligiendo una canción de la lista (simulador.js manda canción y artista
-//     escritos, que el Despecho no acepta). Las notas del 1 al 10 y la final las sigue votando simulador.js.
+//   - Festival del Despecho: algunas se inscriben escribiendo una canción de despecho (de los ejemplos de
+//     public/despecho-canciones.js). Las notas del 1 al 10 y la final las sigue votando simulador.js.
 //   - La Hora de la Verdad: algunas se inscriben y todas votan «Le creo» o «No le creo».
 // El Rosko de Frida no necesita nada aparte: la Trivia del Rosko la contesta simulador.js como en El Rosko.
 module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
+  const EJ = require('./public/despecho-canciones.js').LISTA;
+  const ejemplo = () => { const c = EJ[Math.floor(Math.random() * EJ.length)]; return { song: c.cancion, artist: c.artista }; };
   const base = `http://127.0.0.1:${port}`;
   const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -25,7 +27,7 @@ module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
     if (stage === 'voto' && v && v.variante === 'despecho' && v.phase === 'voting' && v.signup) {
       for (const b of bots) {
         if (!once(`desp:${v.gen}:${b.token}`) || !chance(0.08)) continue;
-        later(delay(b, 3, 30), () => post('/api/vote/join', { sid, token: b.token, pick: Math.floor(Math.random() * listaLargo) }));
+        later(delay(b, 3, 30), () => post('/api/vote/join', { sid, token: b.token, ...ejemplo() }));
       }
     }
     // La Hora de la Verdad
