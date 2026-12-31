@@ -52,8 +52,8 @@ test('canal: videos de la carpeta de Drive, bajados una vez y en orden', async (
   await srv.admin.post('/api/canal/actualizar');
   const k = await srv.ok('GET', '/api/canal/kennedy');
   assert.equal(k.fuente, 'carpeta'); assert.deepEqual(k.lista.map((x) => x.nombre), ['01 intro.mp4', '02 show.mp4']);
+  // el video se pide directo a Drive (redirección) y llega por partes (streaming)
   const v = await fetch(srv.url + k.lista[0].url); assert.equal(v.status, 200); assert.equal((await v.arrayBuffer()).byteLength, 2048);
-  // por partes (streaming): el «Range» llega a Drive y vuelve 206
   const p = await fetch(srv.url + k.lista[0].url, { headers: { range: 'bytes=0-99' } });
   assert.equal(p.status, 206); assert.equal((await p.arrayBuffer()).byteLength, 100);
   // solo videos de la carpeta

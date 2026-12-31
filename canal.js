@@ -122,25 +122,13 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
 
   app.get('/canal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal.html')));
 
-  // El video, por partes desde Drive (streaming): se reenvía el «Range» del aparato y se devuelve lo que Drive entrega
-  app.get('/canal-video/:id', async (req, res) => {
+  // El video: el aparato lo pide directo a Drive (redirección), que lo entrega por partes (streaming). No pasa por el
+  // servidor de la Sala: un mix de 2,8 GB repetido todo el día por Render costaría mucho en tráfico
+  app.get('/canal-video/:id', (req, res) => {
     const id = String(req.params.id);
     if (!/^[\w-]+$/.test(id) || !conocidos().has(id)) return res.status(404).end(); // solo videos de la carpeta
-    const ctrl = new AbortController();
-    req.on('close', () => ctrl.abort());
-    try {
-      const h = {};
-      if (req.headers.range) h.range = req.headers.range;
-      const d = await fetch(DESCARGA + encodeURIComponent(id), { headers: h, redirect: 'follow', signal: ctrl.signal });
-      const tipo = d.headers.get('content-type') || '';
-      if (!d.ok || /text\/html/.test(tipo)) return res.status(502).end();
-      res.status(d.status);
-      for (const k of ['content-range', 'content-length', 'accept-ranges']) { const v = d.headers.get(k); if (v) res.set(k, v); }
-      res.set('content-type', /^video\//.test(tipo) ? tipo : 'video/mp4');
-      res.set('Cache-Control', 'public, max-age=3600');
-      const { Readable } = require('stream');
-      Readable.fromWeb(d.body).on('error', () => res.end()).pipe(res);
-    } catch (e) { if (!res.headersSent) res.status(502).end(); else res.end(); }
+    res.set('Cache-Control', 'no-store');
+    res.redirect(302, DESCARGA + encodeURIComponent(id));
   });
 
   app.get('/api/canal/:local', (req, res) => {
