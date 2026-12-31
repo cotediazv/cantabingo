@@ -431,7 +431,12 @@
   }
   if (!Q.panel && !Q.vista) document.body.addEventListener('click', function (e) { if (e.target !== btnSonido) completa(); });
   // Sonido: los navegadores no dejan partir con sonido sin tocar la pantalla una vez
-  btnSonido.style.display = Q.mudo ? 'none' : 'block';
+  // En OBS (fuente «Navegador», que se reconoce por window.obsstudio) el canal parte solo y con sonido, sin el botón: OBS sí
+  // deja sonar una página sin tocarla (Cote, 31 dic: «que parta sola», «solo en esa escena»). En la tele y el celular, igual
+  // que antes: parte en silencio hasta el toque. El volumen se maneja en el mezclador de OBS («Controlar audio vía OBS»)
+  var enObs = !!window.obsstudio && !Q.mudo;
+  btnSonido.style.display = Q.mudo || enObs ? 'none' : 'block';
+  if (enObs) { conSonido = true; prog.muted = false; vivo.muted = !enVivo; }
   // Para el control GC (/canal-gc): su pantallita activa o apaga el sonido de esta página (misma dirección)
   window.ponerSonido = function (on) {
     conSonido = !!on; prog.volume = 1; vivo.volume = 1; ponerEnVivo(enVivo);
