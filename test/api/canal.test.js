@@ -32,7 +32,7 @@ test('canal: sin carpeta, video del local; intervención global y por local', as
   assert.equal(k.fuente, 'programacion'); assert.equal(k.rama, 'global'); assert.equal(k.video, '/vertical/kennedy-h.mp4');
   await srv.admin.post('/api/canal', { global: 'vivo:kennedy' });
   const f = await srv.ok('GET', '/api/canal/frida');
-  assert.equal(f.fuente, 'vivo'); assert.equal(f.senal, 'kennedy'); assert.match(f.hls, /\/manifest\/video\.m3u8$/);
+  assert.equal(f.fuente, 'vivo'); assert.equal(f.senal, 'kennedy'); assert.match(f.hls, /\/manifest\/video\.m3u8$/); assert.match(f.whep, /\/webRTC\/play$/); // vivo inmediato por WebRTC (31 dic)
   await srv.admin.post('/api/canal', { local: 'tobalaba', fuente: 'programacion' });
   const t = await srv.ok('GET', '/api/canal/tobalaba');
   assert.equal(t.fuente, 'programacion'); assert.equal(t.rama, 'local');

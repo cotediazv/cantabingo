@@ -157,6 +157,8 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       carpeta,
       senal,
       hls: senal ? `${CF}/${SENALES[senal]}/manifest/video.m3u8` : '',
+      // WebRTC (WHEP), menos de 1 s de retraso, cuando se transmite por WHIP (Cote por Duet, 31 dic: «Inmediato»)
+      whep: senal ? `${CF}/${SENALES[senal]}/webRTC/play` : '',
       lista,
       video: `/vertical/${PROGRAMA[local]}.mp4`,
     };

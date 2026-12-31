@@ -6,8 +6,9 @@
 <title>Canal KRB 24/7</title>
 <!-- Canal 24/7 de prueba (Cote por Duet, 30 dic): una señal para todos los locales, que se interviene en lo macro (global)
      o en cada local. /canal?l=kennedy | frida | tobalaba. ?diag=1 muestra el estado; ?panel=1 el control (moderador).
-     Fuente «vivo»: la transmisión del local en Cloudflare Stream por HLS (guarda unos segundos: retraso de 10 a 20 s, pero
-     continuo). Fuente «programación»: el video del local en bucle, sincronizado por la hora. ES5, para los decos. -->
+     Fuente «vivo»: la transmisión del local en Cloudflare Stream. Primero por WebRTC (WHEP: menos de 1 s de retraso; Cote,
+     31 dic: «Necesito algo. Inmediato.»), que llega cuando se transmite por WHIP (Moblin); si no, por HLS (lo que sale de
+     OBS por RTMP: 10 a 20 s de retraso). Fuente «programación»: el video del local en bucle, sincronizado por la hora. ES5, para los decos. -->
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
   video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
@@ -95,10 +96,14 @@
   prog.onerror = function () { if (modoLista && lista.length > 1) setTimeout(function () { idx = (idx + 1) % lista.length; tocar(lista[idx]); }, 2000); };
   setInterval(sincronizar, 10000);
 
+  var pc = null; var modoVivo = ''; var revisaVivo = null;
   function pararVivo() {
     if (hls) { try { hls.destroy(); } catch (e) { /* nada */ } hls = null; }
+    if (pc) { try { pc.close(); } catch (e) { /* nada */ } pc = null; }
+    if (revisaVivo) { clearInterval(revisaVivo); revisaVivo = null; }
+    try { vivo.srcObject = null; } catch (e) { /* nada */ }
     vivo.removeAttribute('src'); try { vivo.load(); } catch (e) { /* nada */ }
-    hlsUrl = ''; ponerEnVivo(false);
+    hlsUrl = ''; modoVivo = ''; ponerEnVivo(false);
   }
   function ponerEnVivo(on) {
     enVivo = on;
@@ -107,25 +112,63 @@
     vivo.muted = !(on && conSonido); prog.muted = !(!on && conSonido);
     pintar();
   }
-  function conectarVivo(url) {
-    if (url === hlsUrl) return;
-    pararVivo(); hlsUrl = url;
+  function tocarVivo() { var p = vivo.play(); if (p && p.catch) p.catch(function () {}); }
+  // Sin señal (o se cortó): vuelve a lo de abajo y se reintenta en 15 s, primero por WebRTC
+  function reintentar(r) { var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(cfg); }, 15000); }
+  function conectarVivo(r) {
+    if (r.hls === hlsUrl) return;
+    pararVivo(); hlsUrl = r.hls;
     vivo.onplaying = function () { ponerEnVivo(true); };
+    if (r.whep && window.RTCPeerConnection) conectarWhep(r); else conectarHls(r);
+  }
+  // WebRTC (WHEP): llega en menos de 1 s. Solo hay imagen si la entrada recibe por WHIP (Moblin); si no, se pasa a HLS
+  function conectarWhep(r) {
+    modoVivo = 'whep';
+    var me = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }], bundlePolicy: 'max-bundle' }); pc = me;
+    var malo = function (por) { if (pc !== me) return; ultimoError = por; try { me.close(); } catch (e) { /* nada */ } pc = null; conectarHls(r); };
+    me.addTransceiver('video', { direction: 'recvonly' });
+    me.addTransceiver('audio', { direction: 'recvonly' });
+    var ms = new MediaStream();
+    me.ontrack = function (e) { ms.addTrack(e.track); if (vivo.srcObject !== ms) vivo.srcObject = ms; tocarVivo(); };
+    me.oniceconnectionstatechange = function () {
+      var c = me.iceConnectionState;
+      if (pc === me && (c === 'failed' || c === 'closed')) { if (enVivo) { ultimoError = 'se cortó (WebRTC)'; reintentar(r); } else malo('WebRTC sin conexión'); }
+    };
+    me.createOffer().then(function (o) { return me.setLocalDescription(o); }).then(function () {
+      return new Promise(function (ok) {
+        if (me.iceGatheringState === 'complete') return ok();
+        var t = setTimeout(ok, 1500);
+        me.onicegatheringstatechange = function () { if (me.iceGatheringState === 'complete') { clearTimeout(t); ok(); } };
+      });
+    }).then(function () { return fetch(r.whep, { method: 'POST', headers: { 'content-type': 'application/sdp' }, body: me.localDescription.sdp }); })
+      .then(function (x) { if (!x.ok) throw new Error('WHEP ' + x.status); return x.text(); })
+      .then(function (sdp) { return me.setRemoteDescription({ type: 'answer', sdp: sdp }); })
+      .catch(function (e) { malo('sin señal WebRTC (' + (e && e.message ? e.message : e) + ')'); });
+    // si en 8 s no hay imagen, se prueba por HLS; si se congela 6 s al aire, se reintenta
+    setTimeout(function () { if (pc === me && !(vivo.currentTime > 0)) malo('sin imagen por WebRTC'); }, 8000);
+    var ultimo = -1; var quieto = 0;
+    revisaVivo = setInterval(function () {
+      if (pc !== me || !enVivo) return;
+      if (vivo.currentTime !== ultimo) { ultimo = vivo.currentTime; quieto = 0; } else if (++quieto >= 6) { ultimoError = 'se congeló (WebRTC)'; reintentar(r); }
+    }, 1000);
+  }
+  function conectarHls(r) {
+    modoVivo = 'hls';
+    var url = r.hls;
+    try { vivo.srcObject = null; } catch (e) { /* nada */ }
     if (window.Hls && window.Hls.isSupported()) {
       hls = new window.Hls({ liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 10, maxBufferLength: 30, enableWorker: true });
       hls.on(window.Hls.Events.ERROR, function (ev, d) {
         if (!d || !d.fatal) return;
         ultimoError = (d.type || '') + ' ' + (d.details || '');
-        ponerEnVivo(false);
-        // sin señal (o se cortó): vuelve a la programación y se reintenta en 15 s
-        var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(u); }, 15000);
+        reintentar(r);
       });
       hls.loadSource(url); hls.attachMedia(vivo);
-      hls.on(window.Hls.Events.MANIFEST_PARSED, function () { var p = vivo.play(); if (p && p.catch) p.catch(function () {}); });
+      hls.on(window.Hls.Events.MANIFEST_PARSED, tocarVivo);
     } else if (vivo.canPlayType('application/vnd.apple.mpegurl')) {
       vivo.src = url;
-      vivo.onerror = function () { ultimoError = 'sin señal'; var u = hlsUrl; pararVivo(); setTimeout(function () { if (cfg && cfg.hls === u) conectarVivo(u); }, 15000); };
-      var p = vivo.play(); if (p && p.catch) p.catch(function () {});
+      vivo.onerror = function () { ultimoError = 'sin señal'; reintentar(r); };
+      tocarVivo();
     } else {
       ultimoError = 'este aparato no reproduce HLS';
     }
@@ -134,7 +177,7 @@
   function aplicar(r) {
     cfg = r;
     ponerBase(r);
-    if (r.fuente === 'vivo' && r.hls) conectarVivo(r.hls); else if (hlsUrl) pararVivo();
+    if (r.fuente === 'vivo' && r.hls) conectarVivo(r); else if (hlsUrl) pararVivo();
     pintar(); pintarPanel();
   }
   function leer() { get('/api/canal/' + LOCAL, function (s, r) { if (s === 200 && r) aplicar(r); }); }
@@ -143,7 +186,7 @@
     if (!Q.diag || !cfg) return;
     var base = modoLista ? 'carpeta de Drive (' + (lista.length) + ' videos, va en el ' + (idx + 1) + ')' : 'video del local';
     diag.innerHTML = '<b>Canal KRB · ' + NOMBRE[LOCAL] + '</b><br>Rama: ' + (cfg.rama === 'local' ? 'intervenida en el local' : 'canal general') +
-      '<br>Al aire: ' + (enVivo ? 'EN VIVO (' + NOMBRE[cfg.senal] + ')' : base) +
+      '<br>Al aire: ' + (enVivo ? 'EN VIVO (' + NOMBRE[cfg.senal] + ', ' + (modoVivo === 'whep' ? 'WebRTC, inmediato' : 'HLS, 10 a 20 s de retraso') + ')' : base) +
       (cfg.fuente === 'vivo' && !enVivo ? '<br>Esperando la señal en vivo' + (ultimoError ? ' (' + ultimoError + ')' : '') : '');
   }
   var RAMA = { general: 'General', kennedy: 'Kennedy', frida: 'Frida', tobalaba: 'Tobalaba' };
