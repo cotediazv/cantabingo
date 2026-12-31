@@ -23,8 +23,8 @@
       'El Gusano', 'La Llorona', 'El Chapulín', 'El Jarabe Tapatío'
     ],
     // Las láminas finales: public/img/loteria/NN.webp (NN = número en la lista; 450x615). Cada una ya trae el dibujo, su
-    // número con la letra (T, A, C, O) y el nombre: se muestran tal cual, sin nada encima. Las 29, 33, 36, 40, 45, 48 y 54 son PROVISORIAS
-    // (fondo liso con su número y su nombre) hasta que estén las láminas reales: basta con reemplazar el archivo.
+    // número con la letra (T, A, C, O) y el nombre: se muestran tal cual, sin nada encima. Para cambiar una lámina basta con reemplazar el
+    // archivo.
     LAMINA: true,
     // Solo para las pruebas: otra lista de números en uso. null = todas las de CARTAS (lo normal)
     ACTIVAS: null,

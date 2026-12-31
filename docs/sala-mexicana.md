@@ -18,7 +18,7 @@
 - El sorteo y la votación de la sala mexicana son entre la Lotería Enchilada y El objeto más extraño; la presentación antes de
   votar tiene 4 láminas (reglas, Lotería Enchilada, El objeto más extraño, «¡A votar!»).
 - Bingo → «Lotería Enchilada» en todo lo que se ve, estética mexicana (`public/tema-mexicana.css`), carta grande en el panel,
-  QR chico, las 54 láminas (29, 33, 36, 40, 45, 48 y 54 provisorias por ahora), cartón 4x4 T A C O como álbum (se gira y aparece la lámina), siempre a cartón lleno y lista única de cartas:
+  QR chico, las 54 láminas, cartón 4x4 T A C O como álbum (se gira y aparece la lámina), siempre a cartón lleno y lista única de cartas:
   `docs/juegos-bingo.md` («Segunda vuelta»).
 - Sin la sala mexicana, todo sigue igual (probado con capturas antes y después y con `npm test`).
 
