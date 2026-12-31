@@ -26,7 +26,8 @@ const RAMAS = ['general', ...LOCALES];
 const FUENTES = [...RAMAS.map((r) => `carpeta:${r}`), 'programacion', ...Object.keys(SENALES).map((s) => `vivo:${s}`)];
 const CADA = Number(process.env.CANAL_CADA_MS || 3 * 60 * 1000);
 const DESCARGA = process.env.CANAL_DESCARGA || 'https://drive.usercontent.google.com/download?export=download&confirm=t&id=';
-const urlValida = (u) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || (process.env.CANAL_DRIVE_TEST === '1' && /^http:\/\/localhost:\d+\//.test(u));
+// URLs de lista JSON: el script de Google (Canal.gs) o el Worker de Cloudflare con el espacio R2 «krb-tv» (canal-tv/worker.js)
+const urlValida = (u) => /^https:\/\/script\.google(usercontent)?\.com\//.test(u) || /^https:\/\/[\w-]+\.krbstage\.workers\.dev\//.test(u) || (process.env.CANAL_DRIVE_TEST === '1' && /^http:\/\/localhost:\d+\//.test(u));
 
 module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () => {}, dir }) {
   const st = () => {
@@ -35,15 +36,17 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     if (!FUENTES.includes(c.global)) c.global = 'carpeta:general';
     c.locales ||= {};
     for (const l of LOCALES) if (!c.locales[l]) c.locales[l] = 'global';
-    // La carpeta que creó Cote para el canal de Kennedy (Cote por Duet, 30 dic): «KRB TV RADIO ONLINE»
-    if (c.driveUrl === undefined) c.driveUrl = process.env.CANAL_CARPETA !== undefined ? process.env.CANAL_CARPETA : 'https://drive.google.com/drive/folders/1u95z27dq7V2WPQGW0Wp76z0YD6lyS2iz';
+    // El canal de Kennedy (Cote por Duet, 30 dic): los videos de su carpeta «KRB TV RADIO ONLINE», copiados (preparados
+    // para streaming) al espacio R2 «krb-tv» de Cloudflare, que los entrega por partes sin cobrar la salida
+    if (c.driveUrl === undefined) c.driveUrl = process.env.CANAL_CARPETA !== undefined ? process.env.CANAL_CARPETA : 'https://krb-tv.krbstage.workers.dev/lista';
     return c;
   };
   // La lista de la carpeta de Drive: { carpetas: { general: [{ id, nombre }] }, at, error }
   // Los videos NO se bajan al disco (Cote, 30 dic: un mix largo; «que transmita, tipo streaming»): el servidor los pasa
   // desde Drive por partes, a medida que el aparato los pide (con «Range»), así parten al tiro y no hay tope de tamaño
   let drive = { carpetas: {}, at: 0, error: '', faltan: [] };
-  const listaDe = (rama) => (drive.carpetas[rama] || []).map((f) => ({ nombre: f.nombre, url: `/canal-video/${encodeURIComponent(f.id)}` }));
+  // con «url» (R2) el aparato va directo ahí; sin ella (Drive), por /canal-video/<id>
+  const listaDe = (rama) => (drive.carpetas[rama] || []).map((f) => ({ nombre: f.nombre, url: f.url || `/canal-video/${encodeURIComponent(f.id)}` }));
   const conocidos = () => new Set(RAMAS.flatMap((r) => (drive.carpetas[r] || []).map((f) => f.id)));
   // Dos formas de conectar la carpeta: (1) el enlace de la carpeta de Drive (con enlace abierto): se lee su vista pública,
   // sin script ni clave; todos sus videos van a la rama «general»; (2) la URL /exec de apps-script/Canal.gs (una carpeta por rama)
@@ -84,7 +87,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
         const r = await fetch(c.driveUrl, { signal: AbortSignal.timeout(30000), redirect: 'follow' });
         const j = await r.json();
         if (!j || !j.ok || !j.carpetas) throw new Error('la carpeta de Drive no respondió bien');
-        for (const rama of RAMAS) carpetas[rama] = (j.carpetas[rama] || []).filter((f) => f && f.id).map((f) => ({ id: String(f.id), nombre: String(f.nombre || '') }));
+        for (const rama of RAMAS) carpetas[rama] = (j.carpetas[rama] || []).filter((f) => f && f.id).map((f) => ({ id: String(f.id), nombre: String(f.nombre || ''), url: /^https:\/\/[\w-]+\.krbstage\.workers\.dev\//.test(String(f.url || '')) ? String(f.url) : '' }));
       }
       for (const rama of RAMAS) carpetas[rama] = (carpetas[rama] || []).slice(0, 200);
       const antes = JSON.stringify(RAMAS.map(listaDe));
