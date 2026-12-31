@@ -12,6 +12,9 @@
      OBS por RTMP: 10 a 20 s de retraso). Fuente «programación»: el video del local en bucle, sincronizado por la hora. ES5, para los decos. -->
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
+  /* Escenario 16:9 (1920x1080, escalado a la pantalla): el video y el GC van juntos, así el GC siempre queda sobre la
+     imagen aunque la ventana no sea 16:9 (Cote, 31 dic: «no queda en pantalla completa 100%, el GC queda abajo») */
+  #escenario { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #000; }
   video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
   #vivo { opacity: 0; transition: opacity .6s; }
   body.envivo #vivo { opacity: 1; }
@@ -24,53 +27,55 @@
   #panel label { display: block; margin: 8px 0 3px; font-weight: bold; }
   #panel select { width: 100%; font-size: 16px; padding: 6px; }
   #panel .nota { font-size: 13px; color: #b9b3c4; margin-top: 8px; }
-  #sonido { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 7; background: #3ecf8e; color: #062018;
+  #sonido { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; background: #3ecf8e; color: #062018;
     border: 0; font-size: 22px; font-weight: bold; padding: 14px 26px; border-radius: 8px; display: none; cursor: pointer; }
   /* Control GC (Cote por Duet, 31 dic): logos, GC, texto y flyer encima del video, con la línea de KRB Stage (noche, foco
      dorado, color del local, Big Shoulders, cortes en diagonal). Se manejan desde /canal-gc */
   .capa { position: absolute; z-index: 3; pointer-events: none; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s; }
-  #logos { right: 3vh; top: 3vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: rgba(12,11,18,.78);
-    padding: 1.2vh 2vh 1.2vh 2.6vh; border-top: .5vh solid #f4bf5a; -webkit-clip-path: polygon(2vh 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(2vh 0, 100% 0, 100% 100%, 0 100%); }
-  #logos img { height: 5.6vh; display: block; }
-  #logos i { width: .25vh; height: 4.6vh; background: rgba(243,238,230,.35); margin: 0 1.8vh; }
-  #logos.fuera { opacity: 0; transform: translateY(-3vh); }
-  #gcx { left: 5vw; bottom: 9vh; max-width: 70vw; }
-  body.contexto #gcx { bottom: 16vh; }
-  #gcx .t { display: inline-block; background: #7350c8; color: #fff; font: 900 7.4vh/1 "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; text-transform: uppercase;
-    letter-spacing: .01em; padding: 1.6vh 5vh 1.4vh 3vh; border-left: 1.1vh solid #f4bf5a; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 3.4vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 3.4vh) 100%, 0 100%); }
-  #gcx .s { display: block; width: -webkit-max-content; width: max-content; max-width: 66vw; margin-top: .6vh; background: rgba(12,11,18,.9); color: #f3eee6;
-    font: 700 3.4vh/1.25 "Manrope", Arial, sans-serif; padding: 1.1vh 4vh 1.1vh 3vh; border-left: 1.1vh solid #f4bf5a; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.2vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.2vh) 100%, 0 100%); }
+  #logos { right: 32.4px; top: 32.4px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: rgba(12,11,18,.78);
+    padding: 13px 21.6px 13px 28.1px; border-top: 5.4px solid #f4bf5a; -webkit-clip-path: polygon(21.6px 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(21.6px 0, 100% 0, 100% 100%, 0 100%); }
+  #logos img { height: 60.5px; display: block; }
+  #logos i { width: 2.7px; height: 49.7px; background: rgba(243,238,230,.35); margin: 0 19.4px; }
+  #logos.fuera { opacity: 0; transform: translateY(-32.4px); }
+  #gcx { left: 96px; bottom: 97.2px; max-width: 1344px; }
+  body.contexto #gcx { bottom: 172.8px; }
+  #gcx .t { display: inline-block; background: #7350c8; color: #fff; font: 900 79.9px/1 "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; text-transform: uppercase;
+    letter-spacing: .01em; padding: 17.3px 54px 15.1px 32.4px; border-left: 11.9px solid #f4bf5a; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 36.7px) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 36.7px) 100%, 0 100%); }
+  #gcx .s { display: block; width: -webkit-max-content; width: max-content; max-width: 1267.2px; margin-top: 6.5px; background: rgba(12,11,18,.9); color: #f3eee6;
+    font: 700 36.7px/1.25 "Manrope", Arial, sans-serif; padding: 11.9px 43.2px 11.9px 32.4px; border-left: 11.9px solid #f4bf5a; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 23.8px) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 23.8px) 100%, 0 100%); }
   #gcx .s:empty { display: none; }
-  #gcx.fuera { opacity: 0; transform: translateX(-12vw); }
-  #texto { left: 0; right: 0; bottom: 0; height: 9vh; background: rgba(12,11,18,.92); border-top: .5vh solid #7350c8; overflow: hidden; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  #gcx.fuera { opacity: 0; transform: translateX(-230.4px); }
+  #texto { left: 0; right: 0; bottom: 0; height: 97.2px; background: rgba(12,11,18,.92); border-top: 5.4px solid #7350c8; overflow: hidden; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
   #texto b { -webkit-flex: none; flex: none; height: 100%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: #f4bf5a; color: #1a1407;
-    font: 700 2.4vh/1 "JetBrains Mono", Menlo, monospace; letter-spacing: .14em; padding: 0 4vh 0 3vh; position: relative; z-index: 1;
-    -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.6vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.6vh) 100%, 0 100%); }
+    font: 700 25.9px/1 "JetBrains Mono", Menlo, monospace; letter-spacing: .14em; padding: 0 43.2px 0 32.4px; position: relative; z-index: 1;
+    -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 28.1px) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 28.1px) 100%, 0 100%); }
   #texto .vent { -webkit-flex: 1; flex: 1; overflow: hidden; position: relative; height: 100%; }
-  #texto span { position: absolute; top: 50%; left: 0; white-space: nowrap; color: #f3eee6; font: 800 4vh/1 "Manrope", Arial, sans-serif; padding-left: 3vh; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
+  #texto span { position: absolute; top: 50%; left: 0; white-space: nowrap; color: #f3eee6; font: 800 43.2px/1 "Manrope", Arial, sans-serif; padding-left: 32.4px; -webkit-transform: translateY(-50%); transform: translateY(-50%); }
   #texto span.corre { -webkit-animation: corre var(--dur, 20s) linear infinite; animation: corre var(--dur, 20s) linear infinite; }
-  @-webkit-keyframes corre { from { -webkit-transform: translate(var(--desde, 100vw), -50%); } to { -webkit-transform: translate(-100%, -50%); } }
-  @keyframes corre { from { transform: translate(var(--desde, 100vw), -50%); } to { transform: translate(-100%, -50%); } }
-  #texto.fuera { transform: translateY(10vh); }
+  @-webkit-keyframes corre { from { -webkit-transform: translate(var(--desde, 1920px), -50%); } to { -webkit-transform: translate(-100%, -50%); } }
+  @keyframes corre { from { transform: translate(var(--desde, 1920px), -50%); } to { transform: translate(-100%, -50%); } }
+  #texto.fuera { transform: translateY(108px); }
   /* el flyer va bajo los logos y sobre la franja de texto, sin taparlos */
-  #flyer { right: 3vh; top: 13.5vh; height: 82vh; }
-  body.contexto #flyer { height: 75vh; }
-  body.sinlogos #flyer { top: 4vh; height: 91vh; }
-  body.sinlogos.contexto #flyer { height: 84vh; }
-  #flyer img { height: 100%; display: block; box-shadow: 0 2vh 6vh rgba(0,0,0,.65); border-top: .7vh solid #f4bf5a; }
-  #flyer.fuera { opacity: 0; transform: translateX(14vw); }
+  #flyer { right: 32.4px; top: 145.8px; height: 885.6px; }
+  body.contexto #flyer { height: 810px; }
+  body.sinlogos #flyer { top: 43.2px; height: 982.8px; }
+  body.sinlogos.contexto #flyer { height: 907.2px; }
+  #flyer img { height: 100%; display: block; box-shadow: 0 21.6px 64.8px rgba(0,0,0,.65); border-top: 7.6px solid #f4bf5a; }
+  #flyer.fuera { opacity: 0; transform: translateX(268.8px); }
 </style>
 </head>
 <body>
+<div id="escenario">
 <video id="prog" muted playsinline loop autoplay></video>
 <video id="vivo" muted playsinline autoplay></video>
 <div id="logos" class="capa fuera"><img src="/krb-stage.png" alt="KRB Stage"><i></i><img id="logo-local" src="/logo-kennedy.png" alt="Mercado Kennedy"></div>
 <div id="flyer" class="capa fuera"><img alt=""></div>
 <div id="gcx" class="capa fuera"><div class="t"></div><div class="s"></div></div>
 <div id="texto" class="capa fuera"><b>KRB STAGE</b><div class="vent"><span></span></div></div>
+</div>
 <div id="diag"></div>
 <div id="panel"></div>
-<button id="sonido" type="button">🔊 Activar el sonido</button>
+<button id="sonido" type="button">🔊 Activar el sonido y pantalla completa</button>
 <script src="/vendor/hls-1.5.20.min.js"></script>
 <script>
 (function () {
@@ -274,7 +279,7 @@
       // si no cabe, corre de derecha a izquierda (a unos 12 vh por segundo); si cabe, queda quieto
       setTimeout(function () {
         if (sp.offsetWidth > vent.offsetWidth) {
-          var vh = window.innerHeight / 100;
+          var vh = 10.8; // el escenario mide 1080 px de alto
           sp.style.setProperty('--desde', vent.offsetWidth + 'px');
           sp.style.setProperty('--dur', Math.round((sp.offsetWidth + vent.offsetWidth) / (12 * vh)) + 's');
           sp.className = 'corre';
@@ -344,9 +349,21 @@
     leer();
   }
 
+  var esc = document.getElementById('escenario');
+  function escalar() {
+    var w = window.innerWidth, h = window.innerHeight, k = Math.min(w / 1920, h / 1080);
+    esc.style.transform = 'translate(' + Math.round((w - 1920 * k) / 2) + 'px,' + Math.round((h - 1080 * k) / 2) + 'px) scale(' + k + ')';
+  }
+  window.addEventListener('resize', escalar); escalar();
+  // Pantalla completa: los navegadores solo la dan con un toque; va con el mismo toque del sonido o tocando la pantalla
+  function completa() {
+    var d = document.documentElement; var f = d.requestFullscreen || d.webkitRequestFullscreen || d.mozRequestFullScreen || d.msRequestFullscreen;
+    if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) { try { var r = f.call(d); if (r && r.catch) r.catch(function () {}); } catch (e) { /* nada */ } }
+  }
+  if (!Q.panel && !Q.vista) document.body.addEventListener('click', function (e) { if (e.target !== btnSonido) completa(); });
   // Sonido: los navegadores no dejan partir con sonido sin tocar la pantalla una vez
   btnSonido.style.display = Q.mudo ? 'none' : 'block';
-  btnSonido.onclick = function () { conSonido = true; btnSonido.style.display = 'none'; ponerEnVivo(enVivo); var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {}); };
+  btnSonido.onclick = function () { completa(); conSonido = true; prog.volume = 1; vivo.volume = 1; btnSonido.style.display = 'none'; ponerEnVivo(enVivo); var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {}); };
 
   leer();
   setInterval(leer, 5000);
