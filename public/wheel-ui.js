@@ -156,16 +156,19 @@
     let lastTurn = null; // para destacar el nombre cuando cambia el turno
     // El panel usa la respuesta de cada botón (11 dic): aunque el aviso en vivo venga atrasado o cortado, el panel queda
     // al tiro en el paso que corresponde. Un estado más antiguo que el que ya se mostró no se dibuja.
-    const apply = (s) => { if (!s || !s.players || (st && s.now < st.now)) return; if (s.offset == null) s.offset = s.now - Date.now(); st = s; render(); };
+    // El Rosko de Frida: la respuesta de la pregunta extra llega solo en las respuestas del panel (extraAns)
+    let xAns = { q: '', a: '' }; let xAsk = '';
+    const apply = (s) => { if (!s || !s.players || (st && s.now < st.now)) return; if (s.offset == null) s.offset = s.now - Date.now(); if (s.extraAns !== undefined) xAns = { q: s.extra ? s.extra.q : '', a: s.extraAns }; st = s; render(); };
     const act = (action, extra) => api('POST', `/api/wheels/${id}/act`, { action, ...extra }).then((r) => { apply(r); return r; }).catch(fail);
     // Para leer al partir (pedido de Cote)
-    const HOWTO = window.ROSCO_HOWTO; // en app.js: lo usan también los celulares
-    app.innerHTML = `<div id="rosco-ctl">${window.readAloud ? window.readAloud('El Rosko', HOWTO) : ''}<div class="cols">
+    const HOWTO = first.frida ? window.FRIDA_HOWTO : window.ROSCO_HOWTO; // en app.js: lo usan también los celulares (El Rosko de Frida: sus reglas)
+    app.innerHTML = `<div id="rosco-ctl">${window.readAloud ? window.readAloud(first.frida ? 'El Rosko de Frida' : 'El Rosko', HOWTO) : ''}<div class="cols">
         <div class="panel">
           <div class="row between"><div><h1 id="w-name" style="margin:0"></h1><span class="muted" id="w-turn"></span></div><div class="w-topright"><div class="w-who" id="w-who" hidden><small>Es el turno de</small><b></b><i class="w-who-pl"></i></div><div class="w-letter" id="w-letter"></div></div></div>
           <div id="w-rankann"></div>
           <div class="w-question" id="w-question"></div>
           <button class="primary big w-accept" id="w-tie" hidden>🎲 Desempatar por sorteo</button>
+          ${first.frida ? '<div class="w-extra" id="w-extra" hidden></div>' : ''}
           <div id="w-accepted" hidden><div class="w-accepted">✔ Ganador aceptado</div>
             <button class="primary big w-accept paso" data-paso="2" id="w-crowd">🏅 Resultados del público: lugares y ganador</button>
             <div class="w-ann" id="w-crowd-res" hidden></div><div id="w-after" hidden>${BACK_BINGO}</div></div>
@@ -194,7 +197,7 @@
       if (!$('#w-name')) return; // el panel ya pasó a otra vista (un redibujo atrasado)
       const c = st.players[st.turn];
       $('#w-name').textContent = st.name;
-      $('#w-turn').textContent = st.winner ? (st.winner.full ? `🏆 ${st.winner.name} completó el rosko` : `🏆 Gana ${st.winner.name} (${st.winner.hits} ✔ · ${st.winner.misses} ✘)${st.winner.byDraw ? ', por sorteo' : ''}`) : st.tie ? `Empate: ${window.yJoin(st.tie.names)}` : st.finished ? 'Juego terminado' : '';
+      $('#w-turn').textContent = st.winner ? (st.winner.full ? `🏆 ${st.winner.name} completó el rosko` : `🏆 Gana ${st.winner.name} (${st.winner.hits} ✔ · ${st.winner.misses} ✘)${st.winner.byDraw ? ', por sorteo' : ''}${st.winner.byExtra ? ', en la pregunta extra' : ''}`) : st.tie ? `Empate: ${window.yJoin(st.tie.names)}` : st.finished ? 'Juego terminado' : '';
       // Pedido de Cote (21 nov): arriba a la derecha, «Es el turno de» chico y el nombre grande y en color; al cambiar el
       // turno (Pasa, Incorrecta o se acabó el tiempo) se destaca unos segundos, como guía para el animador
       const who = $('#w-who');
@@ -214,6 +217,20 @@
         : !st.runningSince ? '<span class="muted">Pulsa «Iniciar pregunta» para ver la pregunta de esta letra.</span>'
         : q.q ? `${q.cat ? `<div class="small muted" style="margin-bottom:6px">${TAGS[q.cat]} · ${q.level === 'f' ? 'Fácil' : 'Medio'}</div>` : ''}<div class="w-qtext">${esc(q.q)}</div>${q.a ? `<div class="w-answer"><small>Respuesta</small><b>${esc(q.a)}</b></div>` : ''}` : '<span class="muted">Sin pregunta cargada para esta letra: léela de tu guion.</span>';
       $('#w-tie').hidden = !st.tie || st.tie.rolling;
+      // El Rosko de Frida (Cote, 31 dic: si empatan, «se hace otra pregunta para cada uno»): pregunta extra para cada empatado
+      if ($('#w-extra')) {
+        const x = st.extra;
+        $('#w-extra').hidden = !x;
+        if (x) {
+          if (xAns.q !== x.q && xAsk !== x.q) { xAsk = x.q; api('GET', `/api/wheels/${id}`).then(apply).catch(() => {}); }
+          $('#w-question').innerHTML = `<b>Empate</b> entre ${window.yJoin(x.names.map(esc))}: mismas respuestas correctas. Pregunta extra para cada uno.`;
+          const html = `<div class="w-xhead"><small>🔥 Pregunta extra${x.n > 1 ? ` · ronda ${x.n}` : ''} · Es el turno de</small><b>${esc(x.name)}</b>${x.place ? `<i>📍 ${esc(x.place)}</i>` : ''}</div>
+            <div class="w-qtext">${esc(x.q)}</div>${xAns.q === x.q && xAns.a ? `<div class="w-answer"><small>Respuesta</small><b>${esc(xAns.a)}</b></div>` : ''}
+            ${x.done.length ? `<p class="muted small">${x.done.map((d) => `${esc(d.name)}: ${d.ok ? '✔' : '✘'}`).join(' · ')}</p>` : ''}
+            <p class="muted small">Responde con «✔ Correcta» o «✘ Incorrecta» de abajo.</p>`;
+          if ($('#w-extra').dataset.k !== html) { $('#w-extra').dataset.k = html; $('#w-extra').innerHTML = html; }
+        }
+      }
       $('#w-accepted').hidden = !st.winAccepted;
       $('#w-crowd').hidden = !!st.crowdWinner;
       $('#w-crowd-res').hidden = !st.crowdWinner && !st.crowdPodium;
@@ -234,12 +251,17 @@
       // Pedido de Cote (21 nov): con el ganador aceptado, su nombre y su premio grandes para anunciarlo
       const wa = $('#w-accepted .w-accepted');
       const waKey = st.winAccepted && st.winner ? `${st.winner.name}|${st.winner.hits}|${st.winner.misses}` : '';
-      if (wa && wa.dataset.k !== waKey) { wa.dataset.k = waKey; wa.classList.toggle('w-ann', !!waKey); wa.innerHTML = waKey ? window.annHtml(`🏆 Premio mayor · ${st.winner.full ? '¡Completó el rosko!' : 'Ganó El Rosko'}`, [st.winner.name], [`${st.winner.hits} ${st.winner.hits === 1 ? 'acierto' : 'aciertos'} · ${st.winner.misses} ${st.winner.misses === 1 ? 'fallo' : 'fallos'}${st.winner.byDraw ? ' · salió en el desempate' : ''}`]) : '✔ Ganador aceptado'; }
+      if (wa && wa.dataset.k !== waKey) { wa.dataset.k = waKey; wa.classList.toggle('w-ann', !!waKey); wa.innerHTML = waKey ? window.annHtml(`🏆 Premio mayor · ${st.winner.full ? '¡Completó el rosko!' : 'Ganó El Rosko'}`, [st.winner.name], [`${st.winner.hits} ${st.winner.hits === 1 ? 'acierto' : 'aciertos'} · ${st.winner.misses} ${st.winner.misses === 1 ? 'fallo' : 'fallos'}${st.winner.byDraw ? ' · salió en el desempate' : ''}${st.winner.byExtra ? ' · ganó en la pregunta extra' : ''}`]) : '✔ Ganador aceptado'; }
       // Pregunta paso a paso (pedido de Cote): solo se puede apretar el botón del paso que toca; los demás quedan
       // bloqueados en blanco y negro. 1) Poner rosko en pantalla → 2) Iniciar pregunta → 3) Correcta / Incorrecta / Pasa
       // (con Correcta se sigue en el paso 3; con Incorrecta o Pasa el rosko sale y se vuelve al paso 1)
       const step = stepOf(st);
       $$('.w-keys button').forEach((b) => { b.disabled = step !== 3; });
+      // El Rosko de Frida: durante la pregunta extra, «Correcta» e «Incorrecta» de abajo (en su lugar de siempre) la responden
+      if (first.frida) {
+        const xk = !!st.extra;
+        $$('.w-keys [data-do]').forEach((b) => { const base = b.classList.contains('w-hit') ? 'hit' : b.classList.contains('w-miss') ? 'miss' : 'pass'; b.dataset.do = xk && base !== 'pass' ? `x${base}` : base; if (xk) b.disabled = base === 'pass'; });
+      }
       $('#w-clock').textContent = st.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta';
       $('#w-clock').classList.toggle('on', !!st.runningSince);
       $('#w-show').textContent = st.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla';
@@ -340,6 +362,11 @@
       const c = state.players[state.turn];
       return `<aside class="obs-question ${qLen(state.question)} ${state.question !== lastQuestion ? 'pop' : ''}"><span class="obs-badge">${esc(state.letters[c.current])}</span>
         ${head ? `<span class="obs-head">${esc(head)}</span>` : ''}<span class="obs-text">${esc(body)}</span></aside>`;
+    };
+    // El Rosko de Frida: la pregunta extra del desempate (Cote, 31 dic), con el nombre del empatado al que le toca
+    const extraCard = (state) => {
+      const x = state.extra; const cut = x.q.indexOf(': ');
+      return `<aside class="obs-question ${qLen(x.q)}"><span class="obs-badge">+</span><span class="obs-head">Pregunta extra</span><span class="obs-text"><b class="obs-xname">${esc(x.name)}</b>${esc(cut > 0 ? x.q.slice(cut + 2) : x.q)}</span></aside>`;
     };
     // Respuesta acertada: se muestra unos segundos y se retira sola
     let lastReveal = 0;
@@ -645,7 +672,7 @@
             <span class="obs-name">${esc(c.name)}</span>${c.place ? `<span class="obs-place">${esc(c.place)}</span>` : ''}
             <span class="obs-score"><b class="ok">✔ ${c.hits}</b> <b class="ko">✘ ${c.misses}</b></span></div>`).join('')}</div>
           ${onGC ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
-          ${st.rank ? `<div class="obs-side obs-rankside ${onGC ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : onGC ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : ''}
+          ${st.rank ? `<div class="obs-side obs-rankside ${onGC ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : onGC ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : st.extra ? `<div class="obs-side">${extraCard(st)}</div>` : ''}
           ${flashCard(st)}`;
         lastQuestion = st.question;
         scheduleRevealEnd(st);
@@ -657,14 +684,14 @@
       rankV.hide();
       // Sin pregunta ni respuesta en pantalla (pedido de Cote): el título crece y ocupa el espacio de arriba, con letras de
       // colores que se mueven; al iniciar la pregunta vuelve a su tamaño
-      const idle = !st.question && revealLeft(st) <= 0;
+      const idle = !st.question && revealLeft(st) <= 0 && !st.extra;
       const fun = [...String(st.name)].map((ch, i) => (ch === ' ' ? '<i class="sp"> </i>' : `<i style="--i:${i}">${esc(ch)}</i>`)).join('');
       $('#pw').classList.toggle('pw-idle', idle);
       // Instrucciones antes de empezar (pedido de Cote)
       const started = !!st.runningSince || st.players.some((c) => c.status.some((x) => x !== 'pending'));
       $('#pw').classList.toggle('pw-howto-on', idle && !started);
       $('#pw').innerHTML = `<h1 class="pw-title"><span class="pw-plain">${esc(st.name)}</span><span class="pw-fun" aria-hidden="true">${fun}</span>${started ? '' : '<small class="pw-howto">Elegimos 3 participantes al azar entre los inscritos</small>'}</h1>
-        <div class="pw-text">${revealCard(st, 'pw-reveal')}${st.question ? `<div class="pw-question ${qLen(st.question)}">${esc(st.question)}</div>` : ''}</div>
+        <div class="pw-text">${revealCard(st, 'pw-reveal')}${st.question ? `<div class="pw-question ${qLen(st.question)}">${esc(st.question)}</div>` : st.extra ? `<div class="pw-question pw-extra ${qLen(st.extra.q)}"><small>Pregunta extra · ${esc(st.extra.name)}</small>${esc(st.extra.q)}</div>` : ''}</div>
         <div class="wheels n${st.players.length}">${st.players.map((_, i) => `<div class="wheel-box ${i === st.turn && !st.finished ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join('')}</div>
         ${st.rank ? `<div class="pw-rankwrap">${rankHTML(st, 'pw-rank')}</div>` : ''}`;
       window.fitOneLine($('#pw .pw-howto')); // las instrucciones en una línea (pedido de Cote)

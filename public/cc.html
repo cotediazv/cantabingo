@@ -219,6 +219,8 @@ var V = { frida: 'Frida', tobalaba: 'Tobalaba', kennedy: 'Mercado Kennedy' }; //
 function eY(w) { var s = String(w || '').replace(/^[^A-Za-z\u00C0-\u00FF]+/, '').toLowerCase(); return /^h?[i\u00ed\u00ef]/.test(s) && !/^h?[i\u00ed][aeiou\u00e1\u00e9\u00f3\u00fa]/.test(s) ? 'e' : 'y'; }
 function yJoin(a) { a = a || []; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + eY(a[a.length - 1]) + ' ' + a[a.length - 1]; }
 var BINGO_HOWTO = ['Todos juegan desde las mesas, con su cartón en el celular.', 'Gana quien complete primero la <em>figura</em>.', 'Empate: sorteo.'];
+// El Rosko de Frida (sala mexicana, Cote, 31 dic): sus reglas (todos juegan su rosko; más correctas; empate: pregunta extra)
+var FRIDA_HOWTO = ['3 participantes, con las letras F-R-I-D-A: preguntas sobre la vida y obra de Frida Kahlo.', 'Todos juegan desde las mesas.', 'Los 3 juegan su rosko, aunque alguien complete las 5 letras.', 'Gana quien tenga <em>más respuestas correctas</em>. Si hay empate, <em>pregunta extra</em> para cada empatado, hasta que haya ganador.', '<em>Premio mayor</em> para el que gana El Rosko de Frida.', '<em>Premio especial</em> para el ganador del público que juega la Trivia del Rosko.'];
 var ROSCO_HOWTO = ['3 participantes.', 'Todos juegan desde las mesas.', '<em>Premio mayor</em> para el que gana El Rosko.', '<em>Premio especial</em> para el ganador del público que juega la Trivia del Rosko.'];
 var LINES = [['linea', 'Línea (cualquiera)'], ['horizontal', 'Línea horizontal'], ['vertical', 'Línea vertical'], ['diagonal', 'Diagonal'], ['dos-lineas', 'Dos líneas']];
 var SHAPES = [['esquinas', 'Cuatro esquinas'], ['sello', 'Sello (2×2 en una esquina)'], ['cruz', 'Cruz'], ['marco', 'Marco'], ['cuadro', 'Cuadro central'], ['diamante', 'Diamante'], ['piramide', 'Pirámide'], ['piramide-inv', 'Pirámide invertida'], ['reloj', 'Reloj de arena'], ['corazon', 'Corazón'], ['estrella', 'Estrella'], ['lleno', 'Cartón lleno']];
@@ -248,7 +250,7 @@ function api(metodo, ruta, datos, listo) {
   x.setRequestHeader('Content-Type', 'application/json');
   if (token) x.setRequestHeader('x-admin', token);
   x.setRequestHeader('x-panel', PANEL_ID); // el servidor no hace dos veces el mismo paso si lo mandan dos paneles a la vez
-  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
+  x.timeout = /^\/api\/(sessions\/[^\/]+\/host\/[a-z]+|wheels\/[^\/]+\/act|desafio\/host|enpie\/host|verdad\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/.test(ruta) ? 10000 : 30000; // 10 s solo los pasos de los juegos (el karaoke espera a la planilla)
   x.onreadystatechange = function () {
     if (x.readyState !== 4) return;
     var r = null;
@@ -311,9 +313,12 @@ function sala() { return S.sala && S.sala.length ? S.sala[0] : null; }
 
 // ---------- Menú de juegos (igual al de abajo de cada panel) ----------
 var GAMES = [['bingo', '🎱', 'Bingo'], ['rosco', '🎡', 'El Rosko'], ['festival', '🎤', 'El Festival'], ['objeto', '🗳️', 'El objeto más extraño'], ['desafio', '🏆', '¿Quién quiere ser ganador?'], ['carrera', '🏁', 'Las 500 Millas']]; // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic)
+// Sala mexicana (sábados en Frida; Cote, 31 dic): tres juegos más, solo en «Manual» y solo con la temática mexicana (S.draw.mx)
+var MX = [['roskofrida', '🌺', 'El Rosko de Frida'], ['despecho', '💔', 'Festival del Despecho'], ['verdad', '🔥', 'La Hora de la Verdad']];
+function mxName(k) { for (var i = 0; i < MX.length; i++) if (MX[i][0] === k) return MX[i][2]; return ''; }
 function festName() { var s = sala(); return 'El Festival de ' + ((s && V[s.theme]) || 'Frida'); }
-function gameName(k) { return k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : k === 'carrera' ? 'Las 500 Millas' : 'Bingo'; }
-function gameIcon(k) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === k) return GAMES[i][1]; return ''; }
+function gameName(k) { return mxName(k) ? mxName(k) : k === 'festival' ? festName() : k === 'rosco' ? 'El Rosko' : k === 'objeto' ? 'El objeto más extraño' : k === 'desafio' ? '¿Quién quiere ser ganador?' : k === 'carrera' ? 'Las 500 Millas' : 'Bingo'; }
+function gameIcon(k) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i][0] === k) return GAMES[i][1]; for (i = 0; i < MX.length; i++) if (MX[i][0] === k) return MX[i][1]; return ''; }
 // Pedido de Cote (21 nov): al dar a conocer un ganador, un premio o una información, el animador lo ve grande en su panel
 function ann(title, names, lines) {
   var o = '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">' + h(title) + '</span>';
@@ -384,6 +389,8 @@ function nav(current, inGame, lobby) {
       var played = note && g && g.played && g.played.indexOf(gk) >= 0;
       r += btn(GAMES[k][1] + '<br>' + h(gameName(gk)) + (played ? '<br><small style="color:#3fe08f">fuera del próximo sorteo</small>' : ''), 'game', d('g', gk), 'game' + (gk === current ? ' cur' : '') + (played ? ' played' : ''));
     }
+    // sala mexicana: solo en «Manual» (note es false en Manual)
+    if (!note && g && g.mx) for (var mk = 0; mk < MX.length; mk++) if (g.mx.indexOf(MX[mk][0]) >= 0) r += btn(MX[mk][1] + '<br>' + h(MX[mk][2]), 'game', d('g', MX[mk][0]), 'game' + (MX[mk][0] === current ? ' cur' : ''));
     return r + '</div>';
   };
   // Karaoke en «Manual» (Cote, 26 dic): lleva a los botones del GC Light del local de la sala abierta, con «Volver al juego»
@@ -406,7 +413,7 @@ var goTimer = null;
 window.addEventListener('hashchange', function () { clearTimeout(goTimer); }); // al cambiar de vista se cancela el salto al juego
 function toGame(k) {
   if (k === 'bingo') { var s = sala(); if (!s) { go('#/'); return; } api('GET', '/api/sessions/' + s.id + '/host/state', null, function (err, st) { if (!err && st && st.winConfirmed) go('#/ronda'); else if (!err && st && !st.started) go('#/figura'); else { api('POST', '/api/stage', { show: 'bingo' }); go('#/bingo'); } }); return; }
-  if (k === 'rosco') { go('#/sorteoctl'); return; }
+  if (k === 'rosco' || k === 'roskofrida') { go('#/sorteoctl'); return; }
   go('#/' + k);
 }
 
@@ -755,7 +762,7 @@ function renderRosco(w) {
   var c = w.players[w.turn]; var step = stepOf(w);
   var started = !!w.runningSince; for (var i = 0; i < w.players.length; i++) for (var j = 0; j < w.players[i].status.length; j++) if (w.players[i].status[j] !== 'pending') started = true;
   var o = topBar(['#/', 'Inicio'], 1);
-  if (!started && !w.winAccepted) o += howto('El Rosko', ROSCO_HOWTO);
+  if (!started && !w.winAccepted) o += w.frida ? howto('El Rosko de Frida', FRIDA_HOWTO) : howto('El Rosko', ROSCO_HOWTO);
   o += '<div class="panel">';
   if (!w.winAccepted) {
     // Pedido de Cote (21 nov): arriba a la derecha, «Es el turno de» chico y el nombre grande y en color; al cambiar el
@@ -770,6 +777,9 @@ function renderRosco(w) {
     o += '<div class="q' + (w.runningSince && c.active ? ' live' : '') + '">' + (!c.active ? (w.tie ? (w.tie.rolling ? '<b>Sorteando el desempate…</b> Mira la pantalla.' : '<b>Hay un empate</b> entre ' + h(yJoin(w.tie.names)) + '. Primero desempata por sorteo.') : 'Juego terminado.') :
       !w.runningSince ? '<span class="muted">Pulsa «Iniciar pregunta» para ver la pregunta de esta letra.</span>' : '<div class="qt">' + h(q.q || '') + '</div>' + (q.a ? '<div class="a"><small>Respuesta</small>' + h(q.a) + '</div>' : '')) + '</div>';
     if (w.tie && !w.tie.rolling) o += btn('🎲 Desempatar por sorteo', 'tieRosco', '', 'big warn');
+    // El Rosko de Frida: empate → pregunta extra para cada empatado (Cote, 31 dic)
+    if (w.extra) o += '<div class="q live"><small>🔥 Pregunta extra' + (w.extra.n > 1 ? ' · ronda ' + w.extra.n : '') + ' · Es el turno de</small><b style="display:block;font-size:24px">' + h(w.extra.name) + '</b><div class="qt">' + h(w.extra.q) + '</div>' + (w.extraAns ? '<div class="a"><small>Respuesta</small>' + h(w.extraAns) + '</div>' : '') + '</div>' +
+      '<div class="row">' + btn('✔ Correcta', 'wheel', d('x', 'xhit'), 'third ok') + btn('✘ Incorrecta', 'wheel', d('x', 'xmiss'), 'third bad') + '</div>';
     if (w.rankDue && !w.runningSince) o += '<div class="ann" style="padding:12px;border-radius:14px;margin:8px 0"><b style="font-size:20px">📊 Terminaron ' + (w.rankEvery || 2) + ' rondas.</b><br>Antes de la próxima pregunta, despliega el ranking de la Trivia del Rosko en pantalla.</div>' + btn('📊 Terminaron ' + (w.rankEvery || 2) + ' rondas: despliega el ranking de la Trivia (obligatorio)', 'roscoRankOn', '', 'big warn rankdue');
     // «⬅️ Un paso atrás» a la vista, sobre los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
     o += '<div class="wkeys' + (ANIM ? '' : ' barra') + '">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 Rosko en pantalla ✓' : '📺 Poner rosko en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
@@ -803,7 +813,7 @@ views.rosco = function () {
 };
 
 function votoView(want) {
-  var mode = want === 'festival' ? 'karaoke' : 'objeto';
+  var mode = want === 'festival' || want === 'despecho' ? 'karaoke' : 'objeto'; // despecho: el Festival del Despecho (sala mexicana)
   if (S.fx !== location.hash) { S.fx = location.hash; api('POST', '/api/stage', { show: 'voto', abrir: true }); } // abrir: no cierra un bingo a medias (26 dic); solo al entrar (no al refrescar: no pisa un sorteo en pantalla)
   var checked = false;
   var load = function () {
@@ -813,7 +823,7 @@ function votoView(want) {
       if (!st) return;
       if (!checked && st.mode !== mode && !st.players.length && st.phase === 'voting') { checked = true; api('POST', '/api/vote/host', { action: 'mode', mode: mode }, function () { load(); }); return; }
       checked = true;
-      var isK = mode === 'karaoke'; var name = isK ? festName() : 'El objeto más extraño';
+      var isK = mode === 'karaoke'; var name = isK ? (st.variante === 'despecho' ? st.title : festName()) : 'El objeto más extraño';
       var o = topBar(['#/', 'Inicio'], 1);
       if (st.phase === 'winner' && st.mode === mode) { // con ganador: el ganador para anunciarlo y lo que viene
         o += ann('🏆 Ganó ' + name, [st.winner ? st.winner.name : ''], [st.winner && st.winner.thing ? st.winner.thing : '', st.winner && st.winner.place ? '📍 ' + st.winner.place : '', st.tie ? st.tie.title + '. ' + st.tie.why : '', isK && st.winner && st.winner.score != null ? 'Nota ' + noteOf(st.winner.score, st.winner.dec) : '', st.second ? '2.º lugar: ' + st.second.name + ' · nota ' + noteOf(st.second.score, st.second.dec) : '']);
@@ -863,7 +873,59 @@ function votoView(want) {
 }
 views.festival = function () { votoView('festival'); };
 views.objeto = function () { votoView('objeto'); };
+views.despecho = function () { votoView('despecho'); };
+// La Hora de la Verdad (sala mexicana, 31 dic): inscripción, sorteo, 2 o 3 preguntas picantes y «Le creo» / «No le creo»
+var VD_HOWTO = ['Inscripción desde el celular. Si se inscriben más, sorteo.', 'El animador le hace <b>2 o 3 preguntas picantes</b>.', 'El público vota desde las mesas: <b>Le creo</b> o <b>No le creo</b>.', 'Si gana «Le creo», <b>se gana el premio</b>.'];
+views.verdad = function () {
+  if (S.fx !== location.hash) { S.fx = location.hash; api('POST', '/api/stage', { show: 'verdad', abrir: true }); }
+  var load = function () {
+    api('GET', '/api/current', null, function (e0, r0) { S.sala = r0 ? r0.sessions : null; });
+    api('GET', '/api/gamedraw', null, function (e1, g) { S.draw = g; });
+    api('GET', '/api/verdad/host', null, function (err, st) {
+      if (!st) return;
+      var T = 'La Hora de la Verdad'; var c = st.cur; var i;
+      var o = topBar(['#/', 'Inicio'], 1);
+      var dr = st.drawRoll; var rolling = dr && dr.ms - (new Date().getTime() + offset - dr.at) > 300;
+      if (c && c.result) o += ann(c.result.gana ? '🏆 ¡Le creen! ' + c.name + ' gana el premio' : '🤥 No le creen a ' + c.name, [c.name], ['Le creo: ' + c.result.creen + ' · No le creo: ' + c.result.no]);
+      if (st.phase === 'insc' && (st.signup || !st.players.length || st.overflow)) o += howto(T, VD_HOWTO);
+      o += '<div class="panel"><h1>🔥 ' + T + '</h1>';
+      if (rolling) o += btn('🎲 Sorteando en pantalla…', 'noop', '', 'big primary paso', true);
+      else if (c && c.result) o += btn(st.next ? '🎤 Siguiente participante' : '🏁 Terminar La Hora de la Verdad', 'vd', d('x', 'next'), 'big primary paso');
+      else if (c) {
+        o += '<div class="now"><small>🎤 En el escenario</small><b>' + h(c.name) + '</b>' + (c.place ? '<br><span class="muted">📍 ' + h(c.place) + '</span>' : '') + '</div>';
+        if (c.open) o += '<div class="now"><small>🗳️ Votación abierta · ' + c.votes + ' votos (solo lo ves tú)</small>Le creo: ' + c.creen + ' · No le creo: ' + c.no + '</div>' + btn('🏁 Cerrar votación', 'vd', d('x', 'close'), 'big primary paso');
+        else if (c.tie) o += '<div class="now"><small>Empate</small>Le creo: ' + c.tie.creen + ' · No le creo: ' + c.tie.no + '</div>' + btn('🗳️ Votar de nuevo: ¿le creen?', 'vd', d('x', 'open'), 'big primary paso');
+        else {
+          o += '<div class="howto"><b class="t">📢 Pregunta ' + c.asked + ' de ' + c.max + ' · léela en voz alta</b><p style="font-size:30px;font-weight:bold;margin:8px 0">' + h(c.q) + '</p></div>';
+          o += c.asked < c.min ? btn('❓ Siguiente pregunta (' + (c.asked + 1) + ' de ' + c.max + ')', 'vd', d('x', 'ask'), 'big primary paso') : btn('🗳️ Abrir votación: ¿le creen?', 'vd', d('x', 'open'), 'big primary paso');
+          o += '<div class="center">' + (c.asked >= c.min && c.asked < c.max ? btn('❓ Una pregunta más', 'vd', d('x', 'ask')) : '') + btn('↻ Cambiar esta pregunta', 'vd', d('x', 'other')) + '</div>';
+        }
+      } else if (st.phase === 'fin') o += ann(st.winners.length ? '🏆 ' + T + ': ganaron el premio' : T + ': nadie ganó el premio', st.winners.length ? st.winners : ['Nadie'], ['Ya viene el próximo juego']);
+      else if (st.signup) o += '<div class="now"><small>📲 Inscripciones abiertas</small>' + st.players.length + ' inscritos</div><div class="barra">' + btn('Cerrar', 'vd', d('x', 'signup'), 'big') + '</div>';
+      else if (!st.players.length) o += '<p>¿Cuántas personas suben? <b style="font-size:28px">' + st.max + '</b> ' + btn('−', 'vd', d('x', 'max') + d('max', st.max - 1), '', st.max <= 1) + btn('+', 'vd', d('x', 'max') + d('max', st.max + 1), '', st.max >= 10) + '</p>' + btn('📲 Abrir inscripciones', 'vd', d('x', 'signup') + d('on', '1'), 'big primary paso');
+      else if (st.overflow) o += btn('🎲 Sortear entre ' + st.players.length + ' inscritos', 'vd', d('x', 'draw'), 'big primary paso');
+      else {
+        var up = null; for (i = 0; i < st.players.length; i++) if (!st.players[i].done && !up) up = st.players[i];
+        if (st.drawn) o += ann(st.drawn.length > 1 ? '🎲 ¡Ellos suben al escenario!' : '🎲 ¡Sube al escenario!', st.drawn, ['Que se acerque a nuestro escenario']);
+        o += btn('🎤 Subir al escenario' + (up ? ': ' + h(up.name) : ''), 'vd', d('x', 'present'), 'big primary paso');
+      }
+      if (!rolling && st.phase === 'insc') for (i = 0; i < st.players.length; i++) o += '<div class="item">' + h(st.players[i].name) + (st.players[i].place ? ' <span class="muted">· 📍 ' + h(st.players[i].place) + '</span>' : '') + ' ' + btn('✕', 'vd', d('x', 'remove') + d('id', st.players[i].id)) + '</div>';
+      o += '</div>' + nav('verdad', st.phase !== 'fin' && (st.signup || st.players.length > 0)) + '<p class="center">' + btn('🗑 Partida nueva (borra esta)', 'vdReset', '', 'bad') + '</p>' + foot();
+      render(o);
+    });
+  };
+  load(); poll = setInterval(load, 2000);
+};
 var A = {}; // acciones de los botones (data-a)
+// La Hora de la Verdad (sala mexicana, 31 dic)
+A.vd = function (el) {
+  var b = { action: el.getAttribute('data-x') };
+  if (el.getAttribute('data-max')) b.max = Number(el.getAttribute('data-max'));
+  if (el.getAttribute('data-id')) b.id = el.getAttribute('data-id');
+  if (el.getAttribute('data-on')) b.on = true;
+  act('POST', '/api/verdad/host', b);
+};
+A.vdReset = function () { if (window.confirm('¿Borrar esta partida y empezar una nueva?')) act('POST', '/api/verdad/host', { action: 'reset' }); };
 // Inscripción del sorteo (Cote, 26 dic)
 A.goRosco = function () { go('#/rosco'); }; // vuelve al rosko en curso desde el sorteo (consejo KRB, 27 dic)
 A.inscOn = function () { act('POST', '/api/raffle/signup', { on: true }, 'Inscripciones abiertas'); };
@@ -1366,7 +1428,7 @@ A.raffleReset = function () { act('POST', '/api/raffle/reset', null); };
 A.unpick = function (el) { act('POST', '/api/raffle/remove', { name: el.getAttribute('data-n') }); };
 A.rename = function (el) { var from = el.getAttribute('data-n'); var to = window.prompt('Corrige el nombre:', from); if (to === null || to === from) return; act('POST', '/api/people/rename', { from: from, to: to }, 'Nombre corregido'); };
 var rfLoading = false; // un doble toque con mala señal no carga dos roskos (consejo KRB, 27 dic)
-A.loadRosco = function () { if (rfLoading) return; rfLoading = true; api('GET', '/api/raffle', null, function (e, r) { if (!r) { rfLoading = false; toast('Sin conexión, prueba de nuevo'); return; } api('POST', '/api/wheels', { name: 'El Rosko', players: r.picked }, function (err) { rfLoading = false; if (err) toast(err); else go('#/rosco'); }); }); };
+A.loadRosco = function () { if (rfLoading) return; rfLoading = true; api('GET', '/api/raffle', null, function (e, r) { if (!r) { rfLoading = false; toast('Sin conexión, prueba de nuevo'); return; } api('POST', '/api/wheels', r.frida ? { name: 'El Rosko', players: r.picked, frida: true } : { name: 'El Rosko', players: r.picked }, function (err) { rfLoading = false; if (err) toast(err); else go('#/rosco'); }); }); };
 // Pedido de Cote (21 nov): «Iniciar pregunta» tenía casi un segundo de desfase en el iPad (se esperaba la respuesta y dos
 // lecturas más). Ahora la pregunta y el reloj aparecen al instante con lo que el panel ya tiene, y el panel se vuelve a
 // dibujar con la respuesta de la acción misma
@@ -1481,10 +1543,10 @@ window.onhashchange = function () { route(); setTimeout(panelSend, 60); };
 // ---------- Paneles sincronizados (pedido de Cote, 26 nov) ----------
 // Igual que en la plataforma: cuando otro panel (el celular del animador, la plataforma, el GC Master u otro iPad) pasa
 // a otra vista de juego, este iPad pasa solo a la misma, y al revés. Rutas de la plataforma ↔ rutas de este panel.
-var PFOLLOW = /^#\/(juegos|figura|bingo|ronda|festival|objeto|desafio|carrera|rosco|sorteoctl)/;
+var PFOLLOW = /^#\/(juegos|figura|bingo|ronda|festival|objeto|despecho|verdad|desafio|carrera|rosco|sorteoctl)/;
 var panelSeq = -1; var panelQuiet = new Date().getTime() + 3000;
 function ccRuta(hh) {
-  var m = [[/^#\/juegos/, '#/juegos'], [/^#\/figura\//, '#/figura'], [/^#\/anfitrion\//, '#/bingo'], [/^#\/ronda\//, '#/ronda'], [/^#\/votoctl\/festival/, '#/festival'],
+  var m = [[/^#\/juegos/, '#/juegos'], [/^#\/figura\//, '#/figura'], [/^#\/anfitrion\//, '#/bingo'], [/^#\/ronda\//, '#/ronda'], [/^#\/votoctl\/festival/, '#/festival'], [/^#\/votoctl\/despecho/, '#/despecho'], [/^#\/verdadctl/, '#/verdad'],
     [/^#\/votoctl\/objeto/, '#/objeto'], [/^#\/desafioctl/, '#/desafio'], [/^#\/carreractl/, '#/carrera'], [/^#\/ruedactl\//, '#/rosco'], [/^#\/sorteoctl\/desafio/, '#/sorteoctl/desafio'], [/^#\/sorteoctl/, '#/sorteoctl']];
   for (var i = 0; i < m.length; i++) if (m[i][0].test(hh)) return m[i][1];
   return '';

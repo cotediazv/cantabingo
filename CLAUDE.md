@@ -95,6 +95,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 | ¿Quién quiere ser ganador? (`desafio`) | `docs/desafio.md` |
 | El último en pie (`enpie`) | `docs/enpie.md` |
 | El Gran Premio (`carrera`) | `docs/gran-premio.md` |
+| Sala mexicana (sábados en Frida): El Rosko de Frida, Festival del Despecho y La Hora de la Verdad (`verdad`), solo en «Manual» con la temática mexicana | `docs/sala-mexicana.md` |
 | GC de OBS: cortina, confeti, cartón al centro, GC PER, capa gráfica, pantallas fluidas | `docs/gc-y-obs.md` |
 | Salas light, GC Light, FONDO <LOCAL>, karaoke | `docs/sala-light-karaoke.md` |
 | Pantallas de los locales, videos «semilla», pantalla liviana `pv.html` | `docs/pantallas-locales.md` |

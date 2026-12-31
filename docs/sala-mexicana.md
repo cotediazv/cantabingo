@@ -1,0 +1,78 @@
+# Sala mexicana (sábados en Frida Kahlo): El Rosko de Frida, Festival del Despecho y La Hora de la Verdad
+
+> Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
+
+## Regla principal
+
+- **Copias aparte; los otros juegos no cambian** (Cote, 31 dic: «es tomar la estructura de los juegos que ya hay y es
+  modificarlo o sea, hacer una copia, no me vayan a cambiar los otros juegos»). El Rosko, El Festival, El objeto más extraño y
+  los demás quedan exactamente igual, y sus pruebas no cambian.
+- **«Tienen que ser dos juegos distintos»** (Cote, 31 dic): El Rosko de Frida y La Hora de la Verdad son juegos separados.
+
+## Cómo se eligen en la sala
+
+- Al **crear la sala** se marca **«Temática mexicana»** (la misma casilla de la Lotería Enchilada: `s.tematica = 'mexicana'`).
+  Sin la temática, la sala es la de siempre y estos juegos no aparecen.
+- Con la temática, la pestaña **«👆 Manual»** del menú de juegos suma tres botones: **🌺 El Rosko de Frida**, **💔 Festival del
+  Despecho** y **🔥 La Hora de la Verdad** (también en `/cc`). **No entran al sorteo ni a la votación del juego** (siguen con
+  sus 6 juegos de siempre).
+- Servidor: `MX_GAMES` y `salaMx()` en `server.js`; `/api/gamedraw` entrega `mexicana: true, mx: [...]`; `/api/gamedraw/free`
+  los acepta solo con la temática. En el panel: clase `g-mx` (ocultos fuera de «Manual»).
+- «¿Seguro que quieres salir del juego?» los reconoce (`enCurso`: `roskofrida`, `despecho`, `verdad`).
+
+## El Rosko de Frida
+
+- **Las letras F-R-I-D-A** (Cote: «un rosco de 5 palabras que en el rosco se viera la palabra Frida») con su banco propio
+  sobre la vida y obra de Frida Kahlo: `questions-frida.js` (una pregunta por línea: `LETRA|e/c|definición|respuesta|alt|alt`;
+  `e` = empieza con, `c` = contiene). Al menos 4 por letra; solo datos verificables.
+- **Mismo flujo que El Rosko** (Cote: «la gente se tiene que inscribir. Luego… elegimos tres participantes… También está la
+  trivia»): inscripción, sorteo de 3 concursantes (el sorteo dice «El Rosko de Frida»), el juego y la Trivia para las mesas.
+- **Completar las 5 no gana al tiro** (Cote, 31 dic: «la persona que responde las cinco respuestas no gana inmediatamente. Le
+  da paso a la siguiente»): juegan los 3 su turno completo.
+- **Gana quien tiene más correctas** (Cote: «el que hace más respuestas correctas gana»).
+- **Empate: pregunta extra para cada empatado** (Cote: «si las tres personas empatan, se hace otra pregunta para cada uno»; si
+  empatan dos, «Pregunta extra»), y se repite hasta que quede uno. Siguen empatados los que acertaron (si nadie acierta o
+  aciertan todos, siguen todos). Sin tómbola. En el panel, la pregunta y la respuesta grandes; se responde con «✔ Correcta» y
+  «✘ Incorrecta» de abajo (`xhit` / `xmiss`). En el tablero y el GC sale «Pregunta extra» con el nombre.
+- Código: `w.frida` en `wheel.js` (`fridaTied`, `extraNow`, `extraPub`); `db.roskoFrida` marca el sorteo de concursantes.
+
+## Festival del Despecho
+
+- El Festival de siempre con la variante `despecho` (`vote.js`): se llama **«Festival del Despecho»** en todo lo que se ve.
+- **Las canciones salen de una lista de 30** (Cote: «debería ser de una lista»; «La lista tiene que ser de 30 canciones»;
+  «Partiendo por Rata de dos patas… Yo no soy esa mujer»): cada inscrito elige la suya en el celular. La lista está en un solo
+  archivo fácil de editar: `public/despecho-canciones.js` (una línea por canción: `Canción | Artista`). **Propuesta: falta que
+  Cote apruebe la lista.**
+- Lo demás, igual que El Festival (cupos, sorteo, notas del 1 al 10, resultados, ganador).
+
+## La Hora de la Verdad
+
+- Cote, 31 dic: «El juego de escrúpulos que se llame La Hora De La Verdad»; «la gente dice si le cree o no le cree»; «En el
+  celular»; «tiene que ser con inscripción y sorteo posterior entre las personas que estén inscritas».
+- Copia aparte de la estructura de El Festival: `verdad.js` (servidor), `public/verdad-ui.js` (panel, celular, tablero y GC),
+  banco `questions-verdad.js` (una pregunta por línea; más de 30 dilemas picantes, para adultos y sin ser groseros).
+- Pasos: 1) **inscripción** desde el celular (90 s); 2) si hay más inscritos que cupos (1 por omisión), **sorteo** con la
+  tómbola en pantalla; 3) sube la persona y el animador le hace **2 o 3 preguntas** (se ven grandes en el panel, en las
+  pantallas y en los celulares; «↻ Cambiar esta pregunta» toma otra del banco); 4) **votación en el celular: «Le creo» o «No
+  le creo»**, sin reloj (la cierra el animador; la persona en el escenario no vota); 5) si gana «Le creo», **gana el premio**:
+  confeti en el GC (`festejo`) y «📣 Para anunciar» en el panel. Si gana «No le creo», no hay premio.
+- **Empate**: se vota de nuevo («🗳️ Votar de nuevo»). (Duda para Cote: otra regla de empate.)
+- Escenario `verdad` (`db.verdad`; `verdadRev`/`verdadGen` en el estado de la sala; `/api/verdad`, `/api/verdad/host`,
+  `/api/verdad/join`, `/api/verdad/vote`). También en `/cc` (`#/verdad`), `pv.html`, la sala simulada (`simulador-mx.js`, aparte: `simulador.js` no se toca porque es el mismo archivo del motor de `/gps`, con resumen fijo; también inscribe en el Despecho con canciones de la lista) y
+  los conejos de las pantallas.
+
+## Pruebas
+
+- `test/api/sala-mexicana.test.js`: banco de Frida, el Rosko de Frida (completar no gana, más correctas, empate a tres con
+  preguntas extra repetidas), El Rosko normal igual, los juegos solo en Manual y con la temática, el Festival del Despecho
+  (nombre, lista, canción de la lista) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate).
+
+## Juntar con la Lotería Enchilada (rama `claude/sala-mexicana`)
+
+- Las dos ramas usan la misma marca `s.tematica === 'mexicana'` y la misma casilla al crear la sala, con las mismas líneas en
+  `server.js` (`startSession`) y en `views.nuevo` de `public/app.js`: al juntarlas, git las toma como un solo cambio.
+- Lo único que choca es el final de `public/styles.css` (las dos ramas agregan CSS al final): se dejan los dos bloques.
+
+## Historia
+
+- (nada todavía)
