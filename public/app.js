@@ -1696,8 +1696,8 @@ views.jugar = async (sid) => {
       const fr = !!(wc && (wc.wheels || []).some((x) => x.id === st.roscoId && x.frida));
       if (howtoKey === key) phoneHowto(fr ? 'El Rosko de Frida' : 'El Rosko', fr ? window.FRIDA_HOWTO : window.ROSCO_HOWTO);
     }
-    else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
     else if (key.startsWith('verdad')) { const v = await api('GET', '/api/verdad').catch(() => null); if (howtoKey === key) phoneHowto('La Hora de la Verdad', window.VERDAD_HOWTO(v ? v.max : 1)); } // sala mexicana (31 dic)
+    else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
     else phoneHowto(bingoName(st.name, st.theme), BINGO_HOWTO);
   };
   // Pedido de Cote (21 nov): el botón de KRB Kids no aparece durante los juegos, solo en los intermedios (sala abierta
