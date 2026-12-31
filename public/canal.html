@@ -123,11 +123,28 @@
   setInterval(function () {
     if (!modoLista || !progUrl || enVivo) { pegado = 0; return; }
     try { window.localStorage.setItem(CLAVE_POS, JSON.stringify({ url: progUrl, t: prog.currentTime })); } catch (e) { /* nada */ }
-    if (!prog.paused && prog.currentTime === ultT) { if (++pegado >= 3) { pegado = 0; tocar(progUrl, prog.currentTime); } } else pegado = 0;
+    // en pausa sin vivo (el navegador lo detuvo): se retoma; sin avanzar 15 s: se recarga en el mismo segundo
+    if (prog.paused && !prog.ended) { var pp = prog.play(); if (pp && pp.catch) pp.catch(function () {}); }
+    if (prog.currentTime === ultT) { if (++pegado >= 3) { pegado = 0; tocar(progUrl, prog.currentTime); } } else pegado = 0;
     ultT = prog.currentTime;
   }, 5000);
+  // Video elegido desde el control (/canal-gc): salta a ese video desde el principio (o al siguiente con «+1»). Solo
+  // los pedidos nuevos: al abrir la página se toma la marca del último para no repetirlo
+  var elegidoAt = -1;
+  function elegir(r, l) {
+    var e = r.elegido;
+    if (!e || !l.length) return false;
+    if (elegidoAt < 0) { elegidoAt = e.at; return false; }
+    if (e.at <= elegidoAt) return false;
+    elegidoAt = e.at;
+    var i = e.url === '+1' ? (idx + 1) % l.length : l.indexOf(e.url);
+    if (i < 0) return false;
+    lista = l; prog.loop = false; modoLista = true; idx = i; tocar(lista[i], 0);
+    return true;
+  }
   function ponerBase(r) {
     var l = (r.lista || []).map(function (x) { return x.url; });
+    if (l.length && modoLista && elegir(r, l)) return;
     if (l.length) {
       var cambio = l.join('|') !== lista.join('|');
       lista = l; prog.loop = false;
@@ -135,6 +152,7 @@
         // al abrir la página, sigue en el video y el segundo donde quedó este aparato
         var pos = !modoLista ? leerPos() : null; var i = pos ? lista.indexOf(pos.url) : -1;
         modoLista = true; idx = i >= 0 ? i : 0; tocar(lista[idx], i >= 0 ? pos.t : 0);
+        if (elegidoAt < 0) elegidoAt = r.elegido ? r.elegido.at : 0;
       }
       else idx = Math.max(0, lista.indexOf(progUrl));
       return;

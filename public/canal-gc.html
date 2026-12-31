@@ -29,6 +29,9 @@
   .poner { background: #3ecf8e; color: #062018; }
   .sacar { background: #2a2636; color: #f3eee6; }
   .sub { background: #f4bf5a; color: #1a1407; }
+  .vid { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #2a2636; color: #f3eee6; font-size: 15px; }
+  .vid span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .vid button { flex: none; padding: 9px 14px; font-size: 15px; }
   .mini { max-height: 140px; display: block; margin: 8px 0 0; border-top: 3px solid #f4bf5a; }
   .nota { font-size: 13px; color: #a59fb0; margin-top: 6px; }
   #aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #f4bf5a; color: #1a1407; padding: 10px 16px; font-weight: 800; display: none; z-index: 5; }
@@ -48,6 +51,12 @@
   <div id="control">
     <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
     <div class="nota">Así se ve la pantalla ahora (sin sonido).</div>
+
+    <div class="bloque">
+      <h2>Videos</h2>
+      <div id="videos" class="nota" style="margin-top:0">Cargando…</div>
+      <div class="fila"><button id="sig" class="sacar" type="button">Pasar al siguiente</button></div>
+    </div>
 
     <div class="bloque">
       <h2>GC <span id="e-gc" class="estado">FUERA</span></h2>
@@ -115,7 +124,22 @@
     var url = flyerNuevo || g.flyer.url;
     if (url) { $('fl-mini').src = url; $('fl-mini').style.display = 'block'; }
   }
-  function leer() { pedir('GET', '/api/canal/' + LOCAL, null, '', function (s, r) { if (s === 200 && r && r.gc) pintar(r.gc); }); }
+  // Videos de la carpeta: «Poner» salta a ese video en la pantalla (desde el principio) y la lista sigue desde ahí
+  var listaTxt = '';
+  function pintarVideos(l) {
+    var t = JSON.stringify(l); if (t === listaTxt) return; listaTxt = t;
+    var box = $('videos'); box.innerHTML = '';
+    if (!l.length) { box.textContent = 'La carpeta no tiene videos todavía.'; return; }
+    l.forEach(function (v) {
+      var d = document.createElement('div'); d.className = 'vid';
+      var sp = document.createElement('span'); sp.textContent = v.nombre.replace(/\.(mp4|m4v|mov|webm|mkv)$/i, ''); d.appendChild(sp);
+      var b = document.createElement('button'); b.className = 'poner'; b.type = 'button'; b.textContent = 'Poner';
+      b.onclick = function () { pedir('POST', '/api/canal/video', JSON.stringify({ local: LOCAL, url: v.url }), 'application/json', function (s, r) { if (s === 200) aviso('En la pantalla: ' + sp.textContent.slice(0, 40)); else if (s !== 401) aviso((r && r.error) || 'No se pudo'); }); };
+      d.appendChild(b); box.appendChild(d);
+    });
+  }
+  $('sig').onclick = function () { pedir('POST', '/api/canal/video', JSON.stringify({ local: LOCAL, siguiente: true }), 'application/json', function (s, r) { if (s === 200) aviso('Pasó al siguiente video'); else if (s !== 401) aviso((r && r.error) || 'No se pudo'); }); };
+  function leer() { pedir('GET', '/api/canal/' + LOCAL, null, '', function (s, r) { if (s === 200 && r && r.gc) { pintar(r.gc); pintarVideos(r.lista || []); } }); }
   function mandar(cambio, txt) {
     cambio.local = LOCAL;
     pedir('POST', '/api/canal/gc', JSON.stringify(cambio), 'application/json', function (s, r) {

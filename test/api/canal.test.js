@@ -203,3 +203,16 @@ test('canal: control GC (GC, texto, flyer subido y logos) encima del video (Cote
   assert.equal((await fetch(`${srv.url}/canal-flyer/..%2Fdata.json`)).status, 404);
   assert.equal((await fetch(`${srv.url}/canal-gc`)).status, 200);
 });
+
+test('canal: elegir desde el control qué video suena, o pasar al siguiente (Cote, 31 dic: «¿Puedes poner el otro mix?»)', async () => {
+  const ultimaLista = { general: [{ id: 'a', nombre: 'A.mp4', url: 'https://krb-tv.krbstage.workers.dev/A.mp4' }, { id: 'b', nombre: 'B.mp4', url: 'https://krb-tv.krbstage.workers.dev/B.mp4' }] };
+  const srv = await startServer({ env: { CANAL_CARPETA: 'https://krb-tv.krbstage.workers.dev/lista', CANAL_CADA_MS: '3600000' }, data: { projects: {}, sessions: {}, canal: { ultimaLista } } }); srvs.push(srv);
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).elegido, null);
+  assert.equal((await srv.call('POST', '/api/canal/video', { local: 'kennedy', url: ultimaLista.general[1].url })).status, 401);
+  assert.equal((await srv.admin.call('POST', '/api/canal/video', { local: 'kennedy', url: 'https://otro/x.mp4' })).status, 400);
+  await srv.admin.post('/api/canal/video', { local: 'kennedy', url: ultimaLista.general[1].url });
+  const e = (await srv.ok('GET', '/api/canal/kennedy')).elegido; assert.equal(e.url, ultimaLista.general[1].url); assert.ok(e.at > 0);
+  await srv.admin.post('/api/canal/video', { local: 'kennedy', siguiente: true });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).elegido.url, '+1');
+  assert.equal((await srv.ok('GET', '/api/canal/frida')).elegido, null);
+});

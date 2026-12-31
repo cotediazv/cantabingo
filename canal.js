@@ -190,6 +190,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       lista,
       video: `/vertical/${PROGRAMA[local]}.mp4`,
       gc: gcDe(local),
+      elegido: (st().elegido || {})[local] || null,
     };
   };
 
@@ -219,6 +220,20 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     if (g.texto.on && !g.texto.texto) g.texto.on = false;
     st().gc[local] = g; save(); aviso();
     res.json({ ok: true, gc: g });
+  });
+  // Elegir el video que suena (Cote, 31 dic: «¿Puedes poner el otro mix?»): la pantalla salta a ese video, desde el
+  // principio, y después sigue la lista desde ahí. «siguiente» pasa al que viene
+  app.post('/api/canal/video', requireAdmin, (req, res) => {
+    const b = req.body || {}; const local = String(b.local || '');
+    if (!PROGRAMA[local]) return fail(res, 400, 'Local desconocido');
+    const lista = describe(local).lista;
+    let url = String(b.url || '');
+    if (b.siguiente) url = '+1';
+    else if (!lista.some((x) => x.url === url)) return fail(res, 400, 'Ese video no está en la carpeta');
+    const c = st(); c.elegido ||= {};
+    c.elegido[local] = { url, at: Date.now() };
+    save(); aviso();
+    res.json({ ok: true, elegido: c.elegido[local] });
   });
   // Flyer: la imagen llega tal cual (la achica el teléfono) y se guarda en el disco de datos; quedan las 5 últimas por local
   const FLYERS = path.join(dir || '.', 'canal-flyers');
