@@ -135,7 +135,7 @@ module.exports = function canalR2({ descarga, worker, clave, log = () => {} }) {
     return { total, movido };
   }
   const borrar = (nombre) => w(`/subir/borrar?${new URLSearchParams({ k: nombre })}`, { method: 'POST' });
-  return { copiar, borrar, plan, bytes };
+  return { copiar, borrar, plan, bytes, tamano };
 };
 module.exports.cajas = cajas;
 module.exports.corregirMoov = corregirMoov;

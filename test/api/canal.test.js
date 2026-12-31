@@ -15,6 +15,12 @@ const mock = http.createServer((req, res) => {
     if (m) { const a = Number(m[1]); const b = m[2] ? Number(m[2]) : VIDEO.length - 1; res.statusCode = 206; res.setHeader('content-range', `bytes ${a}-${b}/${VIDEO.length}`); return res.end(VIDEO.subarray(a, b + 1)); }
     return res.end(VIDEO);
   }
+  if (req.url.startsWith('/vista?id=sub1')) { // subcarpeta «otra carpeta»: un video y una subcarpeta cerrada
+    res.setHeader('content-type', 'text/html');
+    return res.end('<div class="flip-entry" id="entry-s1v"><a href="https://drive.google.com/file/d/s1v/view"><div class="flip-entry-title">3 mix 720.mp4</div></a></div>' +
+      '<div class="flip-entry" id="entry-cerr"><a href="https://drive.google.com/drive/folders/cerr"><div class="flip-entry-title">privada</div></a></div>');
+  }
+  if (req.url.startsWith('/vista?id=cerr')) { res.statusCode = 403; return res.end(); }
   if (req.url.startsWith('/vista')) {
     res.setHeader('content-type', 'text/html');
     return res.end('<div class="flip-entry" id="entry-zz2"><a href="https://drive.google.com/file/d/zz2/view"><div class="flip-entry-title">2 cierre.mp4</div></a></div>' +
@@ -76,7 +82,8 @@ test('canal: el enlace de la carpeta de Drive basta (sin script): sus videos, en
   await srv.admin.post('/api/canal', { driveUrl: 'https://drive.google.com/drive/folders/1u95z27dq7V2WPQGW0Wp76z0YD6lyS2iz?usp=sharing' });
   await srv.admin.post('/api/canal/actualizar');
   const t = await srv.ok('GET', '/api/canal/tobalaba');
-  assert.deepEqual(t.lista.map((x) => x.nombre), ['1 Mix largo.mp4', '2 cierre.mp4']);
+  // también lee las subcarpetas (Cote, 31 dic: «que lea todas las subcarpetas»); una cerrada no frena el resto
+  assert.deepEqual(t.lista.map((x) => x.nombre), ['1 Mix largo.mp4', '2 cierre.mp4', 'otra carpeta/3 mix 720.mp4']);
 });
 
 test('canal: tv.krbstage.cl a secas abre el canal de Kennedy', async () => {
@@ -150,4 +157,25 @@ test('canal: al reiniciarse el sitio, sigue con la última lista de la carpeta d
   const srv = await startServer({ env: { CANAL_CARPETA: 'https://krb-tv.krbstage.workers.dev/lista', CANAL_CADA_MS: '3600000' }, data: { projects: {}, sessions: {}, canal: { ultimaLista } } }); srvs.push(srv);
   const k = await srv.ok('GET', '/api/canal/kennedy'); // antes de la primera revisión de la carpeta
   assert.equal(k.fuente, 'carpeta'); assert.deepEqual(k.lista, [{ nombre: '01 Mix.mp4', url: 'https://krb-tv.krbstage.workers.dev/01%20Mix.mp4' }]);
+});
+
+test('canal: la copia a R2 no pasa del tope gratis (10 GB): lo que no cabe se avisa y no se sube', async () => {
+  const V = mp4FinalConIndice(); let subio = false;
+  const m2 = http.createServer((req, res) => {
+    res.setHeader('content-type', 'application/json');
+    if (req.url.startsWith('/lista')) return res.end(JSON.stringify({ ok: true, carpetas: { general: [] } }));
+    subio = true; res.end(JSON.stringify({ id: 'x' }));
+  });
+  const m3 = http.createServer((req, res) => {
+    if (req.url.startsWith('/vista')) { res.setHeader('content-type', 'text/html'); return res.end('<div class="flip-entry" id="entry-big"><a href="https://drive.google.com/file/d/big/view"><div class="flip-entry-title">Mix enorme.mp4</div></a></div>'); }
+    res.writeHead(206, { 'content-range': `bytes 0-0/${V.buf.length}` }); res.end(V.buf.subarray(0, 1));
+  });
+  await new Promise((r) => m2.listen(0, r)); await new Promise((r) => m3.listen(0, r));
+  const srv = await startServer({ env: { CANAL_DRIVE_TEST: '1', CANAL_R2_CLAVE: 'clave-r2', CANAL_R2_TOPE_GB: '0.0000001', CANAL_R2_WORKER: `http://localhost:${m2.address().port}`, CANAL_R2_CARPETA: 'carpetaX', CANAL_VISTA: `http://localhost:${m3.address().port}/vista?id=`, CANAL_DESCARGA: `http://localhost:${m3.address().port}/dl?id=`, CANAL_R2_CADA_MS: '3600000' } });
+  srvs.push(srv);
+  try {
+    await srv.admin.post('/api/canal/actualizar');
+    assert.equal(subio, false);
+    assert.match((await srv.ok('GET', '/api/canal/kennedy')).copia.error, /Mix enorme\.mp4: no cabe en los .* GB gratis de R2/);
+  } finally { m2.close(); m3.close(); }
 });

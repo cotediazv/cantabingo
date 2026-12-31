@@ -58,22 +58,36 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
   // sin script ni clave; todos sus videos van a la rama «general»; (2) la URL /exec de apps-script/Canal.gs (una carpeta por rama)
   const carpetaId = (u) => { const m = String(u).match(/(?:folders\/|[?&]id=)([\w-]{20,})/) || String(u).match(/^([\w-]{25,})$/); return m ? m[1] : ''; };
   const VISTA = process.env.CANAL_VISTA || 'https://drive.google.com/embeddedfolderview?id=';
-  async function leerCarpeta(id) {
+  // Lee la carpeta y todas sus subcarpetas (Cote por Duet, 31 dic: «que lea todas las subcarpetas»), hasta 3 niveles.
+  // Un video de una subcarpeta se nombra «Subcarpeta/video.mp4» (así queda también en R2)
+  async function leerUna(id) {
     const r = await fetch(VISTA + encodeURIComponent(id), { signal: AbortSignal.timeout(30000), redirect: 'follow' });
     if (r.status === 401 || r.status === 403) throw new Error('la carpeta no tiene enlace abierto');
     if (!r.ok) throw new Error(`Drive respondió ${r.status}`);
     const html = await r.text();
-    const lista = [];
+    const videos = []; const subs = [];
     const re = /id="entry-([\w-]+)"[\s\S]*?<a href="([^"]*)"[\s\S]*?flip-entry-title">([^<]*)</g;
     let m;
     while ((m = re.exec(html))) {
-      if (/\/folders\//.test(m[2])) continue; // subcarpetas: no
-      const nombre = m[3].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
-      if (!/\.(mp4|m4v|mov|webm|mkv)$/i.test(nombre)) continue;
-      lista.push({ id: m[1], nombre });
+      const nombre = m[3].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\//g, '-').trim();
+      if (/\/folders\//.test(m[2])) subs.push({ id: m[1], nombre });
+      else if (/\.(mp4|m4v|mov|webm|mkv)$/i.test(nombre)) videos.push({ id: m[1], nombre });
     }
+    return { videos, subs };
+  }
+  async function leerCarpeta(id) {
+    const lista = []; const vistos = new Set(); let incompleta = false;
+    const bajar = async (cid, prefijo, nivel) => {
+      if (vistos.has(cid) || lista.length >= 200) return;
+      vistos.add(cid);
+      let r;
+      try { r = await leerUna(cid); } catch (e) { if (nivel === 0) throw e; incompleta = true; return; } // una subcarpeta cerrada no frena el resto
+      for (const v of r.videos) lista.push({ id: v.id, nombre: prefijo + v.nombre });
+      if (nivel < 3) for (const sc of r.subs) await bajar(sc.id, `${prefijo}${sc.nombre}/`, nivel + 1);
+    };
+    await bajar(id, '', 0);
     lista.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es', { numeric: true }));
-    return { general: lista };
+    return { general: lista, incompleta };
   }
 
   let enCurso = null;
@@ -88,7 +102,7 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     try {
       let carpetas = {};
       const id = urlValida(c.driveUrl) ? '' : carpetaId(c.driveUrl);
-      if (id) carpetas = await leerCarpeta(id);
+      if (id) { const { incompleta, ...leidas } = await leerCarpeta(id); carpetas = leidas; }
       else {
         const r = await fetch(c.driveUrl, { signal: AbortSignal.timeout(30000), redirect: 'follow' });
         const j = await r.json();
@@ -119,21 +133,28 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     copiando = (async () => {
       const R2 = require('./canal-r2.js')({ descarga: DESCARGA, worker: R2_WORKER, clave: process.env.CANAL_R2_CLAVE, log: (m) => { copia.ahora = m; } });
       try {
-        const enDrive = (await leerCarpeta(R2_CARPETA)).general;
+        const leida = await leerCarpeta(R2_CARPETA); const enDrive = leida.general;
         const lr = await fetch(`${R2_WORKER}/lista`, { signal: AbortSignal.timeout(30000) });
         const enR2 = ((await lr.json()).carpetas || {}).general || [];
         const nombresR2 = new Set(enR2.map((f) => f.nombre));
         const nombresDrive = new Set(enDrive.map((f) => f.nombre));
+        // primero se libera lo que salió de la carpeta (solo si se pudo leer entera: una subcarpeta que no respondió no borra nada)
+        if (!leida.incompleta) for (const f of enR2) if (!nombresDrive.has(f.nombre)) await R2.borrar(f.nombre);
         const fallas = [];
+        // Tope: lo gratis de R2 (10 GB). Lo que no cabe no se copia y se avisa en el panel; no se cobra nada sin el OK de Cote
+        const TOPE = Number(process.env.CANAL_R2_TOPE_GB || 10) * 1e9;
+        let usado = enR2.filter((f) => nombresDrive.has(f.nombre)).reduce((a, f) => a + (Number(f.bytes) || 0), 0);
         for (const f of enDrive) {
           if (nombresR2.has(f.nombre)) continue;
+          const pesa = await R2.tamano(f.id).catch(() => 0);
+          if (usado + pesa > TOPE) { fallas.push(`${f.nombre}: no cabe en los ${TOPE / 1e9} GB gratis de R2`); continue; }
+          usado += pesa;
           copia.ahora = `copiando ${f.nombre}`;
           try {
             const r = await R2.copiar(f.id, f.nombre);
             copia.hechos.unshift(`${f.nombre}${r.movido ? ' (preparado para streaming)' : ''}`); copia.hechos = copia.hechos.slice(0, 10);
           } catch (e) { fallas.push(`${f.nombre}: ${e.message || e}`); } // uno que falla no frena a los demás
         }
-        for (const f of enR2) if (!nombresDrive.has(f.nombre)) await R2.borrar(f.nombre);
         copia = { ...copia, at: Date.now(), error: fallas.join(' · '), ahora: '' };
         await sincronizar(); aviso();
       } catch (e) {
