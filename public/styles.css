@@ -5432,3 +5432,41 @@ html.mx .lc.lc-lamina { box-shadow: 0 .3em .8em rgba(0, 0, 0, .35); }
 }
 /* La lámina en todas partes (tablero, GC, panel, pv, la carta que salió en el celular): entera, sin recortar */
 .lc.lc-lamina > img { object-fit: fill; }
+/* ===== Lotería Enchilada: el celular en una sola pantalla (Cote, 31 dic: «Tiene que quedar solamente en una sola página»; «La
+   parte de abajo que sale cartón lleno y el nombre del jugador… sácalo»; «la carta que sale tiene que ser un poquito más grande»;
+   «motivos mexicanos, pero muy suavecito»). Solo con body.mx-uno (sala mexicana, un cartón): sin el cuadro de abajo, la carta
+   que salió más grande (de 85 a 105 px de ancho) y las casillas del cartón a la medida del alto de la pantalla. ===== */
+body.mx-uno[data-view="jugar"] #bingo-bottom > .panel, body.mx-uno[data-view="jugar"] #bingo-bottom > p.muted { display: none; }
+body.mx-uno[data-view="jugar"] #bingo-bottom #sync { margin-top: 8px !important; padding-top: 10px; padding-bottom: 10px; }
+body.mx-uno[data-view="jugar"] #now { padding-top: 8px; padding-bottom: 8px; margin-bottom: 8px; }
+body.mx-uno[data-view="jugar"] #now .lc.mid { font-size: 21px; }
+body.mx-uno[data-view="jugar"] #cards .card { padding-top: 6px; padding-bottom: 6px; }
+body.mx-uno[data-view="jugar"] #cards .card-top { margin-bottom: 4px; }
+body.mx-uno[data-view="jugar"] .card-gana .grid5 { max-width: calc((100vh - 420px) * .7317 + 15px); margin-left: auto; margin-right: auto; }
+body.mx-uno[data-view="jugar"] .card-gana .grid5.head span { font-size: 1.25rem; padding: 2px 0; }
+body.mx-uno[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((100vh - 420px) * .053); }
+/* Los motivos (siluetas blancas en PNG) se pintan del color de la columna con una máscara, muy tenues */
+.cell.lalb > .lc-alb::before { content: ""; position: absolute; top: 14%; left: 10%; right: 10%; bottom: 14%; opacity: .16; background-color: #e4007c; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; -webkit-mask-size: contain; mask-repeat: no-repeat; mask-position: center; mask-size: contain; pointer-events: none; }
+.cell.lalb > .lc-alb > b, .cell.lalb > .lc-alb > .lc-name { z-index: 1; }
+.card-gana .cell.lalb:nth-child(4n+2) > .lc-alb::before { background-color: #00a6a6; }
+.card-gana .cell.lalb:nth-child(4n+3) > .lc-alb::before { background-color: #f39200; }
+.card-gana .cell.lalb:nth-child(4n+4) > .lc-alb::before { background-color: #2e9e4f; }
+.lc-alb.lc-m0::before { -webkit-mask-image: url(img/loteria/motivos/flor.png); mask-image: url(img/loteria/motivos/flor.png); }
+.lc-alb.lc-m1::before { -webkit-mask-image: url(img/loteria/motivos/sol.png); mask-image: url(img/loteria/motivos/sol.png); }
+.lc-alb.lc-m2::before { -webkit-mask-image: url(img/loteria/motivos/calavera.png); mask-image: url(img/loteria/motivos/calavera.png); }
+.lc-alb.lc-m3::before { -webkit-mask-image: url(img/loteria/motivos/nopal.png); mask-image: url(img/loteria/motivos/nopal.png); }
+.lc-alb.lc-m4::before { -webkit-mask-image: url(img/loteria/motivos/guitarra.png); mask-image: url(img/loteria/motivos/guitarra.png); }
+.lc-alb.lc-m5::before { -webkit-mask-image: url(img/loteria/motivos/maracas.png); mask-image: url(img/loteria/motivos/maracas.png); }
+/* Con «¡Lotería!» (cartón ganador): el aviso más bajo y las casillas un poco más chicas, para que todo siga en una pantalla */
+body.mx-uno.mx-gana[data-view="jugar"] #banner .bingo-banner { margin: 0 0 8px; padding-top: 6px; padding-bottom: 6px; font-size: 1.6rem; }
+body.mx-uno.mx-gana[data-view="jugar"] .card-gana .grid5 { max-width: calc((100vh - 480px) * .7317 + 15px); }
+body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((100vh - 480px) * .053); }
+/* Pantallas bajas (p. ej. 360x740): la carta que salió un poco menos alta (90 px de ancho, igual más grande que antes) para dar
+   más espacio a las casillas */
+@media (max-height: 760px) {
+  body.mx-uno[data-view="jugar"] #now .lc.mid { font-size: 18px; }
+  body.mx-uno[data-view="jugar"] .card-gana .grid5 { max-width: calc((100vh - 396px) * .7317 + 15px); }
+  body.mx-uno[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((100vh - 396px) * .053); }
+  body.mx-uno.mx-gana[data-view="jugar"] .card-gana .grid5 { max-width: calc((100vh - 456px) * .7317 + 15px); }
+  body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((100vh - 456px) * .053); }
+}

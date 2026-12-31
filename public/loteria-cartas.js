@@ -113,11 +113,13 @@
     // número en grande y abajo el nombre… cuando sale la carta, presiona y se gira y aparece la lámina»): dos caras, el
     // espacio vacío del álbum (letra y número grandes, el nombre abajo, sin dibujo) y la lámina completa, tal cual. Cuál se
     // ve lo decide la clase de la casilla (vuelta = marcada); el giro, la clase girando (CSS al final de styles.css).
+    // Detrás de la casilla vacía, un motivo mexicano muy suave (Cote, 31 dic: «motivos mexicanos, pero muy suavecito»):
+    // img/loteria/motivos/*.png, uno según el número (lc-m0 a lc-m5), del color de su columna
     album: function (n, imgs) {
       var e = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
       var nom = L.nombre(n);
       var lam = L.tiene(n, imgs) ? '<img src="' + L.img(n) + '" alt="' + e(nom) + '">' : '<b>' + e(L.etiqueta(n)) + '</b><span class="lc-name"><span>' + e(nom) + '</span></span>';
-      return '<span class="lc-alb" data-n="' + n + '"><b>' + e(L.etiqueta(n)) + '</b><span class="lc-name"><span>' + e(nom) + '</span></span></span>' +
+      return '<span class="lc-alb lc-m' + (n % 6) + '" data-n="' + n + '"><b>' + e(L.etiqueta(n)) + '</b><span class="lc-name"><span>' + e(nom) + '</span></span></span>' +
         '<span class="lc-lam' + (L.tiene(n, imgs) ? '' : ' lc-lam-sin') + '">' + lam + '</span>';
     },
     ajusta: function (root) {

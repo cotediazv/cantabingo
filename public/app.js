@@ -1815,8 +1815,13 @@ views.jugar = async (sid) => {
     // Cuántas casillas de la figura le quedan por marcar a este cartón
     const noteFor = (m) => {
       const left = bits(bestFor(m) & ~m);
+      if (temaMx(st)) return left === 0 ? '¡Cartón lleno!' : left === 1 ? 'Te falta 1 carta' : `Te faltan ${left} cartas`; // Lotería Enchilada: siempre cartón lleno
       return left === 0 ? '¡Figura completa!' : left === 1 ? 'Te falta 1 número' : `Te faltan ${left} números`;
     };
+    // Lotería Enchilada (Cote, 31 dic): todo en una sola pantalla (la carta que salió, el cartón y «Actualizar»), sin el
+    // cuadro de abajo con el nombre del juego, el jugador, la ronda y «Cartón lleno»
+    document.body.classList.toggle('mx-uno', temaMx(st) && me.cards.length === 1 && window.LOTERIA.LAMINA);
+    document.body.classList.toggle('mx-gana', !!mine.length); // con «¡Lotería!» arriba, las casillas se achican un poco para que todo siga cabiendo
     $('#banner').innerHTML = mine.length ? `<div class="bingo-banner">${window.bx('¡BINGO!', temaMx(st))}</div>` : '';
     $('#cards').innerHTML = me.cards.map((c) => {
       const m = maskOf(c);

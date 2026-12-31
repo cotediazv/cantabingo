@@ -250,3 +250,17 @@ test('con otra lista (40 cartas, solo de prueba): reparto, cartón, tómbola, ta
     assert.ok(carton.lines.some((l) => /de 40/.test(l)));
   } finally { await sOtra.stop(); }
 });
+
+test('cartón de álbum: casilla vacía con letra y número, nombre y un motivo suave detrás; la lámina al girar (Cote, 31 dic)', () => {
+  const c = LOTERIA.album(9, [9]);
+  assert.match(c, /<span class="lc-alb lc-m3" data-n="9"><b>T9<\/b><span class="lc-name"><span>La Michelada<\/span><\/span><\/span>/);
+  assert.match(c, /<span class="lc-lam"><img src="img\/loteria\/09\.webp" alt="La Michelada"><\/span>/);
+  const dir = path.join(__dirname, '..', '..', 'public', 'img', 'loteria', 'motivos');
+  for (const m of ['flor', 'sol', 'calavera', 'nopal', 'guitarra', 'maracas']) assert.ok(fs.statSync(path.join(dir, `${m}.png`)).size < 20000, m);
+  const css = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'styles.css'), 'utf8');
+  for (let k = 0; k < 6; k++) assert.match(css, new RegExp(`\\.lc-alb\\.lc-m${k}::before \\{ -webkit-mask-image: url\\(img/loteria/motivos/`));
+  // el celular de la sala mexicana: «Te faltan N cartas» y «¡Cartón lleno!» (los textos del bingo normal no cambian)
+  const app = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app.js'), 'utf8');
+  assert.match(app, /if \(temaMx\(st\)\) return left === 0 \? '¡Cartón lleno!' : left === 1 \? 'Te falta 1 carta' : `Te faltan \$\{left\} cartas`;/);
+  assert.match(app, /return left === 0 \? '¡Figura completa!' : left === 1 \? 'Te falta 1 número' : `Te faltan \$\{left\} números`;/);
+});
