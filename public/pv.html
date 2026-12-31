@@ -908,6 +908,7 @@
         else if (stage === 'voto') sVote();
         else if (stage === 'enpie') sEnpie();
         else if (stage === 'desafio') sDesafio();
+        else if (stage === 'verdad') sVerdad(); // La Hora de la Verdad (sala mexicana, 31 dic)
         else if (stage === 'juego') sDraw();
         else if (stage === 'votojuego') sGameVote();
         else if (stage === 'karaoke') viewKaraoke(VENUE, origin() + '/#/jugar', stageTimers);
@@ -916,7 +917,7 @@
         else if (stage === 'insta') sInsta();
         else sQr();
         // Los conejos de KRB en los espacios libres de la «Sala de juegos» y de los juegos (Cote, 27 dic), quietos en esta pantalla
-        if (window.krbConejos) { if (/^(bingo|rueda|sorteo|voto|enpie|desafio|qr|carrera|none|)$/.test(stage)) { window.krbConejos.on({ marco: cv }); window.krbConejos.nueva(); } else window.krbConejos.off(); }
+        if (window.krbConejos) { if (/^(bingo|rueda|sorteo|voto|enpie|desafio|verdad|qr|carrera|none|)$/.test(stage)) { window.krbConejos.on({ marco: cv }); window.krbConejos.nueva(); } else window.krbConejos.off(); }
       });
     }
     loop();
@@ -1081,6 +1082,36 @@
       fitAll();
     }
     function load() { get('/api/enpie', function (r) { if (r && cur === 'sala') { r.got = new Date().getTime(); st = r; paint(); } }); }
+    load();
+    every(stageTimers, 2000, load);
+    every(stageTimers, 500, function () { if (st) paint(); });
+  }
+  // La Hora de la Verdad (sala mexicana de Frida; Cote, 31 dic): quién está en el escenario, la pregunta picante, la votación
+  // «Le creo» / «No le creo» y el resultado. Misma información que el tablero, en la versión liviana.
+  function sVerdad() {
+    var last = ''; var st = null;
+    function paint() {
+      var s = st; var c = s.cur; var k;
+      var rolling = s.drawRoll && (s.now - s.drawRoll.at) + (new Date().getTime() - s.got) < s.drawRoll.ms;
+      var left = s.clockUntil ? Math.max(0, Math.ceil((s.clockUntil - s.now - (new Date().getTime() - s.got)) / 1000)) : 0;
+      var sig = JSON.stringify([s.rev, rolling, left]);
+      if (sig === last) return;
+      last = sig;
+      var o = '<div class="abs g-title fit">La Hora de la Verdad</div><div class="abs v-body" style="top:16rem">';
+      if (rolling) o += '<b class="big fit" style="display:block;margin-top:3rem">' + se('🎲') + ' Sorteo</b><div class="mid" style="margin-top:2rem">¿Quién sube al escenario?</div>';
+      else if (c && c.result) o += '<div class="mid gold" style="margin-top:2rem">' + (c.result.gana ? '¡Le creen! Gana el premio' : 'No le creen') + '</div><b class="big fit" style="display:block;margin-top:2rem">' + h(c.name) + '</b><div class="mid" style="margin-top:2rem">Le creo: ' + c.result.creen + ' · No le creo: ' + c.result.no + '</div>';
+      else if (c && c.open) o += '<div class="mid gold">' + h(c.name) + (c.place ? '<small class="cplace">' + h(c.place) + '</small>' : '') + '</div><b class="big fit" style="display:block;margin-top:3rem">¿Le crees?</b><div class="mid gold" style="margin-top:2rem">Vota en tu celular: Le creo o No le creo</div>';
+      else if (c && c.tie) o += '<div class="mid gold">' + h(c.name) + '</div><b class="big fit" style="display:block;margin-top:3rem">¡Empate!</b><div class="mid" style="margin-top:2rem">Votamos de nuevo</div>';
+      else if (c) o += '<div class="mid gold">' + h(c.name) + (c.place ? '<small class="cplace">' + h(c.place) + '</small>' : '') + '</div><div class="mid" style="margin-top:1.2rem">Pregunta ' + c.asked + ' de ' + c.max + '</div><b class="mid" style="display:block;font-size:3.8rem;line-height:1.15;margin:1.4rem 3rem">' + h(c.q) + '</b>';
+      else if (s.phase === 'fin') o += '<div class="mid gold" style="margin-top:3rem">' + (s.winners.length ? 'Ganaron el premio' : 'Nadie ganó el premio') + '</div>' + (s.winners.length ? '<b class="big fit" style="display:block;margin-top:2rem">' + h(s.winners.join(' · ')) + '</b>' : '');
+      else if (s.signup) o += '<b class="big fit" style="display:block;margin-top:3rem">¿Te atreves a decir la verdad?</b><div class="mid gold" style="margin-top:2rem">Inscríbete desde tu celular · ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + '</div>';
+      else if (s.drawn) { o += '<div class="mid gold" style="margin-top:2rem">' + (s.drawn.length > 1 ? '¡Ellos suben al escenario!' : '¡Sube al escenario!') + '</div><ol class="rows" style="margin-top:2rem">'; for (k = 0; k < s.drawn.length; k++) o += '<li><em>' + (k + 1) + '</em>' + h(s.drawn[k]) + '</li>'; o += '</ol>'; }
+      else o += '<b class="big fit" style="display:block;margin-top:3rem">Preguntas picantes</b><div class="mid" style="margin-top:2rem">Tú decides en tu celular: Le creo o No le creo</div><div class="mid gold" style="margin-top:2rem">Si le creen, gana el premio</div>';
+      o += '</div>' + qrFoot();
+      view.innerHTML = o;
+      fitAll();
+    }
+    function load() { get('/api/verdad', function (r) { if (r && cur === 'sala') { r.got = new Date().getTime(); st = r; paint(); } }); }
     load();
     every(stageTimers, 2000, load);
     every(stageTimers, 500, function () { if (st) paint(); });

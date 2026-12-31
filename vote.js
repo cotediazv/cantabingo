@@ -23,12 +23,17 @@ const OPEN_MS = Number(process.env.VOTE_OPEN_MS) || 8000; // cada participante s
 const FINAL_MS = Number(process.env.VOTE_OPEN_MS) || 8000; // la gran final también dura 8 segundos (pedido de Cote, 23 nov: «la final en 8»)
 const GRACE_MS = 1000; // margen para los votos que venían en camino al llegar a cero
 const SIGNUP_MS = 90000; // El objeto más extraño: la inscripción dura 90 segundos (pedido de Cote, 20 nov)
+// Festival del Despecho (sala mexicana, Cote, 31 dic: «Tiene que ser con inscripción, igual que el Festival de Frida, pero se
+// llama Festival del Despecho en este caso»; «debería ser de una lista», «La lista tiene que ser de 30 canciones»): El
+// Festival de siempre con variante 'despecho': su nombre en todo lo que se ve y la canción elegida de la lista de
+// public/despecho-canciones.js. Sin la variante, El Festival queda igual.
+const DESPECHO = require('./public/despecho-canciones.js');
 
 module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, venue, notify, festejo = () => {} }) {
   const DRAW_STEP_MS = 1300; // la tómbola del sorteo de participantes: uno cada 1,3 s
   // Mientras gira la tómbola en pantalla no se sube a nadie (simulación del 26 nov: el botón verde se podía apretar y cortaba el sorteo)
   const rollingNow = (s) => !!(s.drawRoll && Date.now() - s.drawRoll.at < s.drawRoll.ms - 300);
-  const blank = (mode = 'objeto') => ({ mode, title: mode === 'karaoke' ? '' : TITLES[mode] || TITLE, max: mode === 'karaoke' ? K_MAX : O_MAX, players: [], open: null, last: null, sample: null, phase: 'voting', rank: [], revealed: 0, final: null, winner: null, winAt: 0, rev: ((db.vote || {}).rev || 0) + 1, gen: ((db.vote || {}).gen || 0) + 1 });
+  const blank = (mode = 'objeto', variante = '') => ({ mode, ...(variante === 'despecho' && mode === 'karaoke' ? { variante, title: DESPECHO.NOMBRE } : { title: mode === 'karaoke' ? '' : TITLES[mode] || TITLE }), max: mode === 'karaoke' ? K_MAX : O_MAX, players: [], open: null, last: null, sample: null, phase: 'voting', rank: [], revealed: 0, final: null, winner: null, winAt: 0, rev: ((db.vote || {}).rev || 0) + 1, gen: ((db.vote || {}).gen || 0) + 1 });
   db.vote ||= blank();
   // Arreglo (20 nov): un Festival empezado de nuevo quedaba con el título «El objeto más extraño»
   if (db.vote.mode === 'karaoke' && db.vote.title === TITLE) db.vote.title = '';
@@ -66,6 +71,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     const last = by(s.last);
     return {
       rev: s.rev, venue: venue(), title: titleOf(s), mode: s.mode || 'objeto', phase: s.phase, now: Date.now(),
+      ...(s.variante === 'despecho' ? { variante: 'despecho', lista: DESPECHO.LISTA } : {}), // Festival del Despecho: su lista de canciones
       signup: s.phase === 'voting' && !!s.signup, clockUntil: s.signup ? s.signupUntil || 0 : s.phase === 'voting' && s.open ? s.openUntil || 0 : s.phase === 'final' && s.final && s.final.open ? s.final.until || 0 : 0, clockMs: s.signup ? signupMs() : openMs(), max: cap(), room: karaoke() ? 1 : Math.max(0, cap() - s.players.length),
       // El Festival: 5 notas al azar del último que cantó, con el nombre de quien la puso (sin el promedio), durante 8 s
       sample: sampleOn(s) ? s.sample.notes : null,
@@ -143,7 +149,11 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     if (s.phase !== 'voting' || !s.signup) return fail(res, 409, 'Las inscripciones están cerradas en este momento');
     if (s.players.some((p) => p.by === token)) return fail(res, 409, 'Ya estás en la lista');
     let what = clean(b.thing, 40);
-    if (karaoke()) { // canción y artista (sin canción de reemplazo)
+    if (karaoke() && s.variante === 'despecho') { // Festival del Despecho: la canción sale de la lista (Cote, 31 dic)
+      const c = DESPECHO.LISTA[Number(b.pick)];
+      if (!c || b.pick === '' || b.pick == null) return fail(res, 400, 'Elige tu canción de la lista');
+      what = `${c.cancion} · ${c.artista}`;
+    } else if (karaoke()) { // canción y artista (sin canción de reemplazo)
       const song = clean(b.song, 50); const artist = clean(b.artist, 40);
       if (song.length < 2 || artist.length < 2) return fail(res, 400, 'Escribe la canción y el artista');
       what = `${song} · ${artist}`;
@@ -178,12 +188,12 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       s.signupUntil = s.signup ? Date.now() + signupMs() : 0; // reloj en cuenta regresiva
       return null;
     },
-    title: (s, b) => { const t = clean(b.title, 50); s.title = t && t !== festival() && !(s.mode === 'karaoke' && t === TITLE) ? t : ''; },
+    title: (s, b) => { if (s.variante === 'despecho') return; const t = clean(b.title, 50); s.title = t && t !== festival() && !(s.mode === 'karaoke' && t === TITLE) ? t : ''; }, // el Festival del Despecho conserva su nombre
     // Tipo de concurso: solo al empezar, sin participantes
     mode: (s, b) => {
       if (s.phase !== 'voting' || s.players.length) return 'El tipo de concurso se elige antes de anotar participantes';
       const m = b.mode === 'karaoke' ? 'karaoke' : 'objeto';
-      s.mode = m; s.title = ''; s.max = m === 'karaoke' ? K_MAX : O_MAX;
+      s.mode = m; s.title = ''; s.max = m === 'karaoke' ? K_MAX : O_MAX; delete s.variante;
       s.gen = (s.gen || 0) + 1; // otro tipo de concurso: los celulares muestran sus instrucciones
       return null;
     },
@@ -347,7 +357,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       require('./momentos.js').emit(karaoke() ? 'festival_ganador' : 'objeto_ganador'); require('./momentos.js').emitLater('premio_entrega', 9000); // luces
       return null;
     },
-    reset: (s) => { db.vote = blank(s.mode); return null; }, // el concurso nuevo es del mismo tipo
+    reset: (s) => { db.vote = blank(s.mode, s.variante); return null; }, // el concurso nuevo es del mismo tipo (también el Festival del Despecho)
   };
 
   app.post('/api/vote/host', requireAdmin, (req, res) => {
@@ -362,7 +372,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
   });
 
   // Sorteo de juegos: cuando sale El Festival o El objeto más extraño, la votación parte de cero con ese juego
-  const start = (mode) => { db.vote = blank(mode === 'karaoke' ? 'karaoke' : 'objeto'); changed(); };
+  const start = (mode, variante) => { db.vote = blank(mode === 'karaoke' ? 'karaoke' : 'objeto', variante); changed(); };
   // Llave del QR del animador (Cote, 26 dic): la persona queda inscrita y dentro de los participantes, sin pasar por el
   // sorteo. Si ya no cabe (sorteo hecho, votación empezada o más llaves que cupos), se suma un cupo. Devuelve un texto de error o null.
   const llave = (token, name) => {
@@ -383,5 +393,5 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     changed();
     return null;
   };
-  return { rev: () => v().rev, clear: () => { db.vote = blank(); }, start, llave, mode: () => v().mode, gen: () => v().gen };
+  return { rev: () => v().rev, clear: () => { db.vote = blank(); }, start, llave, mode: () => v().mode, gen: () => v().gen, variante: () => v().variante || '' };
 };

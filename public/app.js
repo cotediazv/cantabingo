@@ -66,7 +66,7 @@ const PANEL_ID = rnd(6);
 // (5) tiempo límite de 10 s: con wifi malo la consulta no queda colgada y el botón no queda gris para siempre;
 // si el servidor dice que el mismo paso se repitió desde este mismo panel (doble toque), no se muestra ningún aviso
 // 10 s solo para los pasos de los juegos; el karaoke espera a la planilla de Google (hasta 25 s) y el respaldo a Drive
-const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const STEP_URL = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|verdad\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 // el resultado de un desafío del Grand Prix (en vivo y /gpp, que reintentan; /gps, marcado con window.__gps, no reintenta y queda con 30 s): 2 s, para que alcance a reintentar antes del cierre (consejo, 26 dic)
 const apiMs = (url) => (/^\/api\/carrera\/des$/.test(url) && !window.__gps ? 2000 : STEP_URL.test(url) ? 10000 : /^\/api\/respaldo/.test(url) ? 90000 : 30000);
 const inFlight = new Map();
@@ -900,7 +900,7 @@ views.juegos = async () => {
     if (!st || !$('#jg-cur')) return;
     // Si hay un juego en curso, se vuelve a él con un botón grande y el menú queda plegado (para no sortear otro por error)
     const cur = st.current;
-    const info = cur && (cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏁', name: 'Las 500 Millas', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
+    const info = cur && (cur.game === 'verdad' ? GAME_INFO(venue).verdad : cur.game === 'enpie' ? { icon: '🧍', name: 'El último en pie', href: '#/enpiectl' } : cur.game === 'carrera' ? { icon: '🏁', name: 'Las 500 Millas', href: '#/carreractl' } : cur.game === 'desafio' ? { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' } : GAME_INFO(venue)[cur.game]);
     const href = !cur ? '' : cur.game === 'bingo' ? `#/anfitrion/${open.projectId}` : cur.wheel ? `#/ruedactl/${cur.wheel}` : info.href;
     const html = cur ? `<a class="home-create open ctl-go paso" data-paso="8" href="${href}"><span>▶</span>Volver al juego en curso: ${info.icon} ${esc(info.name)}</a>` : '';
     if ($('#jg-cur').innerHTML !== html) $('#jg-cur').innerHTML = html;
@@ -1012,6 +1012,16 @@ window.ROSCO_HOWTO = [
   '3 participantes.',
   'Todos juegan desde las mesas.',
   '<b>Premio mayor</b> para el que gana El Rosko.',
+  '<b>Premio especial</b> para el ganador del público que juega la Trivia del Rosko.',
+];
+// El Rosko de Frida (sala mexicana, Cote, 31 dic): las mismas instrucciones con sus reglas (todos juegan su rosko; gana quien
+// tenga más correctas; si empatan, pregunta extra). Las usan el panel (wheel-ui.js) y los celulares
+window.FRIDA_HOWTO = [
+  '3 participantes, con las letras F-R-I-D-A: preguntas sobre la vida y obra de Frida Kahlo.',
+  'Todos juegan desde las mesas.',
+  'Los 3 juegan su rosko, aunque alguien complete las 5 letras.',
+  'Gana quien tenga <b>más respuestas correctas</b>. Si hay empate, <b>pregunta extra</b> para cada empatado, hasta que haya ganador.',
+  '<b>Premio mayor</b> para el que gana El Rosko de Frida.',
   '<b>Premio especial</b> para el ganador del público que juega la Trivia del Rosko.',
 ];
 // Inscripción de El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival, la gente se anota sola desde el
@@ -1323,6 +1333,7 @@ views.jugar = async (sid) => {
     <div class="pvote pgvote" id="pgvote" hidden></div>
     <div class="pvote pact" id="pact" hidden></div>
     <div class="pvote pdesafio" id="pdesafio" hidden></div>
+    <div class="pvote pverdad" id="pverdad" hidden></div>
     <div id="bingo-bottom"><button class="primary big" id="sync" style="margin-top:16px">↻ Actualizar y marcar lo que falta</button>
     <p class="muted small" style="margin-top:8px">Marca por ti los valores ya anunciados que se te pasaron.</p>
     <div class="panel" style="margin-top:20px"><h2 id="title" style="margin:0"></h2><span class="muted small" id="meta"></span><div id="pats" style="margin-top:8px"></div></div></div>
@@ -1381,6 +1392,7 @@ views.jugar = async (sid) => {
       : rosco.crowdPodium ? (function (x) { return `<div class="prosco-win">${x.place === 2 ? '🥈' : '🥉'} ${esc(x.name)}<small>${x.place}.º lugar de la Trivia del Rosko · ¡Ya viene el ganador! Mira la pantalla</small></div>`; }(rosco.crowdPodium.places[rosco.crowdPodium.places.length - 1])) : '';
     const body = crowdWin + (rosco.winner ? `<div class="prosco-win">🏆 ${esc(rosco.winner.name)}<small>${rosco.winner.full ? '¡Completó el rosko!' : '¡Ganó El Rosko!'}</small></div>`
       : rosco.tie ? `<div class="prosco-wait">Empate entre ${window.yJoin(rosco.tie.names.map(esc))}. Se define por sorteo.</div>`
+      : rosco.extra ? `<div class="prosco-wait">Empate entre ${window.yJoin(rosco.extra.names.map(esc))}: pregunta extra para cada uno. ¡Mira la pantalla!</div>` // El Rosko de Frida (31 dic)
       : rosco.finished ? '<div class="prosco-wait">Juego terminado</div>'
       : `<div class="prosco-q"><span class="prosco-letter">${esc(rosco.letters[c.current])}</span>
           <p>${rosco.question ? esc(rosco.question) : '<span class="muted">Esperando la siguiente pregunta…</span>'}</p></div>`);
@@ -1491,6 +1503,16 @@ views.jugar = async (sid) => {
     if (!on && epTimer) { clearInterval(epTimer); epTimer = null; }
     return on;
   };
+  // La Hora de la Verdad (sala mexicana, 31 dic): inscripción y «Le creo» / «No le creo» (verdad-ui.js)
+  let vdTimer = null; let vdRev = null;
+  const syncVerdad = () => {
+    const on = st.stage === 'verdad';
+    $('#pverdad').hidden = !on;
+    if (on && !vdTimer) { window.phoneVerdad.reset(); vdRev = null; vdTimer = setInterval(() => window.phoneVerdad.draw(sid, me.token), 4000); }
+    if (on && vdRev !== st.verdadRev) { vdRev = st.verdadRev; window.phoneVerdad.draw(sid, me.token); }
+    if (!on && vdTimer) { clearInterval(vdTimer); vdTimer = null; }
+    return on;
+  };
   // «El Gran Premio» (versión de prueba): elegir equipo, el botón del piloto, la barra y el turbo del público (carrera-ui.js)
   let crTimer = null; let crRev = null;
   const syncCarrera = () => {
@@ -1557,7 +1579,7 @@ views.jugar = async (sid) => {
         const myState = myName ? (r.confirm || {})[myName] : null;
         // El mismo sorteo sirve para El Rosko y para ¿Quién quiere ser ganador? (principal y suplente; pedido de Cote, 25 nov)
         const des = r.game === 'desafio';
-        const gName = des ? '¿Quién quiere ser ganador?' : 'El Rosko';
+        const gName = des ? '¿Quién quiere ser ganador?' : r.frida ? 'El Rosko de Frida' : 'El Rosko'; // El Rosko de Frida (sala mexicana, 31 dic)
         const trivia = des ? 'la Trivia del Ganador' : 'la Trivia del Rosko';
         const role = (i) => `${i + 1}.º`;
         const myRole = myName && des && picked.indexOf(myName) > 0 ? ' como reemplazo' : '';
@@ -1663,7 +1685,7 @@ views.jugar = async (sid) => {
   };
   const syncHowto = async () => {
     const s = st.stage || 'bingo';
-    const key = st.stageDone ? null : s === 'sorteo' && st.inscGen ? `insc:${st.inscGen}` : s === 'desafio' && st.desafioGen ? `desafio:${st.desafioGen}` : s === 'rueda' && st.roscoId ? `rosco:${st.roscoId}` : s === 'voto' ? `voto:${st.voteGen}` : s === 'bingo' && st.started && !st.winConfirmed ? `bingo:${st.round}` : null;
+    const key = st.stageDone ? null : s === 'sorteo' && st.inscGen ? `insc:${st.inscGen}` : s === 'desafio' && st.desafioGen ? `desafio:${st.desafioGen}` : s === 'verdad' && st.verdadGen ? `verdad:${st.verdadGen}` : s === 'rueda' && st.roscoId ? `rosco:${st.roscoId}` : s === 'voto' ? `voto:${st.voteGen}` : s === 'bingo' && st.started && !st.winConfirmed ? `bingo:${st.round}` : null;
     if (!key || howtoShown.has(key)) return;
     howtoShown.add(key); howtoKey = key;
     if (key.startsWith('voto')) {
@@ -1674,8 +1696,13 @@ views.jugar = async (sid) => {
       const r = await api('GET', '/api/raffle').catch(() => null);
       if (!r || howtoKey !== key) return;
       const des = r.game === 'desafio';
-      phoneHowto(`${des ? '¿Quién quiere ser ganador?' : 'El Rosko'} · Inscripciones`, window.INSC_HOWTO(des));
-    } else if (key.startsWith('rosco')) phoneHowto('El Rosko', window.ROSCO_HOWTO);
+      phoneHowto(`${des ? '¿Quién quiere ser ganador?' : r.frida ? 'El Rosko de Frida' : 'El Rosko'} · Inscripciones`, window.INSC_HOWTO(des));
+    } else if (key.startsWith('rosco')) { // El Rosko de Frida (sala mexicana, 31 dic): sus instrucciones
+      const wc = await api('GET', '/api/wheel-current').catch(() => null);
+      const fr = !!(wc && (wc.wheels || []).some((x) => x.id === st.roscoId && x.frida));
+      if (howtoKey === key) phoneHowto(fr ? 'El Rosko de Frida' : 'El Rosko', fr ? window.FRIDA_HOWTO : window.ROSCO_HOWTO);
+    }
+    else if (key.startsWith('verdad')) { const v = await api('GET', '/api/verdad').catch(() => null); if (howtoKey === key) phoneHowto('La Hora de la Verdad', window.VERDAD_HOWTO(v ? v.max : 1)); } // sala mexicana (31 dic)
     else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
     else phoneHowto(bingoName(st.name, st.theme, st.tematica), BINGO_HOWTO);
   };
@@ -1683,14 +1710,14 @@ views.jugar = async (sid) => {
   // esperando, QR, show, karaoke, sorteo o votación del próximo juego, y cuando un juego ya terminó)
   const syncKids = () => {
     const s = st.stage || 'bingo';
-    const inGame = (s === 'bingo' && st.started && !st.winConfirmed) || s === 'sorteo' || (s === 'rueda' && !!st.roscoId && !st.stageDone) || (s === 'voto' && !st.stageDone) || (s === 'enpie' && !st.stageDone) || (s === 'carrera' && !st.stageDone) || (s === 'desafio' && !st.stageDone);
+    const inGame = (s === 'bingo' && st.started && !st.winConfirmed) || s === 'sorteo' || (s === 'rueda' && !!st.roscoId && !st.stageDone) || (s === 'voto' && !st.stageDone) || (s === 'enpie' && !st.stageDone) || (s === 'carrera' && !st.stageDone) || (s === 'desafio' && !st.stageDone) || (s === 'verdad' && !st.stageDone);
     const slot = $('#kids-slot');
     if (slot) slot.hidden = inGame;
   };
   const syncStage = () => {
     syncHowto();
     syncKids();
-    const kar = syncKar() | syncVote() | syncEnpie() | syncCarrera() | syncInsta() | syncGvote() | syncAct() | syncDesafio();
+    const kar = syncKar() | syncVote() | syncEnpie() | syncCarrera() | syncInsta() | syncGvote() | syncAct() | syncDesafio() | syncVerdad();
     const on = (st.stage === 'rueda' && !!st.roscoId) || kar;
     $('#bingo-top').hidden = on;
     $('#bingo-bottom').hidden = on;
@@ -2076,6 +2103,7 @@ const sfx = (() => {
 // pantallas de los juegos»): la «Sala de juegos» con el QR y los juegos (con el sorteo de concursantes de El Rosko y ¿Quién
 // quiere ser ganador?); no en el karaoke, el show, Instagram ni la elección del juego
 const CONEJOS_EN = ['qr', 'invita', 'bingo', 'rueda', 'sorteo', 'voto', 'desafio', 'enpie', 'carrera', 'none'];
+CONEJOS_EN.push('verdad'); // La Hora de la Verdad (sala mexicana, 31 dic)
 views.tablero = async () => {
   let current = null;
   let desIntroSeen = null; // última carga de ¿Quién quiere ser ganador? ya vista (para tocar su música del comienzo una vez)
@@ -2142,6 +2170,7 @@ views.tablero = async () => {
         else if (show === 'enpie') stop = await views.enpieFull();
         else if (show === 'carrera') stop = await views.carreraFull();
         else if (show === 'desafio') stop = await views.desafioFull();
+        else if (show === 'verdad') stop = await views.verdadFull(); // La Hora de la Verdad (sala mexicana, 31 dic)
         else if (show === 'juego') stop = await views.juegoDraw('full');
         else if (show === 'votojuego') stop = await views.gameVote('full'); // el QR va dentro del cuadro
         else if (show === 'insta') stop = await views.instaFull();
@@ -2660,6 +2689,10 @@ const GAME_INFO = (venue) => ({
   festival: { icon: '🎤', name: `El Festival de ${window.lugarCorto(venue)}`, href: '#/votoctl/festival' },
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
+  // Sala mexicana (sábados en Frida; Cote, 31 dic): solo en «Manual» y solo si la sala se creó con la temática mexicana
+  roskofrida: { icon: '🌺', name: 'El Rosko de Frida', href: '#/sorteoctl' },
+  despecho: { icon: '💔', name: 'Festival del Despecho', href: '#/votoctl/despecho' },
+  verdad: { icon: '🔥', name: 'La Hora de la Verdad', href: '#/verdadctl' },
   carrera: { icon: '🏁', name: 'Las 500 Millas', href: '#/carreractl' }, // (Cote, 27 dic: «Ya, las 500 millas») // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic) // entre los juegos disponibles desde el 13 dic (Cote)
 });
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
@@ -2683,6 +2716,11 @@ function activitiesNav(current, opts = {}) {
     // una vez ahi un boton volver al juego»): lleva al panel de la sala light del local de la sala abierta (#/karaokectl/<local>,
     // con los botones del GC Light y la lista del karaoke); ahí, «Volver al juego». No es un juego: no entra al sorteo ni a
     // la votación (solo se ve en «Manual») y no cambia la pantalla de la sala de juegos
+    // Sala mexicana (sábados en Frida; Cote, 31 dic: «tienen que ser dos juegos distintos»… «no me vayan a cambiar los otros
+    // juegos»): tres juegos más, solo en «Manual» y solo si la sala se creó con la temática mexicana (paintGameNav los muestra)
+    ['roskofrida', '<a class="btn g-mx" data-game="roskofrida" href="#/sorteoctl" hidden><span>🌺</span>El Rosko de Frida</a>'],
+    ['despecho', '<a class="btn g-mx" data-game="despecho" href="#/votoctl/despecho" hidden><span>💔</span>Festival del Despecho</a>'],
+    ['verdad', '<a class="btn g-mx" data-game="verdad" href="#/verdadctl" hidden><span>🔥</span>La Hora de la Verdad</a>'],
     ['karaoke', '<a class="btn g-kar" data-kar-light href="#/karaokectl"><span>🎤</span>Karaoke</a>'],
   ];
   const more = [
@@ -2743,6 +2781,7 @@ async function paintGameNav() {
     document.querySelectorAll('.games-nav [data-game]').forEach((el) => { el.hidden = !(g.games || []).includes(el.dataset.game); });
   }
   document.querySelectorAll('.g-fest').forEach((b) => { b.textContent = info.festival.name; });
+  document.querySelectorAll('.games-nav .g-mx').forEach((el) => { el.hidden = !(g.mx || []).includes(el.dataset.game); }); // sala mexicana (31 dic)
   document.querySelectorAll('[data-game]').forEach((el) => { const done = how === 'sorteo' && g.played.includes(el.dataset.game); el.classList.toggle('g-played', done); el.title = done ? 'Salió en el último sorteo: queda fuera del próximo' : ''; });
   // Karaoke de «Manual»: al panel de la sala light del local de la sala abierta (Cote, 26 dic)
   document.querySelectorAll('[data-kar-light]').forEach((el) => { el.href = `#/karaokectl/${g.venue}`; el.hidden = !!g.evento; });
@@ -2992,6 +3031,7 @@ views.escenaSala = async () => {
         else if (show === 'enpie') stop = await views.enpieGC();
         else if (show === 'carrera') stop = await views.carreraGC();
         else if (show === 'desafio') stop = await views.desafioGC();
+        else if (show === 'verdad') stop = await views.verdadGC();
         else if (show === 'juego') stop = await views.juegoDraw('gc');
         else if (show === 'votojuego') stop = await views.gameVote('gc');
         else if (show === 'insta') stop = await views.instaGC();
@@ -3437,7 +3477,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // Pedido de Cote (20 nov): botoncito «Refrescar página» en todos los paneles del moderador (en la aplicación instalada
 // no hay cómo recargar). El Centro de control ya lo trae en su encabezado.
 (() => {
-  const PANELS = /^#\/?($|juegos|simulada|figura|anfitrion|ronda|proyectos|nuevo|admin|votoctl|enpiectl|carreractl|desafioctl|ruedactl|ruedas|sorteoctl|karaokectl|showctl|instactl|light$|consola|verticalctl)/;
+  const PANELS = /^#\/?($|juegos|simulada|figura|anfitrion|ronda|proyectos|nuevo|admin|votoctl|enpiectl|carreractl|desafioctl|verdadctl|ruedactl|ruedas|sorteoctl|karaokectl|showctl|instactl|light$|consola|verticalctl)/;
   const sync = () => {
     let b = document.getElementById('ctl-reload-fixed');
     const on = PANELS.test(location.hash || '#/') && !document.body.classList.contains('full') && !document.body.classList.contains('obs') && !!store.get('adminToken');
@@ -3459,7 +3499,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // en una pausa cambia la franja del GC de OBS por un cartón al centro con la información del juego, el QR y su nombre;
 // el mismo botón lo quita y sale solo cuando cambia lo que está en pantalla
 (() => {
-  const GAMES = /^#\/?(juegos|anfitrion|admin|votoctl|enpiectl|carreractl|desafioctl|ruedactl|ruedas|sorteoctl)/;
+  const GAMES = /^#\/?(juegos|anfitrion|admin|votoctl|enpiectl|carreractl|desafioctl|verdadctl|ruedactl|ruedas|sorteoctl)/;
   let on = false;
   const paint = () => { const b = document.getElementById('ctl-carton'); if (b) { b.classList.toggle('on', on); b.textContent = on ? '🗂️ Cartón al centro: quitar' : '🗂️ Cartón al centro'; } };
   const sync = async () => {
@@ -3525,7 +3565,7 @@ if (new URLSearchParams(location.search).has('diag')) {
 // la anuncia al servidor y los demás paneles que estén en una vista de juego pasan solos a la misma (también el iPad viejo
 // y el panel dentro del GC Master). Al abrir un panel no se mueve a los demás: solo cuentan los cambios posteriores.
 (() => {
-  const FOLLOW = /^#\/(juegos|figura\/|anfitrion\/|ronda\/|votoctl\/|enpiectl|carreractl|desafioctl|ruedactl\/|sorteoctl)/;
+  const FOLLOW = /^#\/(juegos|figura\/|anfitrion\/|ronda\/|votoctl\/|enpiectl|carreractl|desafioctl|verdadctl|ruedactl\/|sorteoctl)/;
   let seq = -1; let quiet = Date.now() + 3000; // los primeros segundos son el ingreso y las redirecciones de la página
   const isPanel = () => !!store.get('adminToken') && !window.__mon && !document.body.classList.contains('full') && !document.body.classList.contains('obs');
   const send = () => {
@@ -3565,6 +3605,8 @@ window.qrSala = (() => {
     [/^#\/(ruedactl|ruedas)\b/, 'El Rosko', 'rosco'], [/^#\/sorteoctl\/desafio\b/, '¿Quién quiere ser ganador?', 'desafio'], [/^#\/sorteoctl\b/, 'El Rosko', 'rosco'],
     [/^#\/desafioctl\b/, '¿Quién quiere ser ganador?', 'desafio'], [/^#\/votoctl\/festival\b/, 'El Festival', 'festival'], [/^#\/votoctl\/objeto\b/, 'El objeto más extraño', 'objeto'],
     [/^#\/carreractl\b/, 'Las 500 Millas', 'carrera'],
+    // sala mexicana (31 dic): el QR de la sala, sin llave (se inscriben desde el celular)
+    [/^#\/votoctl\/despecho\b/, 'Festival del Despecho', ''], [/^#\/verdadctl\b/, 'La Hora de la Verdad', ''],
   ];
   // El QR es una llave (Cote, 26 dic): lleva a la sala con el código del juego en curso, que da el servidor; quien lo escanea
   // queda agregado directo al juego (sin sorteo). Si no se puede pedir el código, el QR lleva a la sala como antes.

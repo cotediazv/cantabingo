@@ -203,16 +203,17 @@ const currentGame = (s) => {
   if (st === 'rueda') {
     const w = Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0];
     // Termina con el ganador aceptado y el de la Trivia ya mostrado (pedido de Cote: el ganador de la Trivia sale sí o sí)
-    return w && !(w.winAccepted && (w.crowd || {}).winner) ? { game: 'rosco', wheel: w.id } : null;
+    return w && !(w.winAccepted && (w.crowd || {}).winner) ? { game: w.frida ? 'roskofrida' : 'rosco', wheel: w.id } : null; // (roskofrida: El Rosko de Frida, sala mexicana)
   }
   if (st === 'sorteo') { // el desempate (del bingo o de El Rosko) usa el mismo sorteo
     const r = db.raffle || {};
-    if (r.mode !== 'tie') return { game: r.game === 'desafio' ? 'desafio' : 'rosco' }; // el sorteo del principal y el suplente vuelve al panel de ¿Quién quiere ser ganador?
+    if (r.mode !== 'tie') return { game: r.game === 'desafio' ? 'desafio' : db.roskoFrida ? 'roskofrida' : 'rosco' }; // el sorteo del principal y el suplente vuelve al panel de ¿Quién quiere ser ganador?
     if ((r.tie || {}).game !== 'rosco') return { game: 'bingo' };
     const w = Object.values(db.wheels || {}).sort((x, y) => y.created - x.created)[0];
     return w ? { game: 'rosco', wheel: w.id } : { game: 'rosco' }; // vuelve al panel de El Rosko, donde se acepta al ganador
   }
-  if (st === 'voto') { const v = db.vote || {}; return v.winner ? null : { game: v.mode === 'karaoke' ? 'festival' : 'objeto' }; }
+  if (st === 'voto') { const v = db.vote || {}; return v.winner ? null : { game: v.mode === 'karaoke' ? (v.variante === 'despecho' ? 'despecho' : 'festival') : 'objeto' }; }
+  if (st === 'verdad') return verdadApi.done() ? null : { game: 'verdad' }; // La Hora de la Verdad (sala mexicana, 31 dic)
   if (st === 'enpie') { const e = db.enpie || {}; return e.phase && e.phase !== 'done' ? { game: 'enpie' } : null; }
   if (st === 'carrera') { const c = db.carrera || {}; return c.phase && c.phase !== 'done' ? { game: 'carrera' } : null; }
   if (st === 'desafio') { const d = db.desafio || {}; return d.phase && d.phase !== 'setup' && d.phase !== 'end' ? { game: 'desafio' } : null; }
@@ -238,11 +239,12 @@ function publicState(s, full = false) { // eslint-disable-line complexity
     inscGen: db.stage === 'sorteo' && (db.raffle || {}).signup ? (db.raffle || {}).signupAt || 0 : 0, // inscripción abierta (Cote, 26 dic): sus instrucciones en el celular
     desafioGen: (db.desafio || {}).gen || 0, // cada partida de ¿Quién quiere ser ganador?: sus instrucciones en el celular
     carreraRev: ((db.carrera || {}).phase || '') + ((db.carrera || {}).race || 0) + ((db.carrera || {}).gen || 0), // «La carrera de caballos» (versión de prueba): cambia solo con cada paso del juego, no con cada elección de equipo
+    verdadRev: (db.verdad || {}).rev || 0, verdadGen: (db.verdad || {}).gen || 0, // La Hora de la Verdad (sala mexicana, 31 dic): los celulares vuelven a leer cuando cambia
     enpieRev: (db.enpie || {}).rev || 0, // «El último en pie» (versión de prueba): los celulares vuelven a leer cuando cambia
     voteGen: (db.vote || {}).gen || 0, // cambia con cada concurso nuevo (El Festival u objeto): los celulares muestran sus instrucciones
     gameVoteRev: (db.gameVote || {}).rev || 0, // votación del juego: cambia al abrir o cerrar cada vuelta (no con cada voto)
     // El juego en pantalla ya terminó (concurso con ganador o rosco con ganador aceptado): los celulares no muestran sus instrucciones
-    stageDone: db.stage === 'carrera' ? (db.carrera || {}).phase === 'done' : db.stage === 'enpie' ? (db.enpie || {}).phase === 'done' : db.stage === 'desafio' ? (db.desafio || {}).phase === 'end' && !!((db.desafio || {}).crowd || {}).winner : db.stage === 'voto' ? !!(db.vote || {}).winner : db.stage === 'rueda' ? !!(Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0] || {}).winAccepted : false,
+    stageDone: db.stage === 'verdad' ? verdadApi.done() : db.stage === 'carrera' ? (db.carrera || {}).phase === 'done' : db.stage === 'enpie' ? (db.enpie || {}).phase === 'done' : db.stage === 'desafio' ? (db.desafio || {}).phase === 'end' && !!((db.desafio || {}).crowd || {}).winner : db.stage === 'voto' ? !!(db.vote || {}).winner : db.stage === 'rueda' ? !!(Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0] || {}).winAccepted : false,
     winConfirmed: roundOver(s), winConfirmedAt: s.confirmedAt || 0, now: Date.now(),
     started: bingoStarted(s),
     publico: { at: PUBLICO_AT, due: needsPublico(s), done: s.publicoRound === s.round }, // «Anda al público» (luces) // el bingo de esta ronda empezó (figura elegida o ya hay números); antes, la sala espera el primer juego
@@ -322,6 +324,7 @@ function resetEvent() {
   wheel.clear();
   vote.clear();
   desafio.clear(); // ¿Quién quiere ser ganador? y su Trivia
+  db.verdad = null; db.roskoFrida = false; // sala mexicana (31 dic): La Hora de la Verdad en blanco y El Rosko vuelve a ser el de siempre
   if (db.carrera) db.carrera = { cfg: db.carrera.cfg }; // El Gran Premio en blanco (Cote, 13 dic: en Frida salió el juego de la sala simulada)
   db.stage = 'bingo';
   if (db.gcper) db.gcper.on = false;
@@ -346,7 +349,7 @@ app.use(express.json({ limit: '1mb' }));
 // para ir supervisando y otro para ir operando… que la otra sesión también vaya avanzando… porque ahí se producen de
 // repente conflictos»): si dos paneles distintos (cabecera x-panel, una marca por página abierta) mandan el mismo paso
 // de un juego con 3 s o menos de diferencia, el segundo no se hace (el otro panel todavía no veía el paso nuevo)
-const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
+const STEP_RE = /^\/api\/(sessions\/[^/]+\/host\/[a-z]+|wheels\/[^/]+\/act|desafio\/host|enpie\/host|verdad\/host|carrera\/host|vote\/host|raffle\/(draw|open|confirm|tiebreak|signup)|gamedraw(\/(ready|pick|free))?|gamevote\/(intro|next|start))$/;
 let lastStep = null;
 const DUP_MS = 1200;
 app.use((req, res, next) => {
@@ -562,7 +565,8 @@ const normRuta = (h) => {
   const s = Object.values(db.sessions)[0]; const pid = s ? s.projectId : '';
   const w = Object.values(db.wheels || {}).sort((x, y) => y.created - x.created)[0];
   const m = { '#/bingo': `#/anfitrion/${pid}`, '#/figura': `#/figura/${pid}`, '#/ronda': `#/ronda/${pid}`, '#/rosco': w ? `#/ruedactl/${w.id}` : '#/sorteoctl',
-    '#/festival': '#/votoctl/festival', '#/objeto': '#/votoctl/objeto', '#/desafio': '#/desafioctl' };
+    '#/festival': '#/votoctl/festival', '#/objeto': '#/votoctl/objeto', '#/desafio': '#/desafioctl',
+    '#/despecho': '#/votoctl/despecho', '#/verdad': '#/verdadctl' }; // sala mexicana (31 dic)
   return m[h] || h;
 };
 app.get('/api/panel/ruta', requireAdmin, (_req, res) => res.json(panelRuta));
@@ -875,7 +879,7 @@ app.get('/api/sessions/:sid/events', (req, res) => {
 // Segundo juego de la plataforma
 // Pantalla única de OBS: qué gráfica se muestra ahora. Cambia sola al activar un bingo,
 // crear un rosko o lanzar un sorteo; el moderador también puede cambiarla a mano.
-const STAGES = ['bingo', 'rueda', 'sorteo', 'qr', 'karaoke', 'show', 'voto', 'insta', 'juego', 'votojuego', 'enpie', 'carrera', 'desafio', 'none'];
+const STAGES = ['bingo', 'rueda', 'sorteo', 'qr', 'karaoke', 'show', 'voto', 'insta', 'juego', 'votojuego', 'enpie', 'carrera', 'desafio', 'verdad', 'none']; // verdad: La Hora de la Verdad (sala mexicana, 31 dic)
 // Pedido de Cote: el juego que está en actividad tiene prioridad. Mientras haya un rosko en juego, la pantalla queda en
 // El Rosko aunque se apriete otra cosa (un botón del bingo, el escenario a mano o el karaoke automático); al terminar
 // el rosko (ganador, empate o se acabó), todo vuelve a funcionar como siempre. Devuelve false si no se cambió.
@@ -983,7 +987,7 @@ const familyOf = (st) => {
   if (st === 'bingo') return 'bingo';
   if (st === 'rueda') return 'rosco';
   if (st === 'sorteo') { const r = db.raffle || {}; return r.mode === 'tie' ? ((r.tie || {}).game === 'rosco' ? 'rosco' : 'bingo') : r.game === 'desafio' ? 'desafio' : 'rosco'; }
-  return ['voto', 'desafio', 'enpie', 'carrera'].includes(st) ? (st === 'voto' ? `voto:${(db.vote || {}).mode || ''}` : st) : null;
+  return ['voto', 'desafio', 'enpie', 'carrera', 'verdad'].includes(st) ? (st === 'voto' ? `voto:${(db.vote || {}).mode || ''}` : st) : null;
 };
 const cortinaJuego = () => { const s = Object.values(db.sessions)[0]; if (s) capaFire(s.theme || 'frida', 'cortina'); };
 // Emisor de la pantalla vertical de Mercado Kennedy (pedido de Cote, 25 nov: «que el emisor parta solo cuando empieza
@@ -1361,6 +1365,11 @@ const enpieApi = require('./enpie.js')({ placeOf, roscoBusy: () => roscoLock('en
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
+// La Hora de la Verdad (sala mexicana de Frida; Cote, 31 dic): copia aparte de la estructura de El Festival
+const verdadApi = require('./verdad.js')({ placeOf, roscoBusy: () => roscoLock('verdad'), app, db, save, requireAdmin, fail, setStage, festejo,
+  findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
+  venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
+  notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
 // El Grand Prix y el bingo a medias (Cote, 26 dic): carrera.js (archivo del juego en vivo, con su resumen fijo en
 // test/api/gp-simulacion.vivos.json) no se toca. Su panel parte solo una partida nueva al abrirse (acción «new») y pone la
 // pantalla; eso no cierra un bingo a medias. Cualquier otro paso del Grand Prix que resulte bien sí lo cierra.
@@ -1424,6 +1433,7 @@ const fakeConnect = (sid, token) => {
   fakeConns.set(k, r); set.add(r);
 };
 require('./simulador.js')({ app, db, save, requireAdmin, fail, port: PORT, placesFor: (v) => karaoke.placesFor(v), fakeConnect, wheel, carrera: carreraApi });
+require('./simulador-mx.js')({ db, port: PORT, listaLargo: require('./public/despecho-canciones.js').LISTA.length }); // sala mexicana (31 dic): Despecho y La Hora de la Verdad en la sala simulada
 // ---------- /gps: el Grand Prix nuevo de prueba desde el celular (Cote por Code 0, 22 dic) ----------
 // Instancia aparte del motor nuevo, con datos en memoria: no toca la sala en vivo, el escenario, las salas light ni data.json
 require('./gp-prueba.js')({ app, isAdmin: (req) => validToken(req.get('x-admin')), fail, port: PORT });
@@ -1442,7 +1452,7 @@ require('./instagram-web.js')({ app, db, save, insta }); // últimos videos de I
 require('./historias.js')({ app, ahora: () => ahora() }); // historias de los shows para las pantallas verticales (14 dic)
 
 // Consola general: en qué está cada local (sala principal o sala light), su bloque del horario y su karaoke
-const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', carrera: 'Las 500 Millas' /* (Cote, 27 dic) */, desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
+const STAGE_NAMES = { bingo: 'Bingo', rueda: 'El Rosko', sorteo: 'Sorteo', qr: 'QR grande', karaoke: 'Karaoke', show: 'Show', voto: 'Votación', enpie: 'El último en pie', verdad: 'La Hora de la Verdad', carrera: 'Las 500 Millas' /* (Cote, 27 dic) */, desafio: '¿Quién quiere ser ganador?', insta: 'Instagram', juego: 'Sorteo de juegos', votojuego: 'Votación del juego', none: 'Nada', cartelera: 'Cartelera de la semana', custom: 'GC personalizable', info: 'Información que va cambiando' };
 app.get('/api/consola', requireAdmin, async (_req, res) => {
   const main = Object.values(db.sessions)[0] || null;
   const out = await Promise.all(['kennedy', 'frida', 'tobalaba'].map(async (v) => {
@@ -1473,6 +1483,12 @@ agendaApi = require('./agenda.js')({ glosaHoy: (v) => lightApi.hoyOf(v), reloj: 
 // Copia de eventos: todos los juegos, igual que en los locales (orden 12 de Code 0, pedido de Cote, 28 nov: «Quisiera que
 // estuvieran todos los juegos»; antes solo Bingo y ¿Quién quiere ser ganador?)
 const DRAW_GAMES = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; // El Gran Premio desde el 13 dic (Cote: «agregar a los juegos disponibles»)
+// Sala mexicana (sábados en Frida Kahlo; Cote, 31 dic: «tienen que ser dos juegos distintos»… «no me vayan a cambiar los
+// otros juegos»): con la temática mexicana elegida al crear la sala (s.tematica, la misma marca de la Lotería), «Manual»
+// suma El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad. Solo en Manual: el sorteo y la votación del
+// juego siguen con DRAW_GAMES, sin cambios. Sin la temática, nada cambia.
+const MX_GAMES = ['roskofrida', 'despecho', 'verdad'];
+const salaMx = () => Object.values(db.sessions).some((s) => s.tematica === 'mexicana');
 db.gameDraw ||= { played: [], last: null };
 if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.last.game] : []; db.gameDraw.rule2 = true; }
 // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez… Si yo aplico sorteo, es la vez que aprieto
@@ -1487,8 +1503,9 @@ const enCurso = () => {
   const v = db.vote || {};
   return [
     Object.values(db.sessions).some(bingoBusy) && 'bingo',
-    !!roscoRef && roscoRef.inPlay() && 'rosco',
-    !!v.mode && !v.winner && (v.players || []).length > 0 && (v.mode === 'karaoke' ? 'festival' : 'objeto'),
+    !!roscoRef && roscoRef.inPlay() && (roscoRef.fridaEnJuego() ? 'roskofrida' : 'rosco'),
+    !!v.mode && !v.winner && (v.players || []).length > 0 && (v.mode === 'karaoke' ? (v.variante === 'despecho' ? 'despecho' : 'festival') : 'objeto'),
+    verdadApi.enCurso() && 'verdad',
     !!db.desafio && !['setup', 'end'].includes(db.desafio.phase) && 'desafio',
     !!db.carrera && !['lobby', 'done'].includes(db.carrera.phase) && 'carrera',
     enpieApi.enCurso() && 'enpie',
@@ -1498,8 +1515,9 @@ const salirDe = (keep) => {
   const out = enCurso().filter((x) => x !== keep);
   for (const x of out) {
     if (x === 'bingo') bingoCierra();
-    if (x === 'rosco') roscoRef.clear();
-    if (x === 'festival' || x === 'objeto') vote.clear();
+    if (x === 'rosco' || x === 'roskofrida') roscoRef.clear();
+    if (x === 'festival' || x === 'objeto' || x === 'despecho') vote.clear();
+    if (x === 'verdad') verdadApi.clear();
     if (x === 'desafio') desafio.clear();
     if (x === 'carrera') carreraApi.clear();
     if (x === 'enpie') enpieApi.clear();
@@ -1512,7 +1530,7 @@ app.post('/api/juego/salir', requireAdmin, (req, res) => {
   const keep = String((req.body || {}).keep || '');
   res.json({ ok: true, borrados: salirDe(keep), enCurso: enCurso() });
 });
-const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now() });
+const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: DRAW_GAMES, evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now(), ...(salaMx() ? { mexicana: true, mx: MX_GAMES } : {}) });
 app.get('/api/gamedraw', (_req, res) => res.json(drawPub()));
 // Los juegos sorteados de la noche, en orden: 1.º, 2.º, 3.º… (sin un total fijado antes: Cote, 26 dic)
 db.gameDraw.list ||= [];
@@ -1541,19 +1559,20 @@ app.post('/api/gamedraw/mode', requireAdmin, (req, res) => {
 // El Festival o El objeto más extraño elegidos (a mano, por sorteo o por votación): si ya hay un concurso de ese tipo sin
 // ganador, sigue el mismo (con sus inscritos, cupos y título); si no, empieza uno nuevo
 const startContest = (game) => {
-  const mode = game === 'festival' ? 'karaoke' : 'objeto';
+  const mode = game === 'festival' || game === 'despecho' ? 'karaoke' : 'objeto';
+  const vari = game === 'despecho' ? 'despecho' : ''; // el Festival del Despecho (sala mexicana, 31 dic)
   const v = db.vote || {};
-  if (v.winner) { vote.start(mode); return; } // el anterior ya terminó: uno nuevo
-  if ((v.mode || 'objeto') === mode) return; // del mismo tipo y sin ganador: sigue el mismo
+  if (v.winner) { vote.start(mode, vari); return; } // el anterior ya terminó: uno nuevo
+  if ((v.mode || 'objeto') === mode && (v.variante || '') === vari) return; // del mismo tipo y sin ganador: sigue el mismo
   if ((v.players || []).length || v.signup) return; // otro concurso en curso: no se borra (el panel ofrece reemplazarlo)
-  vote.start(mode);
+  vote.start(mode, vari);
 };
 // Cualquier juego elegido (a mano, por sorteo o por votación): El Festival y el objeto quedan con su concurso listo y
 // ¿Quién quiere ser ganador? con una partida nueva si la anterior ya terminó (una en curso no se borra)
 const startGame = (game) => {
   if (game === 'festival' || game === 'objeto') startContest(game);
   if (game === 'desafio') desafio.fresh();
-  if (game === 'rosco') raffleApi.fresh(); // El Rosko de nuevo: sin los anotados del rosko anterior
+  if (game === 'rosco') { raffleApi.fresh(); db.roskoFrida = false; } // El Rosko de nuevo: sin los anotados del rosko anterior (y el de siempre, no el de Frida)
   if (game === 'carrera') carreraApi.fresh();
 };
 // Cada pestaña permite solo su forma de elegir
@@ -1567,8 +1586,13 @@ const notFree = (res) => {
 app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
   if (howOf() !== 'manual') return fail(res, 409, howOf() === 'sorteo' ? 'Está elegida la pestaña «Por sorteo»: el juego sale en el sorteo' : 'Está elegida la pestaña «Por votación»: el juego lo elige el público');
   const game = String((req.body || {}).game);
-  if (!DRAW_GAMES.includes(game)) return fail(res, 400, 'Juego no válido');
+  if (!DRAW_GAMES.includes(game) && !(MX_GAMES.includes(game) && salaMx())) return fail(res, 400, 'Juego no válido');
   salirDe(game); // las partidas a medias de los otros juegos se borran (el panel ya preguntó)
+  // Sala mexicana (31 dic): El Rosko de Frida es el sorteo de concursantes de El Rosko con la marca de Frida; el Festival del
+  // Despecho, un Festival con su variante; La Hora de la Verdad, su propio juego
+  if (game === 'roskofrida') { if (!roscoRef.inPlay()) { raffleApi.fresh(); db.roskoFrida = true; } }
+  if (game === 'despecho') { startContest('despecho'); setStage('voto'); }
+  if (game === 'verdad') { verdadApi.fresh(); setStage('verdad'); }
   if (game === 'festival' || game === 'objeto') {
     startContest(game); // un concurso del mismo tipo sin ganador no se borra: tocarlo en el menú solo vuelve a su panel
     setStage('voto'); // las pantallas y los celulares pasan de inmediato al juego elegido

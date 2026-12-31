@@ -4,6 +4,9 @@ const crypto = require('crypto');
 const { BANK, CONTAINS } = require('./questions-bank.js');
 const ALTERNATIVES = require('./questions-alternatives.js');
 const { crowdStep, podiumView } = require('./podio.js');
+// El Rosko de Frida (sala mexicana; Cote, 31 dic): el mismo juego con las letras F-R-I-D-A y su propio banco de preguntas
+// sobre la vida y obra de Frida Kahlo. Solo cambia lo que va marcado con «w.frida»; El Rosko normal queda igual.
+const FRIDA = require('./questions-frida.js');
 
 const LETTERS = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ';
 const OPEN = (st) => st === 'pending' || st === 'pass';
@@ -31,10 +34,11 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
 
   // Elige del banco una pregunta por letra y concursante. Prefiere siempre las menos usadas,
   // así las preguntas van rotando solas de una partida a la siguiente.
-  function pickQuestions(letters, nPlayers, cats, levels) {
+  function pickQuestions(letters, nPlayers, cats, levels, frida) {
     const taken = new Set();
+    const bank = frida ? FRIDA.BANK : BANK; // El Rosko de Frida: su banco propio
     return Array.from({ length: nPlayers }, () => letters.map((ch) => {
-      const free = BANK.filter((b) => b.letter === ch && !taken.has(b.key));
+      const free = bank.filter((b) => b.letter === ch && !taken.has(b.key));
       const wanted = free.filter((b) => cats.includes(b.cat) && levels.includes(b.level));
       const pool = wanted.length ? wanted : free; // si no hay de esa categoría para la letra, usa otra
       if (!pool.length) return { q: '', a: '' };
@@ -43,7 +47,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       const b = least[crypto.randomInt(least.length)];
       taken.add(b.key);
       db.bankUsed[b.key] = (db.bankUsed[b.key] || 0) + 1;
-      return { q: `${CONTAINS.has(ch) ? 'Contiene la' : 'Con la'} ${ch}: ${b.q}`, a: b.a, cat: b.cat, level: b.level };
+      return { q: `${(frida ? b.contains : CONTAINS.has(ch)) ? 'Contiene la' : 'Con la'} ${ch}: ${b.q}`, a: b.a, cat: b.cat, level: b.level };
     }));
   }
   const keep = (list, allowed, def) => { const out = (Array.isArray(list) ? list : []).filter((x) => allowed.includes(x)); return out.length ? out : def; };
@@ -126,7 +130,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // Si el ranking ya está en pantalla cuando se cumplen las 2 rondas, cuenta como mostrado
   function rankSeen(w) { if (w.rankShow && rankDue(w)) w.plays = []; }
   function remember(w) {
-    w.history.push(JSON.stringify({ turn: w.turn, plays: Array.isArray(w.plays) ? w.plays : [], turnPlayed: !!w.turnPlayed, players: w.players.map((c, i) => ({ ...c, remainingMs: liveRemaining(w, i) })) }));
+    w.history.push(JSON.stringify({ turn: w.turn, plays: Array.isArray(w.plays) ? w.plays : [], turnPlayed: !!w.turnPlayed, players: w.players.map((c, i) => ({ ...c, remainingMs: liveRemaining(w, i) })), ...(w.frida ? { extra: w.extra || null } : {}) }));
     if (w.history.length > 40) w.history.shift();
   }
   // Gana quien acierta todas las letras de su rosko
@@ -143,7 +147,46 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     return w.players.map((c, i) => (score(c) === best ? i : -1)).filter((i) => i >= 0);
   };
   const tieRolling = (w) => !!w.tieWinner && Date.now() - w.tieWinner.at < TIE_ROLL_MS;
+  // El Rosko de Frida (Cote, 31 dic: «la persona que responde las cinco respuestas no gana inmediatamente. Le da paso a la
+  // siguiente»; «el que hace más respuestas correctas gana»; «si las tres personas empatan, se hace otra pregunta para cada
+  // uno»; si empatan dos, «Pregunta extra»): juegan todos su rosko; al terminar, gana quien tenga más correctas. Si hay
+  // empate, cada empatado recibe una pregunta extra (w.extra.rounds); siguen empatados los que acertaron (si nadie acertó o
+  // acertaron todos, siguen todos) y se repite hasta que quede uno. Sin tómbola.
+  const fridaTied = (w) => {
+    if (w.players.length < 2 || w.players.some(active)) return [];
+    const best = Math.max(...w.players.map((c) => count(c, 'hit')));
+    let ids = w.players.map((c, i) => (count(c, 'hit') === best ? i : -1)).filter((i) => i >= 0);
+    for (const r of ((w.extra || {}).rounds || [])) {
+      if (ids.some((i) => !r.res[i])) break; // ronda a medias: siguen empatados
+      const won = ids.filter((i) => r.res[i] === 'hit');
+      if (won.length) ids = won;
+    }
+    return ids;
+  };
+  // La ronda extra en curso (la crea cuando hace falta) y a quién le toca la pregunta
+  const extraNow = (w) => {
+    const ids = fridaTied(w);
+    if (ids.length < 2) return null;
+    w.extra ||= { rounds: [], used: [] };
+    let r = w.extra.rounds[w.extra.rounds.length - 1];
+    if (!r || ids.every((i) => r.res[i])) {
+      const used = new Set([...w.questions.flat().map((x) => x.a), ...w.extra.used]);
+      const pool = FRIDA.BANK.filter((b) => !used.has(b.a));
+      const qs = {};
+      for (const i of ids) {
+        const from = pool.length ? pool : FRIDA.BANK.slice();
+        const b = from.splice(crypto.randomInt(from.length), 1)[0];
+        w.extra.used.push(b.a);
+        qs[i] = { q: `${b.contains ? 'Contiene la' : 'Con la'} ${b.letter}: ${b.q}`, a: b.a };
+      }
+      r = { ids, qs, res: {} };
+      w.extra.rounds.push(r);
+    }
+    const turn = r.ids.find((i) => !r.res[i]);
+    return { n: w.extra.rounds.length, ids: r.ids, turn, q: r.qs[turn], res: r.res };
+  };
   const winnerOf = (w) => {
+    if (w.frida) { const ids = fridaTied(w); return ids.length === 1 ? ids[0] : -1; }
     const full = w.players.findIndex((c) => c.status.every((x) => x === 'hit'));
     if (full >= 0) return full;
     const top = leaders(w);
@@ -169,8 +212,9 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const used = new Set([norm(right)]);
     // Primero las alternativas escritas para esa respuesta (mismo tipo y misma letra); si la pregunta
     // la escribió el moderador y no las tiene, se completa con respuestas del banco de la misma letra.
-    const wrong = (ALTERNATIVES[right] || []).filter((x) => !used.has(norm(x)) && used.add(norm(x))).slice(0, 2);
-    for (const b of [...shuffle(BANK.filter((x) => x.letter === ch)), ...shuffle(BANK.filter((x) => x.letter !== ch))]) {
+    const wrong = ((w.frida ? FRIDA.ALTS : ALTERNATIVES)[right] || []).filter((x) => !used.has(norm(x)) && used.add(norm(x))).slice(0, 2);
+    const bk = w.frida ? FRIDA.BANK : BANK;
+    for (const b of [...shuffle(bk.filter((x) => x.letter === ch)), ...shuffle(bk.filter((x) => x.letter !== ch))]) {
       if (wrong.length >= 2) break;
       if (used.has(norm(b.a))) continue;
       used.add(norm(b.a));
@@ -224,6 +268,17 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const c = w.players[w.turn];
     if (winnerOf(w) >= 0 && ['hit', 'miss', 'pass', 'start', 'turn'].includes(action)) return 'La partida terminó: alguien completó el rosko';
     switch (action) {
+      // El Rosko de Frida: la pregunta extra del desempate, Correcta o Incorrecta para el empatado que le toca
+      case 'xhit':
+      case 'xmiss': {
+        const x = w.frida ? extraNow(w) : null;
+        if (!x || x.turn == null) return 'No hay una pregunta extra en juego';
+        remember(w);
+        w.extra.rounds[w.extra.rounds.length - 1].res[x.turn] = action === 'xhit' ? 'hit' : 'miss';
+        require('./momentos.js').emit(action === 'xhit' ? 'rosko_correcta' : 'rosko_incorrecta');
+        if (winnerOf(w) < 0) extraNow(w); // sigue el empate: la ronda que viene queda lista
+        return null;
+      }
       case 'hit':
       case 'miss':
       case 'pass': {
@@ -287,11 +342,18 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       }
       // «Reiniciar» también trae preguntas nuevas del banco (Cote, 27 dic: «El juego tiene que ir refrescando sus preguntas cada vez
       // que se juega»): las menos usadas, así no repite las que se acaban de jugar (`b.mismas`: «Preguntas nuevas» ya las eligió)
-      case 'reset': settle(w); if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; w.crowd.podium = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
+      case 'reset': settle(w); if (w.frida) w.extra = null; if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels, w.frida); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; w.crowd.podium = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.players = freshPlayers(w); return null;
       default: return 'Acción desconocida';
     }
   }
 
+  const extraPub = (w) => {
+    const x = winnerOf(w) < 0 ? extraNow(w) : null;
+    if (!x) return null;
+    return { n: x.n, names: x.ids.map((i) => w.players[i].name), turn: x.turn, name: w.players[x.turn].name, place: placeOf(w.players[x.turn].name), q: x.q.q, done: x.ids.filter((i) => x.res[i]).map((i) => ({ name: w.players[i].name, ok: x.res[i] === 'hit' })) };
+  };
+  // la respuesta de la pregunta extra: solo para el panel (respuestas de /act y GET del moderador)
+  const extraAns = (w) => { const x = w.frida && winnerOf(w) < 0 ? extraNow(w) : null; return x ? x.q.a : ''; };
   const enJuego = (w) => w.players.some(active) && winnerOf(w) < 0
     && !!(w.runningSince || w.turnPlayed || w.players.some((c) => c.status.some((x) => x !== 'pending')));
   const publicState = (w) => ({
@@ -304,10 +366,12 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     // después de pasar, el rosco desaparece de pantalla»). Entre el 11 y el 13 dic quedaba fijo toda la partida (pedido del 10 dic).
     onGC: !!(w.onScreen || w.runningSince),
     finished: !w.players.some(active), canUndo: w.history.length > 0,
-    winner: winnerOf(w) >= 0 ? { name: w.players[winnerOf(w)].name, place: placeOf(w.players[winnerOf(w)].name), full: w.players[winnerOf(w)].status.every((x) => x === 'hit'),
-      hits: count(w.players[winnerOf(w)], 'hit'), misses: count(w.players[winnerOf(w)], 'miss'), byDraw: leaders(w).length > 1 } : null,
+    winner: winnerOf(w) >= 0 ? { name: w.players[winnerOf(w)].name, place: placeOf(w.players[winnerOf(w)].name), full: !w.frida && w.players[winnerOf(w)].status.every((x) => x === 'hit'), // (en El Rosko de Frida completar no gana: gana quien tiene más correctas)
+      hits: count(w.players[winnerOf(w)], 'hit'), misses: count(w.players[winnerOf(w)], 'miss'), byDraw: !w.frida && leaders(w).length > 1, ...(w.frida && w.extra && w.extra.rounds.length ? { byExtra: true } : {}) } : null,
     // Empate pendiente: nombres de los igualados (mientras no se haya sorteado) y si la tómbola está girando
-    tie: winnerOf(w) < 0 && leaders(w).length > 1 ? { names: leaders(w).map((i) => w.players[i].name), rolling: tieRolling(w) } : null,
+    tie: !w.frida && winnerOf(w) < 0 && leaders(w).length > 1 ? { names: leaders(w).map((i) => w.players[i].name), rolling: tieRolling(w) } : null,
+    // El Rosko de Frida: el desempate con pregunta extra (el enunciado; la respuesta solo va al panel, en extraAns)
+    ...(w.frida ? { frida: true, extra: extraPub(w) } : {}),
     wonAt: w.wonAt || 0,
     winAccepted: winnerOf(w) >= 0 && !!w.winAccepted, winAcceptedAt: w.winAcceptedAt || 0,
     reveal: w.reveal && Date.now() - w.reveal.at < REVEAL_MS ? w.reveal : null,
@@ -408,19 +472,20 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     // nuevo (consejo KRB, 27 dic: con un doble toque y mala señal, la pantalla tomaba el primero y el panel el segundo)
     api.clear();
     const b = req.body || {};
-    const letters = [...new Set([...str(b.letters, 40, LETTERS).toUpperCase()].filter((ch) => /\p{L}/u.test(ch)))];
+    const frida = b.frida === true; // El Rosko de Frida: letras F-R-I-D-A y su banco propio
+    const letters = [...new Set([...(frida ? FRIDA.LETTERS : str(b.letters, 40, LETTERS)).toUpperCase()].filter((ch) => /\p{L}/u.test(ch)))];
     if (letters.length < 5) return fail(res, 400, 'El rosko necesita al menos 5 letras');
     const players = (Array.isArray(b.players) ? b.players : []).map((x) => str(x, 50).toLocaleUpperCase('es')).filter(Boolean).slice(0, 4);
     if (!players.length) players.push('Concursante');
     // Preguntas: del banco (por defecto) o escritas por el moderador, una por letra { q, a }
-    const bank = b.source === 'own' ? null : { cats: keep(b.cats, ['g', 'm', 'a'], ['g', 'm', 'a']), levels: keep(b.levels, ['f', 'm'], ['f', 'm']) };
-    const questions = bank ? pickQuestions(letters, players.length, bank.cats, bank.levels) : players.map((_, pi) => letters.map((ch) => {
+    const bank = frida ? { cats: ['f'], levels: ['f'] } : b.source === 'own' ? null : { cats: keep(b.cats, ['g', 'm', 'a'], ['g', 'm', 'a']), levels: keep(b.levels, ['f', 'm'], ['f', 'm']) };
+    const questions = bank ? pickQuestions(letters, players.length, bank.cats, bank.levels, frida) : players.map((_, pi) => letters.map((ch) => {
       const item = ((Array.isArray(b.questions) && b.questions[pi]) || {})[ch] || {};
       return { q: str(item.q, 300), a: str(item.a, 80) };
     }));
     const w = {
-      id: newId(), name: str(b.name, 50, 'El Rosko'), created: Date.now(), letters, seconds: clamp(b.seconds, 20, 900, 120),
-      setup: { players }, bank, questions, turn: 0, runningSince: null, history: [],
+      id: newId(), name: frida ? FRIDA.NAME : str(b.name, 50, 'El Rosko'), created: Date.now(), letters, seconds: clamp(b.seconds, 20, 900, 120),
+      setup: { players }, bank, questions, turn: 0, runningSince: null, history: [], ...(frida ? { frida: true } : {}),
     };
     w.players = freshPlayers(w);
     db.wheels[w.id] = w;
@@ -429,14 +494,14 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     res.json({ id: w.id });
   });
 
-  app.get('/api/wheels/:id', (req, res) => { const w = find(req, res); if (w) res.json({ ...publicState(w), questions: w.questions, fromBank: !!w.bank }); });
+  app.get('/api/wheels/:id', (req, res) => { const w = find(req, res); if (w) res.json({ ...publicState(w), questions: w.questions, fromBank: !!w.bank, ...(w.frida ? { extraAns: extraAns(w) } : {}) }); });
 
   // Cambia todas las preguntas por otras del banco y reinicia la rueda
   app.post('/api/wheels/:id/newquestions', (req, res) => {
     const w = find(req, res);
     if (!w) return;
     if (!w.bank) return fail(res, 400, 'Este rosco usa preguntas escritas a mano');
-    w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels);
+    w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels, w.frida);
     w.crowd = null; // preguntas nuevas: alternativas y respuestas del público parten de cero
     act(w, 'reset', { mismas: true });
     broadcast(w);
@@ -487,7 +552,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     }
     broadcast(w);
     // El estado completo en la respuesta: el panel del iPad se dibuja al instante, sin volver a leer (pedido de Cote, 21 nov)
-    res.json({ ok: true, ...publicState(w), questions: w.questions, fromBank: !!w.bank });
+    res.json({ ok: true, ...publicState(w), questions: w.questions, fromBank: !!w.bank, ...(w.frida ? { extraAns: extraAns(w) } : {}) });
   });
 
   // Desempate por sorteo: la tómbola de la pantalla elige entre los concursantes igualados
@@ -495,6 +560,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const w = find(req, res);
     if (!w) return;
     if (winnerOf(w) >= 0) return fail(res, 400, 'Ya hay un ganador');
+    if (w.frida) return fail(res, 400, 'En El Rosko de Frida el empate se define con una pregunta extra');
     const top = leaders(w);
     if (top.length < 2) return fail(res, 400, 'No hay un empate que resolver');
     if (tieRolling(w)) return fail(res, 400, 'Espera a que termine el sorteo en curso');
@@ -516,7 +582,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
 
   // Ruedas abiertas: a ellas lleva el enlace fijo del público (sin sesión de moderador)
   app.get('/api/wheel-current', (_req, res) => {
-    res.json({ wheels: Object.values(db.wheels).sort((a, b) => b.created - a.created).map((w) => ({ id: w.id, name: w.name })) });
+    res.json({ wheels: Object.values(db.wheels).sort((a, b) => b.created - a.created).map((w) => ({ id: w.id, name: w.name, ...(w.frida ? { frida: true } : {}) })) });
   });
 
   app.get('/api/wheels/:id/events', (req, res) => {
@@ -534,8 +600,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   api.refresh = () => Object.values(db.wheels).forEach(broadcast);
   // ¿Hay un rosko en juego? (empezó, alguien sigue jugando y todavía no hay ganador). Mientras lo hay, la pantalla
   // queda en El Rosko aunque se apriete otra cosa (pedido de Cote, tras sacarlo de pantalla sin querer con un botón del bingo)
-  api.inPlay = () => Object.values(db.wheels).some((w) => w.players && w.players.some(active) && winnerOf(w) < 0
-    && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending'))));
+  api.inPlay = () => Object.values(db.wheels).some((w) => (w.players && w.players.some(active) && winnerOf(w) < 0
+    && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')))) || (!!w.frida && !!w.players && fridaTied(w).length > 1)); // El Rosko de Frida: también durante la pregunta extra
+  // El Rosko de Frida en juego (para el aviso «¿Seguro que quieres salir del juego?» del menú)
+  api.fridaEnJuego = () => Object.values(db.wheels).some((w) => !!w.frida && w.players && ((w.players.some(active) && winnerOf(w) < 0) || fridaTied(w).length > 1));
   // Borra roscos: todos, o solo los creados antes de cierta fecha. Corta sus conexiones y relojes.
   api.clear = (before = Infinity) => {
     let removed = 0;

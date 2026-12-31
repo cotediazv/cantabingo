@@ -5318,3 +5318,24 @@ body.anim .dc-opts.barra-abajo.alto { max-height: 50vh; }
 .lc-cell .lc-name > span { display: block; white-space: normal; line-height: 1.05; }
 .lc-cell.lc-sinnum .lc-name { top: 8%; bottom: 8%; height: auto; font-size: .62em; }
 .lc-cell.lc-solonum .lc-num { top: 0; height: 100%; line-height: 1; }
+/* ---------- Sala mexicana (sábados en Frida; Cote, 31 dic): El Rosko de Frida, Festival del Despecho y La Hora de la Verdad ----------
+   Los tres juegos van solo en «Manual» del menú de juegos (y solo con la temática mexicana: paintGameNav los muestra) */
+.games-nav:not(.g-free) .g-mx { display: none; }
+/* El Rosko de Frida: la pregunta extra del desempate en el panel, y en el tablero */
+.w-extra { margin: 12px 0; padding: 14px; border-radius: 16px; background: #0d0b1a; border: 2px solid #ff2e93; text-align: center; }
+.w-extra .w-xhead { display: grid; gap: 2px; margin-bottom: 8px; }
+.w-extra .w-xhead small { font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.w-extra .w-xhead b { font-size: 2rem; font-weight: 900; color: #ffc400; overflow-wrap: anywhere; }
+.w-extra .w-xhead i { font-style: normal; opacity: .8; }
+.w-extra .w-qtext { font-size: 1.6rem; font-weight: 700; line-height: 1.2; margin: 6px 0 10px; }
+.pw-question.pw-extra small { display: block; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; opacity: .85; }
+/* La Hora de la Verdad: la pregunta picante grande en el panel (la lee el animador), en el celular y en el tablero */
+.vd-read { display: grid; gap: 6px; margin: 0 0 14px; padding: 16px 14px 18px; border-radius: 16px; background: #0d0b1a; border: 2px solid #ff2e93; text-align: center; }
+.vd-read small { font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.vd-read b { font-size: 1.9rem; font-weight: 900; line-height: 1.2; overflow-wrap: anywhere; }
+.vd-phq { margin: 6px 4px 12px; padding: 14px; border-radius: 14px; background: #12101f; border: 2px solid #ff2e93; font-size: 1.35rem; font-weight: 800; line-height: 1.25; text-align: center; }
+.vd-duel { grid-template-columns: 1fr 1fr; }
+.vd-duel button { font-size: 1.35rem; padding: 26px 6px; }
+#vf.vd-full .vf-main .vd-q { margin: 1.5vh 0 0; font-size: 5.2vh; font-weight: 800; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+#vg .vg-main.vd-gcq > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.obs-question .obs-text .obs-xname { display: block; margin-bottom: .25em; color: #ffc400; font-size: .8em; }

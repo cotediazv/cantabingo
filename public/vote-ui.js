@@ -23,10 +23,11 @@
   const withPlace = (p, txt) => [txt, p && p.place ? p.place : ''].filter(Boolean).join(' · ');
   const withThing = (p) => (p.thing ? `${p.name} · ${p.thing}` : p.name);
   const isK = (st) => st.mode === 'karaoke';
-  const fest = (st) => (st.venue === 'evento' && st.mode === 'karaoke' && st.title ? st.title : `El Festival de ${window.lugarCorto ? window.lugarCorto(st.venue) : 'Frida'}`);
+  const fest = (st) => (st.variante === 'despecho' && st.title ? st.title : st.venue === 'evento' && st.mode === 'karaoke' && st.title ? st.title : `El Festival de ${window.lugarCorto ? window.lugarCorto(st.venue) : 'Frida'}`); // Festival del Despecho (sala mexicana, 31 dic): su nombre
   // Para leer al partir cada juego (pedido de Cote)
   const howtoLines = (st) => (isK(st) ? [
     `${st.max} participantes cantan. Si se inscriben más, sorteo.`,
+    ...(st.variante === 'despecho' ? ['Canciones de despecho: cada uno elige la suya de la lista.'] : []), // Festival del Despecho (Cote, 31 dic)
     'Canciones cortas.',
     'Todos votan desde las mesas: nota del 1 al 10.',
     'Al terminar la votación, se muestran en pantalla <b>5 notas del público al azar</b>, que no determinan el promedio. El promedio se conoce al final del concurso.',
@@ -47,13 +48,13 @@
   views.votoctl = async (which) => {
     if (!(await isAdmin())) return viewLogin();
     // El Festival y El objeto más extraño son juegos separados (pedido de Cote): #/votoctl/festival o #/votoctl/objeto
-    const want = which === 'festival' ? 'karaoke' : which === 'objeto' ? 'objeto' : '';
+    const want = which === 'festival' || which === 'despecho' ? 'karaoke' : which === 'objeto' ? 'objeto' : ''; // #/votoctl/despecho: el Festival del Despecho (sala mexicana)
     app.innerHTML = `<div id="vc-howto"></div><div class="panel" id="vc-panel"><h1 style="margin:0" id="vc-h1">${want === 'karaoke' ? '🎤 El Festival' : '🗳️ El objeto más extraño'}</h1>
         <label class="f" id="vc-title-wrap" style="margin-top:12px" hidden>Nombre del concurso<input type="text" id="vc-title" maxlength="50" placeholder="Ej.: El objeto más extraño"></label>
         <div id="vc-body" style="margin-top:14px"></div>
       </div>
       <div id="vc-win" hidden></div>
-      ${activitiesNav(want === 'karaoke' ? 'festival' : 'objeto')}
+      ${activitiesNav(which === 'despecho' ? 'despecho' : want === 'karaoke' ? 'festival' : 'objeto')}
       <details class="vc-more" id="vc-more"><summary>Más opciones</summary><button class="big" id="vc-reset">🗑 Nuevo concurso (borra este)</button></details>`;
     await api('POST', '/api/stage', { show: 'voto', abrir: true }).catch(fail); // abrir el panel no cierra un bingo a medias (26 dic)
     let st = null;
@@ -214,7 +215,8 @@
       else if (st.me) body = `<div class="pvote-in">✔ Estás en la lista<b>${badge(st.me.no)}${esc(st.me.thing)}</b><small>Atento al llamado del animador para subir al escenario.</small></div>`;
       else if (st.signup && st.room) {
         body = `<form id="pv-join"><p class="pvote-ask">${isK(st) ? '¿Quieres cantar?<b>¡Inscríbete con tu canción!</b>' : '¿Quieres participar?<b>¡Sube a nuestro escenario!</b>'}</p>
-          ${isK(st) ? `<label class="f">Canción<input type="text" id="pv-song" name="song" maxlength="50" required minlength="2" autocomplete="off" placeholder="Nombre de la canción"></label>
+          ${isK(st) && st.lista ? `<label class="f">Elige tu canción de despecho<select id="pv-pick" required><option value="">Toca para elegir…</option>${st.lista.map((c, i) => `<option value="${i}">${esc(c.cancion)} · ${esc(c.artista)}</option>`).join('')}</select></label>` // Festival del Despecho: de la lista (Cote, 31 dic)
+    : isK(st) ? `<label class="f">Canción<input type="text" id="pv-song" name="song" maxlength="50" required minlength="2" autocomplete="off" placeholder="Nombre de la canción"></label>
           <div class="sug" data-sug="song"></div>
           <label class="f">Artista<input type="text" id="pv-artist" name="artist" maxlength="40" required minlength="2" autocomplete="off" placeholder="Quién la canta"></label>`
     : '<label class="f">¿Con qué participas?<input type="text" id="pv-thing" maxlength="40" required minlength="2" autocomplete="off" placeholder="Descripción de tu objeto"></label>'}
@@ -224,18 +226,18 @@
       } else if (st.signup) body = '<p class="pvote-wait">Ya se completaron los cupos para participar.<br>¡Prepárate para votar!</p>';
       else body = `<p class="pvote-wait">${st.last ? 'Votación recibida. ¡Gracias!<br>' : ''}Cuando se abra la votación, aquí aparecerá la teclera.</p>`;
       // Si la pantalla se vuelve a dibujar mientras la persona escribe (llegó otra inscripción), no pierde lo escrito
-      const keepIds = ['pv-thing', 'pv-song', 'pv-artist'];
+      const keepIds = ['pv-thing', 'pv-song', 'pv-artist', 'pv-pick'];
       const drafts = Object.fromEntries(keepIds.map((id) => [id, $(`#${id}`) ? $(`#${id}`).value : '']));
       const typing = keepIds.find((id) => document.activeElement === $(`#${id}`));
       box.innerHTML = head + body;
       keepIds.forEach((id) => { if ($(`#${id}`)) $(`#${id}`).value = drafts[id]; });
       if (typing && $(`#${typing}`)) $(`#${typing}`).focus();
       if ($('#pv-join')) {
-        if (isK(st) && typeof wireSongSearch === 'function') wireSongSearch($('#pv-join')); // ayuda de iTunes (pedido de Cote)
+        if (isK(st) && !st.lista && typeof wireSongSearch === 'function') wireSongSearch($('#pv-join')); // ayuda de iTunes (pedido de Cote); el Festival del Despecho elige de su lista
         $('#pv-join').onsubmit = async (e) => {
           e.preventDefault();
           const val = (id) => ($(`#${id}`) ? $(`#${id}`).value : '');
-          try { await api('POST', '/api/vote/join', { sid, token, thing: val('pv-thing'), song: val('pv-song'), artist: val('pv-artist') }); } catch (err) { fail(err); }
+          try { await api('POST', '/api/vote/join', { sid, token, thing: val('pv-thing'), song: val('pv-song'), artist: val('pv-artist'), ...($('#pv-pick') ? { pick: val('pv-pick') } : {}) }); } catch (err) { fail(err); }
           shown = '';
           window.phoneVote.draw(sid, token);
         };
