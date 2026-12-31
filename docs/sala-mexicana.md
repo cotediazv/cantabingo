@@ -39,9 +39,11 @@
 ## Festival del Despecho
 
 - El Festival de siempre con la variante `despecho` (`vote.js`): se llama **«Festival del Despecho»** en todo lo que se ve.
-- **Cada persona escribe la canción que quiera** (Cote, 31 dic: sin lista fija, «al igual que un karaoke»), igual que en
-  El Festival de Frida: canción y artista, con la ayuda de búsqueda. `public/despecho-canciones.js` queda solo como ejemplos
-  para la sala simulada. (Antes, el mismo 31 dic: lista fija de 30 canciones; se sacó.)
+- **30 canciones sugeridas, y cada persona puede escribir la suya** (Cote, 31 dic: «no borres la lista de 30 canciones.
+  Queda como lista de sugerencias y se agrega que cada persona pueda escribir alguna canción»). En el celular: arriba
+  «Sugerencias de despecho» (al elegir una, llena canción y artista) y abajo canción y artista para escribir, como en El
+  Festival de Frida. La lista está en un solo archivo fácil de editar: `public/despecho-canciones.js` (`Canción | Artista`).
+  (Historia, 31 dic: primero lista fija de 30; luego, por un rato, sin lista.)
 - Lo demás, igual que El Festival (cupos, sorteo, notas del 1 al 10, resultados, ganador).
 
 ## La Hora de la Verdad

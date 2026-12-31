@@ -4,6 +4,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('../helpers');
 const FRIDA = require('../../questions-frida.js');
+const DESPECHO = require('../../public/despecho-canciones.js');
 const VERDAD = require('../../questions-verdad.js');
 
 let srv;
@@ -141,7 +142,9 @@ test('Sala mexicana: los tres juegos aparecen solo en Manual y solo con la temá
   await close(sid);
 });
 
-test('Festival del Despecho: su nombre y cada uno escribe la canción que quiera, como en un karaoke', async () => {
+test('Festival del Despecho: su nombre, 30 canciones sugeridas y cada uno puede escribir la suya', async () => {
+  assert.equal(DESPECHO.LISTA.length, 30);
+  assert.equal(DESPECHO.LISTA[0].cancion, 'Rata de dos patas');
   const sid = await openMx();
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'despecho' });
@@ -149,13 +152,13 @@ test('Festival del Despecho: su nombre y cada uno escribe la canción que quiera
   assert.equal(v.mode, 'karaoke');
   assert.equal(v.variante, 'despecho');
   assert.equal(v.title, 'Festival del Despecho');
-  assert.equal(v.lista, undefined); // sin lista fija (Cote, 31 dic)
+  assert.equal(v.lista.length, 30); // las sugerencias van al celular
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'voto');
   assert.deepEqual((await srv.ok('GET', '/api/gamedraw')).enCurso || [], []);
   await srv.admin.post('/api/vote/host', { action: 'signup', on: true });
   const ana = await srv.join(sid, 'ANA', 'UNO');
   const beto = await srv.join(sid, 'BETO', 'DOS');
-  assert.equal((await srv.call('POST', '/api/vote/join', { sid, token: ana.token, pick: 0 })).status, 400); // ya no se elige de una lista
+  assert.equal((await srv.call('POST', '/api/vote/join', { sid, token: ana.token, pick: 0 })).status, 400); // se inscribe con canción y artista (la sugerencia solo los llena)
   await srv.ok('POST', '/api/vote/join', { sid, token: ana.token, song: 'Rata de dos patas', artist: 'Paquita la del Barrio' });
   await srv.ok('POST', '/api/vote/join', { sid, token: beto.token, song: 'Cualquier canción', artist: 'Quien sea' });
   v = await srv.admin.get('/api/vote/host');

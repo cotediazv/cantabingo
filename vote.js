@@ -71,7 +71,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     const last = by(s.last);
     return {
       rev: s.rev, venue: venue(), title: titleOf(s), mode: s.mode || 'objeto', phase: s.phase, now: Date.now(),
-      ...(s.variante === 'despecho' ? { variante: 'despecho' } : {}), // Festival del Despecho: cada uno escribe su canción (Cote, 31 dic)
+      ...(s.variante === 'despecho' ? { variante: 'despecho', lista: DESPECHO.LISTA } : {}), // Festival del Despecho: 30 sugerencias, y cada uno puede escribir la suya (Cote, 31 dic)
       signup: s.phase === 'voting' && !!s.signup, clockUntil: s.signup ? s.signupUntil || 0 : s.phase === 'voting' && s.open ? s.openUntil || 0 : s.phase === 'final' && s.final && s.final.open ? s.final.until || 0 : 0, clockMs: s.signup ? signupMs() : openMs(), max: cap(), room: karaoke() ? 1 : Math.max(0, cap() - s.players.length),
       // El Festival: 5 notas al azar del último que cantó, con el nombre de quien la puso (sin el promedio), durante 8 s
       sample: sampleOn(s) ? s.sample.notes : null,
@@ -149,7 +149,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     if (s.phase !== 'voting' || !s.signup) return fail(res, 409, 'Las inscripciones están cerradas en este momento');
     if (s.players.some((p) => p.by === token)) return fail(res, 409, 'Ya estás en la lista');
     let what = clean(b.thing, 40);
-    if (karaoke()) { // también el Festival del Despecho: cada uno escribe la canción que quiera, «al igual que un karaoke» (Cote, 31 dic) // canción y artista (sin canción de reemplazo)
+    if (karaoke()) { // también el Festival del Despecho: una de las 30 sugerencias o la que quiera escribir (Cote, 31 dic) // canción y artista (sin canción de reemplazo)
       const song = clean(b.song, 50); const artist = clean(b.artist, 40);
       if (song.length < 2 || artist.length < 2) return fail(res, 400, 'Escribe la canción y el artista');
       what = `${song} · ${artist}`;

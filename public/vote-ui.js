@@ -27,7 +27,7 @@
   // Para leer al partir cada juego (pedido de Cote)
   const howtoLines = (st) => (isK(st) ? [
     `${st.max} participantes cantan. Si se inscriben más, sorteo.`,
-    ...(st.variante === 'despecho' ? ['Canciones de despecho: cada uno escribe la que quiera.'] : []), // Festival del Despecho (Cote, 31 dic)
+    ...(st.variante === 'despecho' ? ['Canciones de despecho: elige una sugerencia o escribe la tuya.'] : []), // Festival del Despecho (Cote, 31 dic)
     'Canciones cortas.',
     'Todos votan desde las mesas: nota del 1 al 10.',
     'Al terminar la votación, se muestran en pantalla <b>5 notas del público al azar</b>, que no determinan el promedio. El promedio se conoce al final del concurso.',
@@ -215,8 +215,8 @@
       else if (st.me) body = `<div class="pvote-in">✔ Estás en la lista<b>${badge(st.me.no)}${esc(st.me.thing)}</b><small>Atento al llamado del animador para subir al escenario.</small></div>`;
       else if (st.signup && st.room) {
         body = `<form id="pv-join"><p class="pvote-ask">${isK(st) ? '¿Quieres cantar?<b>¡Inscríbete con tu canción!</b>' : '¿Quieres participar?<b>¡Sube a nuestro escenario!</b>'}</p>
-          ${isK(st) && st.lista ? `<label class="f">Elige tu canción de despecho<select id="pv-pick" required><option value="">Toca para elegir…</option>${st.lista.map((c, i) => `<option value="${i}">${esc(c.cancion)} · ${esc(c.artista)}</option>`).join('')}</select></label>` // Festival del Despecho: de la lista (Cote, 31 dic)
-    : isK(st) ? `<label class="f">Canción<input type="text" id="pv-song" name="song" maxlength="50" required minlength="2" autocomplete="off" placeholder="Nombre de la canción"></label>
+          ${isK(st) && st.lista ? `<label class="f">Sugerencias de despecho<select id="pv-pick"><option value="">Elige una o escribe la tuya abajo…</option>${st.lista.map((c, i) => `<option value="${i}">${esc(c.cancion)} · ${esc(c.artista)}</option>`).join('')}</select></label>` : ''}${'' /* Festival del Despecho: la lista de 30 queda como sugerencias y cada uno puede escribir su canción (Cote, 31 dic) */}
+          ${isK(st) ? `<label class="f">Canción<input type="text" id="pv-song" name="song" maxlength="50" required minlength="2" autocomplete="off" placeholder="Nombre de la canción"></label>
           <div class="sug" data-sug="song"></div>
           <label class="f">Artista<input type="text" id="pv-artist" name="artist" maxlength="40" required minlength="2" autocomplete="off" placeholder="Quién la canta"></label>`
     : '<label class="f">¿Con qué participas?<input type="text" id="pv-thing" maxlength="40" required minlength="2" autocomplete="off" placeholder="Descripción de tu objeto"></label>'}
@@ -233,11 +233,12 @@
       keepIds.forEach((id) => { if ($(`#${id}`)) $(`#${id}`).value = drafts[id]; });
       if (typing && $(`#${typing}`)) $(`#${typing}`).focus();
       if ($('#pv-join')) {
-        if (isK(st) && !st.lista && typeof wireSongSearch === 'function') wireSongSearch($('#pv-join')); // ayuda de iTunes (pedido de Cote); el Festival del Despecho elige de su lista
+        if (isK(st) && typeof wireSongSearch === 'function') wireSongSearch($('#pv-join')); // ayuda de iTunes (pedido de Cote)
+        if ($('#pv-pick') && st.lista) $('#pv-pick').onchange = () => { const c = st.lista[Number($('#pv-pick').value)]; if (c && $('#pv-pick').value !== '') { $('#pv-song').value = c.cancion; $('#pv-artist').value = c.artista; } }; // la sugerencia llena canción y artista
         $('#pv-join').onsubmit = async (e) => {
           e.preventDefault();
           const val = (id) => ($(`#${id}`) ? $(`#${id}`).value : '');
-          try { await api('POST', '/api/vote/join', { sid, token, thing: val('pv-thing'), song: val('pv-song'), artist: val('pv-artist'), ...($('#pv-pick') ? { pick: val('pv-pick') } : {}) }); } catch (err) { fail(err); }
+          try { await api('POST', '/api/vote/join', { sid, token, thing: val('pv-thing'), song: val('pv-song'), artist: val('pv-artist') }); } catch (err) { fail(err); }
           shown = '';
           window.phoneVote.draw(sid, token);
         };
