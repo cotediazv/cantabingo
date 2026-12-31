@@ -54,7 +54,7 @@
   <div id="control">
     <div class="fija">
       <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
-      <div class="nota" style="margin-top:2px">Así se ve la pantalla ahora (sin sonido).</div>
+      <div class="fila" style="margin-top:4px;align-items:center"><span class="nota" style="flex:1;margin-top:0">Así se ve la pantalla ahora.</span><button id="son" class="sacar" type="button" style="flex:none;padding:9px 14px;font-size:15px">🔊 Escuchar</button></div>
     </div>
 
     <div class="bloque">
@@ -182,6 +182,16 @@
   };
   // Vista previa: la pantalla real, achicada al ancho del teléfono
   var fr = $('vista'); fr.src = '/canal?l=' + LOCAL + '&mudo=1&vista=1';
+  // Sonido de la pantallita (Cote, 31 dic: «en el control no tengo la opción de escuchar… poder activar el sonido»): parte
+  // apagado; el botón lo prende y lo apaga. Solo suena en este teléfono, no cambia nada en la tele
+  var conSon = false;
+  $('son').onclick = function () {
+    var w = fr.contentWindow;
+    if (!w || !w.ponerSonido) return aviso('La pantallita todavía está cargando');
+    conSon = !conSon; w.ponerSonido(conSon);
+    this.textContent = conSon ? '🔇 Silenciar' : '🔊 Escuchar'; this.className = conSon ? 'poner' : 'sacar';
+  };
+  fr.onload = function () { conSon = false; $('son').textContent = '🔊 Escuchar'; $('son').className = 'sacar'; };
   function escalar() { fr.style.transform = 'scale(' + (fr.parentNode.offsetWidth / 1280) + ')'; }
   window.addEventListener('resize', escalar); escalar();
   verLogin(!token()); if (token()) leer();

@@ -432,6 +432,12 @@
   if (!Q.panel && !Q.vista) document.body.addEventListener('click', function (e) { if (e.target !== btnSonido) completa(); });
   // Sonido: los navegadores no dejan partir con sonido sin tocar la pantalla una vez
   btnSonido.style.display = Q.mudo ? 'none' : 'block';
+  // Para el control GC (/canal-gc): su pantallita activa o apaga el sonido de esta página (misma dirección)
+  window.ponerSonido = function (on) {
+    conSonido = !!on; prog.volume = 1; vivo.volume = 1; ponerEnVivo(enVivo);
+    var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {});
+    return !(enVivo ? vivo : prog).muted;
+  };
   btnSonido.onclick = function () { completa(); conSonido = true; prog.volume = 1; vivo.volume = 1; btnSonido.style.display = 'none'; ponerEnVivo(enVivo); var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {}); };
 
   leer();
