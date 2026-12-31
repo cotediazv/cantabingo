@@ -44,6 +44,9 @@ test('una sola lista de cartas (la de Cote del 31 dic: 54) con el nombre en un s
   assert.equal(LOTERIA.nombre(N + 1), '');
   assert.equal(LOTERIA.nombre(1), 'El Tequila');
   assert.equal(LOTERIA.nombre(9), 'La Michelada');
+  assert.equal(LOTERIA.nombre(2), 'El Pozole');
+  assert.equal(LOTERIA.nombre(46), 'La Mariposa Monarca');
+  assert.equal(LOTERIA.nombre(47), 'El Trompo del Pastor');
   assert.equal(LOTERIA.nombre(7), 'El Guacamole');
   assert.equal(LOTERIA.nombre(29), 'Los Cuates');
   assert.equal(LOTERIA.nombre(33), 'El Escuincle');

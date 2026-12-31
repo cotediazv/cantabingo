@@ -11,15 +11,16 @@
     CARTON: 'ambos',
     // LA LISTA DE CARTAS (una sola): número = lugar en la lista (1, 2, 3…). De aquí salen la tómbola de la sala mexicana (1 al
     // total), el cartón 4x4 y su reparto T A C O, el tablero, el GC, las pantallas y las pruebas: para cambiar las cartas
-    // (sacar, agregar, reordenar) se cambia solo esta lista. Lista de Cote del 31 dic: 54 cartas (29 Los Cuates, 33 El
+    // (sacar, agregar, reordenar) se cambia solo esta lista. Lista de Cote del 31 dic: 54 cartas (2 El Pozole, 46 La Mariposa
+    // Monarca, 47 El Trompo del Pastor, 29 Los Cuates, 33 El
     // Escuincle, 36 La Pirámide Maya, 40 El Molcajete, 45 El Popocatépetl, 48 El Elote y 54 El Jarabe Tapatío en vez de El
     // Cactus, El Gallo, El Diablito, La Paleta, La Rosa, El Trompetista y La Chilindrina).
     CARTAS: [
-      'El Tequila', 'El Chile', 'El Mariachi', 'El Mezcalito', 'La Margarita', 'El Taco', 'El Guacamole', 'El Nacho', 'La Michelada', 'El Tamal',
+      'El Tequila', 'El Pozole', 'El Mariachi', 'El Mezcalito', 'La Margarita', 'El Taco', 'El Guacamole', 'El Nacho', 'La Michelada', 'El Tamal',
       'La Piñata', 'Limón y Sal', 'El Chipotle', 'El Habanero', 'La Tortilla', 'El Burrito', 'La Quesadilla', 'El Jalapeño', 'La Enchilada', 'El Mole',
       'La Cantina', 'La Frida', 'El Diego', 'La Catrina', 'La Calavera', 'El Charro', 'El Luchador', 'La Máscara', 'Los Cuates', 'El Agave',
       'El Tequilazo', 'El Brindis', 'El Escuincle', 'La Torta de Jamón', 'La Chancla', 'La Pirámide Maya', 'El Nopal', 'El Chilaquil', 'El Chicharrón', 'El Molcajete',
-      'El Churro', 'La Horchata', 'El Cántaro', 'El Mariachi Loco', 'El Popocatépetl', 'El Beso', 'La Guitarra', 'El Elote', 'El Ajolote', 'El Cuajinais',
+      'El Churro', 'La Horchata', 'El Cántaro', 'El Mariachi Loco', 'El Popocatépetl', 'La Mariposa Monarca', 'El Trompo del Pastor', 'El Elote', 'El Ajolote', 'El Cuajinais',
       'El Gusano', 'La Llorona', 'El Chapulín', 'El Jarabe Tapatío'
     ],
     // Las láminas finales: public/img/loteria/NN.webp (NN = número en la lista; 450x615). Cada una ya trae el dibujo, su
