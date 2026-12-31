@@ -14,7 +14,7 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Arial, Helvetica, sans-serif; }
   /* Escenario 16:9 (1920x1080, escalado a la pantalla): el video y el GC van juntos, así el GC siempre queda sobre la
      imagen aunque la ventana no sea 16:9 (Cote, 31 dic: «no queda en pantalla completa 100%, el GC queda abajo») */
-  #escenario { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: #000; }
+  #escenario { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; overflow: hidden; background: #000; }
   video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
   #vivo { opacity: 0; transition: opacity .6s; }
   body.envivo #vivo { opacity: 1; }
@@ -360,11 +360,26 @@
   }
 
   var esc = document.getElementById('escenario');
+  // Algunos navegadores de tele (Chrome antiguo de decodificadores, televisores) no entienden «transform» sin prefijo: el
+  // escenario quedaba sin achicar y se veía un cuarto de la imagen (Cote, 31 dic). Se pone con y sin prefijo y, si aun así
+  // no achica, se usa «zoom». Se vuelve a medir al cargar, al pasar a pantalla completa y cada 2 s
   function escalar() {
-    var w = window.innerWidth, h = window.innerHeight, k = Math.min(w / 1920, h / 1080);
-    esc.style.transform = 'translate(' + Math.round((w - 1920 * k) / 2) + 'px,' + Math.round((h - 1080 * k) / 2) + 'px) scale(' + k + ')';
+    var w = window.innerWidth || document.documentElement.clientWidth, h = window.innerHeight || document.documentElement.clientHeight;
+    if (!w || !h) return;
+    var k = Math.min(w / 1920, h / 1080), x = Math.round((w - 1920 * k) / 2), y = Math.round((h - 1080 * k) / 2);
+    var t = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
+    esc.style.zoom = ''; esc.style.left = '0px'; esc.style.top = '0px';
+    esc.style.webkitTransformOrigin = '0 0'; esc.style.transformOrigin = '0 0';
+    esc.style.webkitTransform = t; esc.style.transform = t;
+    var r = esc.getBoundingClientRect();
+    if (Math.abs(r.width - 1920 * k) > 4) { // no achicó: plan B
+      esc.style.webkitTransform = ''; esc.style.transform = '';
+      esc.style.zoom = k; esc.style.left = Math.round(x / k) + 'px'; esc.style.top = Math.round(y / k) + 'px';
+    }
   }
-  window.addEventListener('resize', escalar); escalar();
+  window.addEventListener('resize', escalar); window.addEventListener('load', escalar);
+  document.addEventListener('fullscreenchange', escalar); document.addEventListener('webkitfullscreenchange', escalar);
+  setInterval(escalar, 2000); escalar();
   // Pantalla completa: los navegadores solo la dan con un toque; va con el mismo toque del sonido o tocando la pantalla
   function completa() {
     var d = document.documentElement; var f = d.requestFullscreen || d.webkitRequestFullscreen || d.mozRequestFullScreen || d.msRequestFullscreen;
