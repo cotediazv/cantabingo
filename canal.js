@@ -36,6 +36,10 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     if (!FUENTES.includes(c.global)) c.global = 'carpeta:general';
     c.locales ||= {};
     for (const l of LOCALES) if (!c.locales[l]) c.locales[l] = 'global';
+    // Kennedy queda «En vivo: Mercado Kennedy», con la carpeta de respaldo sin transmisión (Cote por Duet, 31 dic). Una sola
+    // vez: después se cambia en el panel (/canal?panel=1). Las pruebas lo apagan con CANAL_INICIO_KENNEDY=''
+    const inicio = process.env.CANAL_INICIO_KENNEDY !== undefined ? process.env.CANAL_INICIO_KENNEDY : 'vivo:kennedy';
+    if (!c.inicioKennedy && FUENTES.includes(inicio)) { c.locales.kennedy = inicio; c.inicioKennedy = '31dic'; save(); }
     // El canal de Kennedy (Cote por Duet, 30 dic): los videos de su carpeta «KRB TV RADIO ONLINE», copiados (preparados
     // para streaming) al espacio R2 «krb-tv» de Cloudflare, que los entrega por partes sin cobrar la salida
     if (c.driveUrl === undefined) c.driveUrl = process.env.CANAL_CARPETA !== undefined ? process.env.CANAL_CARPETA : 'https://krb-tv.krbstage.workers.dev/lista';

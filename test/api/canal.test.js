@@ -134,3 +134,13 @@ test('canal: copia automática de la carpeta de Drive a R2, preparada para strea
     assert.deepEqual(sub.subarray(V.offMdat + V.moovLen, V.offMdat + V.moovLen + 100), Buffer.alloc(100, 9)); // los datos, intactos
   } finally { m2.close(); m3.close(); }
 });
+
+test('canal: Kennedy parte «En vivo: Mercado Kennedy», con la carpeta de respaldo (Cote por Duet, 31 dic)', async () => {
+  const srv = await startServer({ env: { CANAL_INICIO_KENNEDY: 'vivo:kennedy' } }); srvs.push(srv);
+  const k = await srv.ok('GET', '/api/canal/kennedy');
+  assert.equal(k.fuente, 'vivo'); assert.equal(k.rama, 'local'); assert.match(k.whep, /c24ccde66ad7d935841dd934d9b3e1cf\/webRTC\/play$/);
+  assert.equal((await srv.ok('GET', '/api/canal/frida')).rama, 'global');
+  // se cambia en el panel y no se vuelve a imponer
+  await srv.admin.post('/api/canal', { local: 'kennedy', fuente: 'global' });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).rama, 'global');
+});
