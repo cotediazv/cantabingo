@@ -10,83 +10,96 @@
      texto en franja, un flyer y los logos, sin cortar el video. Pide la clave de moderador. ES5. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Manrope:wght@600;800&family=JetBrains+Mono:wght@700&display=swap">
 <style>
+  /* Una sola plana en el teléfono vertical (Cote, 31 dic: «arriba queda la pantallita y abajo todos los botoncitos»,
+     «que no sea una pantalla muy grande», «que la página no sea muy larga, que sea una plana nomás»): arriba la
+     pantallita chica, debajo las pestañas y una sola sección a la vez. Nada se desplaza salvo la lista de videos. */
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: #0c0b12; color: #f3eee6; font: 600 16px/1.35 "Manrope", Arial, sans-serif; }
-  .caja { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px; }
-  h1 { font: 900 30px/1 "Big Shoulders Display", "Arial Narrow", sans-serif; text-transform: uppercase; margin: 4px 0 2px; letter-spacing: .01em; }
+  html, body { margin: 0; height: 100%; background: #0c0b12; color: #f3eee6; font: 600 16px/1.3 "Manrope", Arial, sans-serif; overflow: hidden; }
+  .caja { max-width: 560px; height: 100%; margin: 0 auto; padding: 10px 12px 12px; display: flex; flex-direction: column; }
+  .cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  h1 { font: 900 24px/1 "Big Shoulders Display", "Arial Narrow", sans-serif; text-transform: uppercase; margin: 0; letter-spacing: .01em; }
   h1 em { font-style: normal; color: #a58bf0; }
-  .mono { font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
-  /* la pantallita queda fija arriba mientras se baja por los botones (Cote, 31 dic: «arriba queda la pantallita y abajo
-     todos los botoncitos») */
-  .fija { position: -webkit-sticky; position: sticky; top: 0; z-index: 4; background: #0c0b12; padding: 8px 0 6px; margin: 4px -14px 0; padding-left: 14px; padding-right: 14px; box-shadow: 0 8px 14px rgba(0,0,0,.55); }
-  .vista { position: relative; width: 100%; padding-top: 56.25%; background: #000; margin: 0 0 4px; border-top: 3px solid #f4bf5a; overflow: hidden; }
+  .mono { font: 700 10px/1 "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: #f4bf5a; }
+  .vista { position: relative; width: 74%; margin: 8px auto 0; padding-top: 41.6%; background: #000; border-top: 3px solid #f4bf5a; overflow: hidden; flex: none; }
   .vista iframe { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; border: 0; transform-origin: 0 0; pointer-events: none; }
-  .bloque { background: #15131e; border-left: 4px solid #7350c8; padding: 12px 12px 14px; margin-top: 14px; }
-  .bloque h2 { font: 800 21px/1 "Big Shoulders Display", sans-serif; text-transform: uppercase; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
-  .estado { font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .12em; padding: 5px 8px; background: #2a2636; color: #a59fb0; }
+  .tabs { display: flex; gap: 4px; margin-top: 10px; flex: none; }
+  .tabs button { flex: 1; padding: 10px 2px 9px; background: #15131e; color: #a59fb0; font: 800 15px/1 "Big Shoulders Display", sans-serif; text-transform: uppercase; letter-spacing: .03em; border-bottom: 3px solid transparent; position: relative; }
+  .tabs button.sel { color: #f3eee6; background: #1c1828; border-bottom-color: #7350c8; }
+  .tabs button i { position: absolute; top: 5px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: #e5413a; display: none; }
+  .tabs button.aire i { display: block; }
+  .seccion { display: none; flex: 1; min-height: 0; flex-direction: column; background: #15131e; border-left: 4px solid #7350c8; padding: 10px 10px 10px; margin-top: 0; }
+  .seccion.sel { display: flex; }
+  .estado { align-self: flex-start; font: 700 10px/1 "JetBrains Mono", monospace; letter-spacing: .12em; padding: 5px 7px; background: #2a2636; color: #a59fb0; margin-bottom: 6px; }
   .estado.on { background: #e5413a; color: #fff; }
-  input[type=text], input[type=password], textarea { width: 100%; font: 600 17px "Manrope", Arial, sans-serif; padding: 10px; background: #0c0b12; color: #f3eee6; border: 1px solid #2a2636; margin: 4px 0; }
-  textarea { min-height: 70px; resize: vertical; }
+  input[type=text], input[type=password], textarea { width: 100%; font: 600 16px "Manrope", Arial, sans-serif; padding: 9px; background: #0c0b12; color: #f3eee6; border: 1px solid #2a2636; margin: 3px 0; }
+  textarea { height: 76px; resize: none; }
   .fila { display: flex; gap: 8px; margin-top: 8px; }
-  button { flex: 1; font: 800 17px "Manrope", Arial, sans-serif; padding: 13px 10px; border: 0; cursor: pointer; }
+  button { font: 800 16px "Manrope", Arial, sans-serif; padding: 12px 8px; border: 0; cursor: pointer; }
+  .fila button { flex: 1; }
   .poner { background: #3ecf8e; color: #062018; }
   .sacar { background: #2a2636; color: #f3eee6; }
   .sub { background: #f4bf5a; color: #1a1407; }
-  .vid { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #2a2636; color: #f3eee6; font-size: 15px; }
+  .flyer { display: flex; gap: 10px; align-items: stretch; min-height: 0; flex: 1; }
+  .flyer .botones { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .flyer .botones button { flex: none; }
+  .mini { height: 100%; max-height: 170px; display: block; border-top: 3px solid #f4bf5a; }
+  #videos { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .vid { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #2a2636; color: #f3eee6; font-size: 14px; }
   .vid span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .vid button { flex: none; padding: 9px 14px; font-size: 15px; }
-  .mini { max-height: 140px; display: block; margin: 8px 0 0; border-top: 3px solid #f4bf5a; }
-  .nota { font-size: 13px; color: #a59fb0; margin-top: 6px; }
-  #aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #f4bf5a; color: #1a1407; padding: 10px 16px; font-weight: 800; display: none; z-index: 5; }
-  #login { display: none; }
+  .vid button { flex: none; padding: 8px 12px; font-size: 14px; }
+  .nota { font-size: 12.5px; color: #a59fb0; margin-top: 6px; }
+  #aviso { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #f4bf5a; color: #1a1407; padding: 10px 16px; font-weight: 800; display: none; z-index: 5; max-width: 92vw; }
+  #login { display: none; background: #15131e; border-left: 4px solid #7350c8; padding: 12px; margin-top: 12px; }
+  #control { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 </style>
 </head>
 <body>
 <div class="caja">
-  <div class="mono">Canal KRB 24/7 · Control GC</div>
-  <h1 id="tit">Mercado <em>Kennedy</em></h1>
-  <div id="login" class="bloque">
-    <h2>Entrar como moderador</h2>
+  <div class="cab"><h1 id="tit">Mercado <em>Kennedy</em></h1><span class="mono">Control GC</span></div>
+  <div id="login">
+    <div class="mono" style="margin-bottom:8px">Entrar como moderador</div>
     <input id="u" type="text" placeholder="Usuario" autocomplete="username">
     <input id="p" type="password" placeholder="Clave" autocomplete="current-password">
     <div class="fila"><button id="entrar" class="poner" type="button">Entrar</button></div>
   </div>
   <div id="control">
-    <div class="fija">
-      <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
-      <div class="nota" style="margin-top:2px">Así se ve la pantalla ahora (sin sonido).</div>
+    <div class="vista"><iframe id="vista" title="Lo que se ve en la pantalla"></iframe></div>
+    <div class="tabs">
+      <button type="button" data-s="s-gc" class="sel">GC<i id="d-gc"></i></button>
+      <button type="button" data-s="s-tx">Texto<i id="d-tx"></i></button>
+      <button type="button" data-s="s-fl">Flyer<i id="d-fl"></i></button>
+      <button type="button" data-s="s-vi">Videos</button>
+      <button type="button" data-s="s-lg">Logos<i id="d-lg"></i></button>
     </div>
-
-    <div class="bloque">
-      <h2>Videos</h2>
-      <div id="videos" class="nota" style="margin-top:0">Cargando…</div>
-      <div class="fila"><button id="sig" class="sacar" type="button">Pasar al siguiente</button></div>
-    </div>
-
-    <div class="bloque">
-      <h2>GC <span id="e-gc" class="estado">FUERA</span></h2>
+    <div id="s-gc" class="seccion sel">
+      <span id="e-gc" class="estado">FUERA</span>
       <input id="gc-t" type="text" maxlength="80" placeholder="Título (ej.: ESTA NOCHE: KARAOKE)">
-      <input id="gc-s" type="text" maxlength="120" placeholder="Bajada (ej.: Desde las 21:00 · Mercado Kennedy)">
+      <input id="gc-s" type="text" maxlength="120" placeholder="Bajada (ej.: Desde las 21:00)">
       <div class="fila"><button id="gc-on" class="poner" type="button">Poner GC</button><button id="gc-off" class="sacar" type="button">Sacar</button></div>
     </div>
-
-    <div class="bloque">
-      <h2>Información <span id="e-tx" class="estado">FUERA</span></h2>
+    <div id="s-tx" class="seccion">
+      <span id="e-tx" class="estado">FUERA</span>
       <textarea id="tx" maxlength="300" placeholder="Texto en la franja de abajo (si es largo, corre solo)"></textarea>
       <div class="fila"><button id="tx-on" class="poner" type="button">Poner texto</button><button id="tx-off" class="sacar" type="button">Sacar</button></div>
     </div>
-
-    <div class="bloque">
-      <h2>Flyer <span id="e-fl" class="estado">FUERA</span></h2>
+    <div id="s-fl" class="seccion">
+      <span id="e-fl" class="estado">FUERA</span>
       <input id="archivo" type="file" accept="image/*" style="display:none">
-      <div class="fila"><button id="elegir" class="sub" type="button">Subir un flyer</button></div>
-      <img id="fl-mini" class="mini" alt="" style="display:none">
-      <div class="fila"><button id="fl-on" class="poner" type="button">Poner flyer</button><button id="fl-off" class="sacar" type="button">Sacar</button></div>
-      <div class="nota">Se sube desde la galería del teléfono. Va al lado derecho, encima del video.</div>
+      <div class="flyer">
+        <img id="fl-mini" class="mini" alt="" style="display:none">
+        <div class="botones">
+          <button id="elegir" class="sub" type="button">Subir flyer</button>
+          <button id="fl-on" class="poner" type="button">Poner flyer</button>
+          <button id="fl-off" class="sacar" type="button">Sacar</button>
+        </div>
+      </div>
     </div>
-
-    <div class="bloque">
-      <h2>Logos <span id="e-lg" class="estado">FUERA</span></h2>
+    <div id="s-vi" class="seccion">
+      <div id="videos" class="nota" style="margin-top:0">Cargando…</div>
+      <div class="fila"><button id="sig" class="sacar" type="button">Pasar al siguiente</button></div>
+    </div>
+    <div id="s-lg" class="seccion">
+      <span id="e-lg" class="estado">FUERA</span>
       <div class="nota" style="margin-top:0">KRB Stage y el logo del local, arriba a la derecha.</div>
       <div class="fila"><button id="lg-on" class="poner" type="button">Poner logos</button><button id="lg-off" class="sacar" type="button">Sacar</button></div>
     </div>
@@ -109,7 +122,7 @@
     x.onreadystatechange = function () { if (x.readyState !== 4) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; } if (x.status === 401) verLogin(true); cb(x.status, r); };
     x.send(cuerpo);
   }
-  function verLogin(si) { $('login').style.display = si ? 'block' : 'none'; $('control').style.display = si ? 'none' : 'block'; }
+  function verLogin(si) { $('login').style.display = si ? 'block' : 'none'; $('control').style.display = si ? 'none' : 'flex'; if (!si) setTimeout(escalar, 0); }
   $('entrar').onclick = function () {
     var x = new XMLHttpRequest(); x.open('POST', '/api/login', true); x.setRequestHeader('Content-Type', 'application/json');
     x.onreadystatechange = function () {
@@ -118,7 +131,16 @@
     };
     x.send(JSON.stringify({ user: $('u').value, pass: $('p').value }));
   };
-  function marcar(id, on) { var e = $(id); e.textContent = on ? 'AL AIRE' : 'FUERA'; e.className = 'estado' + (on ? ' on' : ''); }
+  function marcar(id, on) {
+    var e = $(id); e.textContent = on ? 'AL AIRE' : 'FUERA'; e.className = 'estado' + (on ? ' on' : '');
+    var t = $('d-' + id.slice(2)); if (t) t.parentNode.className = t.parentNode.className.replace(/ ?aire/g, '') + (on ? ' aire' : ''); // punto rojo en la pestaña
+  }
+  // Pestañas: una sección a la vez, para que todo quepa en una plana
+  var tabs = document.querySelectorAll('.tabs button');
+  for (var ti = 0; ti < tabs.length; ti++) tabs[ti].onclick = function () {
+    for (var j = 0; j < tabs.length; j++) { tabs[j].className = tabs[j].className.replace(/ ?sel/g, ''); $(tabs[j].getAttribute('data-s')).className = 'seccion'; }
+    this.className += ' sel'; $(this.getAttribute('data-s')).className = 'seccion sel';
+  };
   function pintar(g) {
     estado = g;
     marcar('e-gc', g.gc.on); marcar('e-tx', g.texto.on); marcar('e-fl', g.flyer.on); marcar('e-lg', g.logo);
