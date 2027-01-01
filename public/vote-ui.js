@@ -327,7 +327,7 @@
     };
     tick();
     const timer = setInterval(tick, 1000);
-    return () => { alive = false; clearInterval(timer); const tgEl = document.getElementById('vtrago'); if (tgEl) tgEl.remove(); tgKey = ''; };
+    return () => { alive = false; clearInterval(timer); const tgEl = document.getElementById('vtrago'); if (tgEl) tgEl.remove(); tgKey = ''; document.body.classList.remove('vtg-on'); };
   };
   // Un tequilazo para el público (sala mexicana; Cote, 1 ene): la tómbola de siempre (con su sonido) y después, unos 20 s, el
   // nombre de quien se lo ganó, con su lugar, encima de la pantalla del ganador (tablero y GC)
@@ -335,19 +335,36 @@
   let tgKey = '';
   const tragoShow = (st) => {
     const tg = st.phase === 'winner' && st.trago; const since = tg ? st.now - tg.at : 0;
-    if (tg && since < tg.ms) window.drawRollShow({ at: tg.at, ms: tg.ms, pool: tg.pool, picks: [tg.winner] }, { now: st.now, venue: st.venue, head: `${title(st)} · Un tequilazo para el público`, ask: '🍹 ¿Quién se gana un tequilazo?' });
+    const gc = document.body.classList.contains('obs');
+    if (tg && since < tg.ms) {
+      const had = document.getElementById('vroll');
+      window.drawRollShow({ at: tg.at, ms: tg.ms, pool: tg.pool, picks: [tg.winner] }, { now: st.now, venue: st.venue, head: `${title(st)} · Un tequilazo para el público`, ask: '🍹 ¿Quién se gana un tequilazo?' });
+      const vr = document.getElementById('vroll');
+      if (gc && vr && vr !== had) { vr.classList.add('vr-trago'); franja(vr.querySelector('.vr-card')); } // en el GC, abajo (Cote, 1 ene: «ya no más sobre las cabezas»)
+    }
     const on = tg && since >= tg.ms - 300 && since < tg.ms + TRAGO_VER_MS;
     const key = on ? `${tg.at}` : '';
     let el = document.getElementById('vtrago');
+    // en el GC, mientras se ve la tómbola o el nombre, la franja de abajo se reemplaza (no se ven las dos)
+    document.body.classList.toggle('vtg-on', !!(gc && tg && since < tg.ms + TRAGO_VER_MS));
     if (!key) { if (el) el.remove(); tgKey = ''; return; }
     if (el && key === tgKey) return;
     tgKey = key;
     if (!el) { el = document.createElement('div'); el.id = 'vtrago'; document.body.appendChild(el); }
-    el.className = `th-${st.venue}`;
+    el.className = `th-${st.venue}${gc ? ' vtg-gc' : ''}`;
     el.innerHTML = `<div class="confetti">${confetti()}</div><div class="vtg-card"><small class="vtg-t">${esc(title(st))} · Un tequilazo para el público</small><span class="vtg-ico">🍹</span>
       <b class="vtg-name">${esc(tg.winner)}</b>${tg.place ? `<span class="vtg-place">${window.placeTag ? window.placeTag(tg.place) : esc(tg.place)}</span>` : ''}
       <span class="vtg-sub">${tg.todas ? `Votó en las ${tg.of} votaciones` : `Votó en ${tg.n} de ${tg.of} votaciones`}</span></div>`;
+    if (gc) franja(el.querySelector('.vtg-card'));
     const nm = el.querySelector('.vtg-name'); if (nm && window.fitOneLine) window.fitOneLine(nm, 24);
+  };
+  // En el GC de OBS la tómbola y el nombre van abajo, justo donde está la franja del GC (sin tapar el QR ni los logos y con la
+  // parte alta y media libre para la cámara; Cote, 1 ene: «si tengo una cámara mostrando personas, no le podéis poner un nombre
+  // encima»). Se mide la franja; si no está, la hoja de estilos deja la tarjeta abajo con las mismas medidas.
+  const franja = (card) => {
+    const bar = document.querySelector('#vg .vg-bar'); const r = bar && bar.getBoundingClientRect();
+    if (!card || !r || !r.height) return;
+    Object.assign(card.style, { position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, bottom: 'auto', right: 'auto' });
   };
   const confetti = () => {
     const colors = ['#ffc400', '#0a9a94', '#ff7a1a', '#2338a8', '#56b04c', '#e8262e', '#ffffff'];

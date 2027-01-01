@@ -95,5 +95,11 @@ test('el paso del animador, la tómbola con su sonido y el ganador en el panel, 
   assert.match(ui, /if \(snd\) \{ sfx\.unlock\(\); sfx\.tombola\(true\); \}/);
   assert.match(ui, /st\.tragoMe \? `<div class="pvote-in vtg-me">🍹 ¡Ganaste un tequilazo!/, 'el celular del ganador');
   assert.match(pv, /se\('🍹 Un tequilazo para el público'\)/, 'la pantalla liviana');
+  // en el GC, abajo en la franja (Cote, 1 ene: «ya no más sobre las cabezas»)
+  assert.match(ui, /if \(gc && vr && vr !== had\) \{ vr\.classList\.add\('vr-trago'\); franja\(vr\.querySelector\('\.vr-card'\)\); \}/);
+  assert.match(ui, /if \(gc\) franja\(el\.querySelector\('\.vtg-card'\)\);/);
+  const css = lee('public/styles.css');
+  assert.match(css, /body\.obs\.vtg-on #vg \.vg-bar \{ visibility: hidden; \}/, 'la franja del GC se reemplaza mientras dura');
+  assert.match(css, /body\.obs #vroll\.vr-trago \.vr-card, #vtrago\.vtg-gc \.vtg-card \{ position: fixed; left: 2\.8vw; right: 2\.8vw; bottom: 6vh;/, 'abajo');
   await wait(0);
 });
