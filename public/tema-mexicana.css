@@ -263,3 +263,4 @@ html.mx.t2 body.full #rf .rf-card::before { background: var(--mx-papel) repeat-x
 html.mx.t2 body.full #rf .rf-card { padding-top: 6vh; }
 html.mx.t2 #vg .vg-list { background: linear-gradient(90deg, rgba(42, 15, 46, .97), rgba(61, 21, 68, .95)); border-left-color: #e4007c; }
 html.mx.t2 #vf .vf-list > div:not(.on) { background: rgba(42, 15, 46, .92); border-color: #6e2f73; }
+#pw .crn-rank { z-index: 4; }

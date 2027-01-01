@@ -598,7 +598,7 @@
       const now = Date.now() + (st.offset || 0);
       const onGC = st.onGC != null ? st.onGC : st.onScreen;
       const res = st.result && !st.runningSince && now - st.result.at < st.result.ms ? st.result : null;
-      const crown = full || onGC || !!res; // en el tablero la corona queda siempre; en el GC, solo cuando está en pantalla
+      const crown = !st.rank && (full || onGC || !!res); // en el tablero la corona queda siempre; en el GC, solo cuando está en pantalla (con el ranking desplegado, el ranking)
       const pi = res ? res.turn : st.turn; const p = st.players[pi] || st.players[0];
       const curLi = res ? res.li : p.active && (onGC || full) ? p.current : -1;
       const n = st.letters.length;
@@ -632,7 +632,7 @@
         const ok = res && res.kind === 'hit' && res.pick === i; const no = res && res.kind === 'miss' && res.pick === i;
         return `<div class="crn-alt ${ok ? 'ok' : no ? 'no' : ''}"><b>${ok ? '✔' : no ? '✘' : 'ABCD'[i] || i + 1}</b><span>${esc(o)}</span></div>`;
       }).join('')}</div>` : '';
-      const qrBox = crown ? `<div class="crn-qr">${qr(joinUrl())}<span>Escanea el código QR con tu celular</span></div>` : '';
+      const qrBox = crown || full ? `<div class="crn-qr">${qr(joinUrl())}<span>Escanea el código QR con tu celular</span></div>` : '';
       const stage = `<div id="corona" class="${full ? 'crn-full' : 'crn-obs'}">${crown ? `<img class="crn-ring" src="img/corona-frida.webp" alt="">
         <svg class="crn-letters" viewBox="0 0 1920 1080" width="1920" height="1080"><defs><filter id="crn-s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.7" stdDeviation="3.7" flood-opacity=".55"/></filter></defs>${dots}</svg>
         <div class="crn-title">LA CORONA DE FRIDA</div>` : ''}${players}${qbox}${qrBox}${alts}${logos}</div>`;
@@ -658,10 +658,10 @@
     const paintCorona = (st, full) => {
       curSt = st;
       document.body.classList.add('corona-on');
-      const html = coronaHTML(st, full);
+      const html = coronaHTML(st, full) + (st.rank ? (full ? `<div class="pw-rankwrap crn-rank">${rankHTML(st, 'pw-rank')}</div>` : `<div class="obs-side obs-rankside wide crn-rank">${rankHTML(st, 'obs-rank')}</div>`) : ''); // el ranking de la Trivia de la Corona (en el GC, a la derecha)
       if (html === crKey) return;
       crKey = html;
-      $('#pw').innerHTML = html + (st.rank ? `<div class="obs-side obs-rankside wide">${rankHTML(st, 'obs-rank')}</div>` : '');
+      $('#pw').innerHTML = html;
       crFit(); requestAnimationFrame(crFit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(crFit);
     };
     addEventListener('resize', crFit);
