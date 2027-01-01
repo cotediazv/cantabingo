@@ -1216,14 +1216,18 @@
     var last = ''; var st = null;
     function paint() {
       var s = st;
-      var sig = JSON.stringify([s.rev, s.phase, Math.floor(now() / 1000)]);
+      var sig = JSON.stringify([s.rev, s.phase, s.trago && now() - s.trago.at < s.trago.ms ? Math.floor(now() / 180) : Math.floor(now() / 1000)]); // la tómbola del tequilazo, más rápida
       if (sig === last) return;
       last = sig;
       var left = s.clockUntil ? clock(s.clockUntil - now()) : '';
       var o = '<div class="abs g-title fit">' + h(s.title) + '</div><div class="abs v-body' + tv('', ' fitbox') + '" style="top:16rem">';
       var thing = function (p) { return p && p.thing ? '<div class="mid fit v-thing" style="color:#ffd76a">' + h(p.thing) + '</div>' : ''; };
       var row = function (p) { return h(p.name) + (p.thing ? tv(' · ' + h(p.thing), '<span class="v-th">' + h(p.thing) + '</span>') : ''); }; // nombre · canción u objeto (en el diseño nuevo, en una línea aparte)
-      if (s.phase === 'winner' && s.winner) o += '<div class="big gold' + tv('', ' fit') + '">' + se('🏆 ¡Ganó!') + '</div><b class="big fit" style="display:block">' + h(s.winner.name) + '</b>' + thing(s.winner) + (s.winner.place ? '<div class="mid"><small class="cplace">' + h(s.winner.place) + '</small></div>' : '') + (s.winner.score != null ? '<div class="mid v-note">Nota ' + dec(s.winner.score) + '</div>' : '') + (s.tie ? '<div class="mid">' + h(s.tie.title + '. ' + s.tie.why) + '</div>' : '');
+      // Un tequilazo para el público (sala mexicana; Cote, 1 ene): mientras gira, los nombres pasando; después, unos 20 s, quien lo ganó
+      var tg = s.phase === 'winner' && s.trago; var tgT = tg ? now() - tg.at : 0;
+      if (tg && tgT < tg.ms) o += '<b class="mid fit" style="display:block;color:#ffb400">' + se('🍹 Un tequilazo para el público') + '</b><div class="mid" style="margin-top:2rem">¿Quién se lo gana?</div><b class="big fit" style="display:block;margin-top:2rem">' + h(tg.pool[Math.floor(tgT / 180) % tg.pool.length] || '') + '</b>';
+      else if (tg && tgT < tg.ms + 20000) o += '<b class="mid fit" style="display:block;color:#ffb400">' + se('🍹 Un tequilazo para el público') + '</b><b class="big fit" style="display:block;margin-top:2rem">' + h(tg.winner) + '</b>' + (tg.place ? '<div class="mid"><small class="cplace">' + h(tg.place) + '</small></div>' : '') + '<div class="mid" style="margin-top:2rem">' + (tg.todas ? 'Votó en las ' + tg.of + ' votaciones' : 'Votó en ' + tg.n + ' de ' + tg.of + ' votaciones') + '</div>';
+      else if (s.phase === 'winner' && s.winner) o += '<div class="big gold' + tv('', ' fit') + '">' + se('🏆 ¡Ganó!') + '</div><b class="big fit" style="display:block">' + h(s.winner.name) + '</b>' + thing(s.winner) + (s.winner.place ? '<div class="mid"><small class="cplace">' + h(s.winner.place) + '</small></div>' : '') + (s.winner.score != null ? '<div class="mid v-note">Nota ' + dec(s.winner.score) + '</div>' : '') + (s.tie ? '<div class="mid">' + h(s.tie.title + '. ' + s.tie.why) + '</div>' : '');
       else if (s.phase === 'final' && s.final && s.final.drum) o += '<div class="big gold">' + se('🥁') + '</div><div class="mid v-msg v-drum">¡Redoble de tambores!</div>';
       else if (s.phase === 'final' && s.final) { o += '<div class="mid gold">Gran final</div>'; for (var f = 0; f < (s.final.players || []).length; f++) o += '<b class="big fit" style="display:block;font-size:' + tv('5.4rem', '5.8em') + '">' + h(s.final.players[f].name) + '</b>'; if (left && s.final.open) o += '<div class="clock">' + left + '</div>'; }
       else if (s.phase === 'results') { o += '<div class="mid gold">' + se('🏆 Resultados') + '</div><ol class="rows rk sc" style="margin-top:2rem">'; var pl = s.places || []; for (var i = pl.length - 1; i >= 0; i--) o += '<li><em>' + pl[i].place + '.º</em>' + h(pl[i].name) + (pl[i].score != null ? '<i>' + dec(pl[i].score) + '</i>' : '') + '</li>'; o += '</ol>'; }

@@ -885,6 +885,12 @@ function votoView(want) {
       var isK = mode === 'karaoke'; var name = isK ? (st.variante === 'despecho' ? st.title : festName()) : 'El objeto más extraño';
       var o = topBar(['#/', 'Inicio'], 1);
       if (st.phase === 'winner' && st.mode === mode) { // con ganador: el ganador para anunciarlo y lo que viene
+        // Un tequilazo para el público (sala mexicana; Cote, 1 ene: «al final hacemos un sorteo entre todo el público y le regalamos
+        // un trago. un tequilazo»): el botón verde y, ya sorteado, el nombre para anunciarlo
+        var tg = st.trago; var tp = st.tragoPuede;
+        if (tg && st.now - tg.at >= tg.ms) o += ann('🍹 Un tequilazo para el público', [tg.winner], [tg.place ? '📍 ' + tg.place : '', tg.todas ? 'Votó en las ' + tg.of + ' votaciones' : 'Votó en ' + tg.n + ' de ' + tg.of + ' votaciones (nadie votó en todas)', 'Que se acerque a nuestro escenario']);
+        else if (tg) o += '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🍹 Un tequilazo para el público · 🎲 Sorteando en pantalla…</span></div>';
+        else if (tp) o += '<div class="panel">' + btn('🍹 Sortear un tequilazo entre los que votaron en todas', 'vote', d('x', 'trago'), 'big primary paso') + '<p class="muted">' + (tp.todas ? (tp.entre === 1 ? '1 persona votó' : tp.entre + ' personas votaron') + ' en las ' + tp.of + ' votaciones.' : 'Nadie votó en las ' + tp.of + ' votaciones: se sortea entre ' + (tp.entre === 1 ? 'la persona que votó' : 'las ' + tp.entre + ' que votaron') + ' en más (' + tp.n + ' de ' + tp.of + ').') + ' Los participantes no entran.</p></div>';
         o += ann('🏆 Ganó ' + name, [st.winner ? st.winner.name : ''], [st.winner && st.winner.thing ? st.winner.thing : '', st.winner && st.winner.place ? '📍 ' + st.winner.place : '', st.tie ? st.tie.title + '. ' + st.tie.why : '', isK && st.winner && st.winner.score != null ? 'Nota ' + noteOf(st.winner.score, st.winner.dec) : '', st.second ? '2.º lugar: ' + st.second.name + ' · nota ' + noteOf(st.second.score, st.second.dec) : '']);
         o += nav(want, false) + foot(); render(o); return;
       }
