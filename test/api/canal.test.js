@@ -257,3 +257,11 @@ test('canal: el botón «GC del juego» pone el GC de OBS de los juegos encima d
   assert.match(ctl, /id="jg-on"[^>]*>Poner GC del juego</);
   assert.match(ctl, /mandar\(\{ juego: true \}/);
 });
+
+// El botón «Activar el sonido» no queda pegado (Cote, 1 ene: «tiene pegado en la pantalla activar el sonido y pantalla completa»)
+test('canal: el botón de sonido se va solo a los 15 s y un toque en cualquier parte activa el sonido', async () => {
+  const srv = await startServer(); srvs.push(srv);
+  const html = await (await fetch(`${srv.url}/canal`)).text();
+  assert.match(html, /setTimeout\(function \(\) \{ btnSonido\.style\.display = 'none'; \}, 15000\);/);
+  assert.match(html, /if \(!conSonido && !Q\.mudo\) btnSonido\.onclick\(\);/);
+});

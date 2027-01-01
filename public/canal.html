@@ -455,13 +455,16 @@
     var d = document.documentElement; var f = d.requestFullscreen || d.webkitRequestFullscreen || d.mozRequestFullScreen || d.msRequestFullscreen;
     if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) { try { var r = f.call(d); if (r && r.catch) r.catch(function () {}); } catch (e) { /* nada */ } }
   }
-  if (!Q.panel && !Q.vista) document.body.addEventListener('click', function (e) { if (e.target !== btnSonido) completa(); });
+  if (!Q.panel && !Q.vista) document.body.addEventListener('click', function (e) { if (e.target !== btnSonido) { completa(); if (!conSonido && !Q.mudo) btnSonido.onclick(); } }); // un toque en cualquier parte: pantalla completa y sonido
   // Sonido: los navegadores no dejan partir con sonido sin tocar la pantalla una vez
   // En OBS (fuente «Navegador», que se reconoce por window.obsstudio) el canal parte solo y con sonido, sin el botón: OBS sí
   // deja sonar una página sin tocarla (Cote, 31 dic: «que parta sola», «solo en esa escena»). En la tele y el celular, igual
   // que antes: parte en silencio hasta el toque. El volumen se maneja en el mezclador de OBS («Controlar audio vía OBS»)
   var enObs = !!window.obsstudio && !Q.mudo;
   btnSonido.style.display = Q.mudo || enObs ? 'none' : 'block';
+  // el botón no queda pegado en la pantalla (Cote, 1 ene: «tiene pegado en la pantalla activar el sonido y pantalla completa»): se va
+  // solo a los 15 s; después, un toque en cualquier parte hace lo mismo
+  setTimeout(function () { btnSonido.style.display = 'none'; }, 15000);
   if (enObs) { conSonido = true; prog.muted = false; vivo.muted = !enVivo; }
   // Para el control GC (/canal-gc): su pantallita activa o apaga el sonido de esta página (misma dirección)
   window.ponerSonido = function (on) {
