@@ -183,8 +183,24 @@
       if (k) p.by = `Desde las ${k}`;
     }
     const name = p.name ? cap(p.name) : 'KRB Stage';
+    if (c && c.gc) return gvAprobado(c, venue, cls, logo, fecha, foto);
     return `<div class="lg-card lg-bottom lg-vivo ${cls}"><div class="lg-tag gv-tag">${logo}${fecha}</div>
       <div class="lg-main gv-main${foto ? ' gv-con-foto' : ''}"><div class="gv-txt">${p.kind ? `<small class="gv-kind">${esc(cap(p.kind))}</small>` : ''}<b class="gv-name" style="--n:${name.length}">${esc(name)}</b>${p.by ? `<span class="gv-by">${esc(p.by)}</span>` : ''}</div>${foto}</div></div>`;
+  };
+  // GC en vivo de enero 2027 con el diseño aprobado (Cote por Duet, 31 dic; `gc` en /api/light/cartelera): las tres líneas tal
+  // cual el diseño (arriba y abajo en dorado, el nombre grande del color del local); lo que va entre {} no pasa a mayúsculas.
+  // Panel de la foto: «c» con confeti detrás (Canta y Gana), «m» los conejos de KRB sin foto (Tarde de juegos de Frida).
+  // Logo de Tobalaba con «Gastronómico» en #f4bf5a (el del diseño aprobado), solo en el GC
+  const GV_LOGO_GC = { tobalaba: '/gc-vivo/logo-tobalaba.png' };
+  const gvAprobado = (c, venue, cls, logo, fecha, foto) => {
+    const g = c.gc;
+    const min = (t) => esc(t).replace(/\{([^{}]*)\}/g, '<span class="gv-min">$1</span>');
+    const nombre = String(g.nombre || '');
+    const largo = nombre.replace(/[{}]/g, '').length;
+    const panel = g.panel === 'm' ? '<div class="gv-foto gv-p-m"></div>' : foto ? foto.replace('class="gv-foto"', `class="gv-foto${g.panel === 'c' ? ' gv-p-c' : ''}"`) : '';
+    const lg = GV_LOGO_GC[venue] ? `<img class="gv-logo" src="${GV_LOGO_GC[venue]}" alt="" onerror="this.remove()">` : logo;
+    return `<div class="lg-card lg-bottom lg-vivo gv-ok ${cls}"><div class="lg-tag gv-tag">${lg}${fecha}</div>
+      <div class="lg-main gv-main${panel ? ' gv-con-foto' : ''}"><div class="gv-txt">${g.arriba ? `<small class="gv-kind">${esc(g.arriba)}</small>` : ''}<b class="gv-name${g.lista ? ' gv-n2' : ''}" style="--n:${largo}">${min(nombre)}</b>${g.abajo ? `<span class="gv-by">${esc(g.abajo)}</span>` : ''}${g.lista ? `<span class="gv-lista">${esc(g.lista)}</span>` : ''}</div>${panel}</div></div>`;
   };
   // El nombre va entero en una línea (nunca se corta): si no cabe junto a la foto, se achica la letra
   const gvFit = (root) => {
@@ -194,6 +210,15 @@
     b.style.fontSize = '';
     b.style.letterSpacing = '';
     b.style.marginRight = '';
+    if (root.querySelector('.gv-ok')) {
+      // Diseño aprobado de enero: cada línea va entera en una línea; si alguna no cabe, se achica solo esa (sin estirar)
+      [].forEach.call(txt.children, (el) => {
+        el.style.fontSize = '';
+        let q = parseFloat(getComputedStyle(el).fontSize) || 20;
+        while (el.scrollWidth > txt.clientWidth + 1 && q > 8) { q -= 1; el.style.fontSize = `${q}px`; }
+      });
+      return;
+    }
     let px = parseFloat(getComputedStyle(b).fontSize) || 40;
     while (txt.scrollWidth > txt.clientWidth + 1 && px > 10) { px -= 1; b.style.fontSize = `${px}px`; }
     // nombres cortos un poco más estirados (Cote, 14 dic: «Un poco. No mucho, pero para los que lo requieran. Por ejemplo,
@@ -235,7 +260,7 @@
       const c = await api('GET', `/api/light/cartelera?local=${v}`).catch(() => null);
       const box = $('#lh #lg');
       if (!alive || !c || !box) return;
-      const sig = JSON.stringify([c.show, c.showSolo, c.hoy, c.foto, t2on()]);
+      const sig = JSON.stringify([c.show, c.showSolo, c.hoy, c.foto, c.gc, t2on()]);
       if (sig === last) return;
       last = sig;
       // con el diseño anterior (interruptor del Centro de control), la tarjeta del show de siempre
@@ -304,7 +329,7 @@
       let j = null;
       if (stage === 'qr' && st.salaHoy) { j = await api('GET', '/api/carton').catch(() => null); if (!j || !j.juego || j.venue !== st.venue) j = null; }
       if (!alive || n !== seq) return;
-      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month, c.foto, c.hoy], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy, j && [j.title, j.big, j.small]]); // t2on: al cambiar de diseño se vuelve a dibujar
+      const sig = JSON.stringify([stage, st.id, st.venue, stage === 'custom' ? st.text : '', c && [c.show, c.current, c.next, c.week, c.blocks, c.month, c.foto, c.hoy, c.gc], k && k.list.map((p) => [p.name, p.song]), stage === 'info' ? Math.floor(Date.now() / 9000) : 0, t2on(), stage === 'cartelera' ? st.fondoVideo || '' : '', st.salaHoy, j && [j.title, j.big, j.small]]); // t2on: al cambiar de diseño se vuelve a dibujar
       if (sig === shown) return;
       const wasKaraoke = shown.startsWith('["karaoke"') && shown.endsWith(`,${!!st.salaHoy}]`); // si cambia el QR (sala de juegos), se vuelve a armar
       shown = sig;

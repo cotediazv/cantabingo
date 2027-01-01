@@ -132,6 +132,51 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
     tobalaba: { 8: 'NOCHE DE JUEGOS XL + ESPECIAL KRB ROCK LATINO', 15: 'NOCHE DE JUEGOS XL + ESPECIAL KRB 90S', 22: 'NOCHE DE JUEGOS XL + ESPECIAL KRB POP LATINO', 29: 'NOCHE DE JUEGOS XL + ESPECIAL KRB HITS 2000' },
     frida: { 2: 'CANTA Y GANA', 3: 'TARDE DE JUEGOS', 8: 'DOBLE DE MARC ANTHONY', 9: 'CANTA Y GANA', 10: 'TARDE DE JUEGOS', 15: 'DOBLE DE CELIA CRUZ', 16: 'CANTA Y GANA', 17: 'TARDE DE JUEGOS', 22: 'DOBLE DE THALÍA', 23: 'CANTA Y GANA', 24: 'TARDE DE JUEGOS', 29: 'DOBLE DE SELENA', 30: 'CANTA Y GANA', 31: 'TARDE DE JUEGOS' },
   };
+  // GC en vivo de enero 2027 con los diseños aprobados (Cote por Duet, 31 dic; planilla «Pantalla Cote», pestañas «GC Kennedy
+  // enero (aprobado)» y «GC Frida enero (aprobado)»; Tobalaba con los títulos de «gc-tobalaba-texto-centrado» y «MUCHOS
+  // PREMIOS», Cote, 1 ene). Las tres líneas de la franja tal cual el diseño: arriba (dorado), el nombre grande y abajo
+  // (dorado); `lista`: la línea de los juegos de la tarde de Frida; `panel`: «c» confeti detrás de la foto (Canta y Gana),
+  // «m» los conejos de KRB en lugar de la foto (Tarde de juegos). En el nombre, lo que va entre {} no pasa a mayúsculas
+  // («90{s}» sale «90s»). `clave`: solo vale si el show de ese día sigue siendo ese (si la cartelera cambia, manda la GLOSA).
+  const G = (clave, arriba, nombre, abajo, x) => ({ clave, arriba, nombre, abajo, ...(x || {}) });
+  const CANTA = G('CANTA Y GANA', '', 'Canta y Gana', 'La lotería del despecho', { panel: 'c' });
+  const TARDE = G('TARDE DE JUEGOS', '', 'Tarde de juegos en Frida Kahlo', '', { lista: 'El Bingo · El Rosko · El Festival · Las 500 Millas · ¿Quién quiere ser ganador?', panel: 'm' });
+  const KNS = 'Karaoke Night Show +';
+  const NJXL = 'Noche de juegos XL +';
+  const GC_ENE27 = {
+    kennedy: {
+      2: G('AEROSMITH', 'Banda tributo a', 'Aerosmith', 'por Crazy'),
+      8: G('BALADA ITALIANA', KNS, 'Especial balada italiana', 'por Matías Fajardo'),
+      9: G('JULIETA VENEGAS', 'Tributo a', 'Julieta Venegas', 'por Dana Sánchez junto a Kararock Band'),
+      15: G('SALSA', KNS, 'Especial salsa', 'por Miguel Ángel Caballero'),
+      16: G('CREEDENCE', 'Banda tributo a', 'Creedence', 'por Creedence Show Oficial'),
+      22: G('90S', KNS, 'Especial 90s', 'por Carlos Cleaver'),
+      23: G('CRANBERRIES', 'Banda tributo a', 'Cranberries', 'por Frutos Rojos'),
+      29: G('70S', KNS, 'Especial 70s & onda disco', 'por Cristian Pincheira'),
+      30: G('GIPSY KINGS', 'Banda tributo a', 'Gipsy Kings', 'por Calle Flamenca'),
+    },
+    frida: {
+      2: CANTA, 9: CANTA, 16: CANTA, 23: CANTA, 30: CANTA,
+      3: TARDE, 10: TARDE, 17: TARDE, 24: TARDE, 31: TARDE,
+      8: G('MARC ANTHONY', 'Doble de', 'Marc Anthony', 'por Gaspar Mondaca'),
+      15: G('CELIA CRUZ', 'Doble de', 'Celia Cruz', 'por Nurys Felizola'),
+      22: G('THALIA', 'Doble de', 'Thalía', 'por Fresia Casas'),
+      29: G('SELENA', 'Doble de', 'Selena', 'por Francisca Campos'),
+    },
+    tobalaba: {
+      8: G('ROCK LATINO', NJXL, 'Especial rock latino', 'Muchos premios'),
+      15: G('90S', NJXL, 'Especial rock 90{s}', 'Muchos premios'),
+      22: G('POP LATINO', NJXL, 'Especial pop latino', 'Muchos premios'),
+      29: G('HITS 2000', NJXL, 'Especial hits 2000', 'Muchos premios'),
+    },
+  };
+  const gcDe = (venue, n, show) => {
+    const g = n.y === 2027 && n.m === 1 ? (GC_ENE27[venue] || {})[n.d] : null;
+    if (!g || !show || !up(show).includes(g.clave)) return null;
+    const out = { ...g };
+    delete out.clave;
+    return out;
+  };
   const showOf = (data, n, venue) => {
     const t = tabFor(data, n.m);
     const row = t ? (t.cartelera || []).find((x) => Number((String(x.dia).match(/(\d+)\s*$/) || [])[1]) === n.d && clean(x.show, 160)) : null;
@@ -275,7 +320,8 @@ module.exports = function light({ horasRespaldo = () => [], app, db, save, requi
       .map((r) => ({ ...r, solo: soloShow(r.show), foto: fotoDia(venue, r.show, { y: today.y, m: today.m, d: r.date }) })) : []; // la cartelera del mes como una suma de GC (Cote, 14 dic)
     const showHoy = hoyCerrado ? '' : showOf(data, today, venue);
     // hoy: la fecha de la noche (va en la etiqueta del GC en vivo); foto y circ: la foto del show de hoy (GC en vivo)
-    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null, venue) };
+    // gc: las líneas aprobadas del GC en vivo de hoy (enero 2027), si las hay
+    return { venue, name: VENUES[venue], show: showHoy, showSolo: soloShow(showHoy), hoy: { dow: today.dow, d: today.d, m: today.m }, gc: gcDe(venue, today, showHoy), ...fotoNoche(venue, showHoy, today), blocks, current, next, week, month, at: g.at, error: g.error, horasRespaldo: sinHorarios(data, null, venue) };
   }
 
   // ---------- Estado ----------
