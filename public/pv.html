@@ -33,6 +33,7 @@
   .kcj { position: absolute; }
   .kcj img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   .kcj-sale { display: none; }
+  .kcj-mx.kcj-espejo img { -webkit-transform: scaleX(-1); transform: scaleX(-1); } /* sala mexicana: los personajes de las láminas (31 dic) */
   /* también aquí se mueven y saludan (Cote, 28 dic: «Creo que se muevan. Sonrían. Saluden con la mano.») */
   .kcj-anim .kcj { -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; -webkit-animation: kcjMece 3s ease-in-out infinite; animation: kcjMece 3s ease-in-out infinite; }
   .kcj-anim .kcj-mano { -webkit-transform-origin: 66.1% 56.1%; transform-origin: 66.1% 56.1%; -webkit-animation: kcjSaluda 1.5s ease-in-out infinite; animation: kcjSaluda 1.5s ease-in-out infinite; }
@@ -457,6 +458,8 @@
   /* Lotería Enchilada: las 54 láminas finales (31 dic): la imagen completa, tal cual, sin texto encima (900x1230) */
   .lc.lc-lamina { width: 5em; height: 6.833em; padding: 0; overflow: hidden; background: #141119; border: 0; border-radius: .3em; box-shadow: 0 .3em .8em rgba(0, 0, 0, .35); line-height: 0; }
   .lc.lc-lamina > img { display: block; width: 100%; height: 100%; }
+  /* Lotería Enchilada: las anteriores con su lámina aprobada, en chico (31 dic) */
+  .prev .lc.lc-lamina, .t2 .prev .lc.lc-lamina { height: 6.833em; padding: 0; background: #141119; box-shadow: 0 .2em .5em rgba(0, 0, 0, .35); border-radius: .3em; }
 </style>
 </head>
 <body>
@@ -497,7 +500,7 @@
   // «Lotería Enchilada» y los juegos de la sala son los suyos. Lo avisan /api/tema (mx) y el estado del bingo (tematica)
   var MX = false;
   var SALA_JUEGOS_BASE = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
-  var SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad'];
+  var SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke']; // los mismos del panel del animador (31 dic)
   function mxSet(on) {
     on = !!on; if (on === MX) return; MX = on;
     document.documentElement.className = (T2 ? 't2' : '') + (MX ? ' mx' : '');
@@ -1000,7 +1003,7 @@
         var v = drawn.length ? drawn[drawn.length - 1] : null;
         if (mx && v != null) o += '<div class="abs lcw">' + LOTERIA.html(v, '', st.loteriaImgs, '', LOTERIA.etiqueta(v)) + '</div>'; // con su columna en la esquina: «G9» (31 dic)
         else o += '<div class="ball">' + (v != null ? '<small>' + (st.format === 'numbers' ? letra(st, v) : '') + '</small><b>' + h(v) + '</b>' : '<small>&nbsp;</small><b class="soon' + tv('', ' fit') + '" style="font-size:' + tv('6', '5.6') + 'rem;margin-top:' + tv('4', '2.6') + 'rem">¡Ya comienza!</b>') + '</div>';
-        if (drawn.length > 1) { o += '<div class="abs prev">'; for (var k = drawn.length - 2; k >= 0 && k >= drawn.length - 7; k--) o += mx ? LOTERIA.html(drawn[k], '', st.loteriaImgs, 'numero') : '<span>' + h(drawn[k]) + '</span>'; o += '</div>'; }
+        if (drawn.length > 1) { o += '<div class="abs prev">'; for (var k = drawn.length - 2; k >= 0 && k >= drawn.length - 7; k--) o += mx ? LOTERIA.html(drawn[k], 'lc-pvprev', st.loteriaImgs, '') : '<span>' + h(drawn[k]) + '</span>'; o += '</div>'; }
         o += '<div class="abs b-fig" style="top:58.5rem"><div class="mid fit">Figura: ' + h(fig) + '</div><div class="g-sub">' + drawn.length + ' de ' + (st.values || 75) + '</div></div>' + qrFoot();
       }
       putKeepQr(view, o);

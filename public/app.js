@@ -286,7 +286,7 @@ const temaMx = (g) => !!g && g.tematica === 'mexicana' && !!window.LOTERIA;
 // el GC, el celular y los paneles; el bingo se llama «Lotería Enchilada» en todo lo que se ve (bx). Lo avisan el servidor
 // (/api/tema → mx, en tema.js), el estado de la sala (tematica) y /api/gamedraw (mexicana). Sin la sala mexicana, nada cambia.
 window.SALA_MX = document.documentElement.classList.contains('mx'); // (index.html la pone antes de dibujar, si la última vez estaba)
-window.SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad'];
+window.SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke']; // los mismos del panel del animador (Cote, 31 dic: «…la hora de la verdad y karaoke»)
 window.marcaMx = (on) => {
   on = !!on;
   if (window.SALA_JUEGOS_BASE) window.SALA_JUEGOS = on ? window.SALA_JUEGOS_MX : window.SALA_JUEGOS_BASE; // los juegos al lado del QR
@@ -320,7 +320,7 @@ function cellInner(g, v) {
 }
 function ballHTML(g, v, cls = '') {
   if (!v) return `<span class="ball ${cls}"><span class="v">—</span></span>`;
-  if (temaMx(g)) return window.LOTERIA.html(v, cls, g.loteriaImgs, /fbprev|gcprev/.test(cls) ? 'numero' : '', /fbprev|gcprev/.test(cls) ? '' : window.LOTERIA.etiqueta(v)); // el número cantado, como carta de lotería con su columna en la esquina («T9»; las anteriores del tablero y del GC, cartas chicas con el número)
+  if (temaMx(g)) return window.LOTERIA.html(v, cls, g.loteriaImgs, '', /fbprev|gcprev/.test(cls) ? '' : window.LOTERIA.etiqueta(v)); // las anteriores también con su lámina aprobada, en chico (Cote, 31 dic: «si las cartas aprobadas están aprobadas, esas son las que tienen que publicar») // el número cantado, como carta de lotería con su columna en la esquina («T9»; las anteriores del tablero y del GC, cartas chicas con el número)
   const letter = g.headers[colOf(g, v)];
   if (g.format === 'numbers') return `<span class="ball ${cls}"><span class="l">${esc(letter)}</span><span class="v">${v}</span></span>`;
   if (g.format === 'emojis') {
@@ -604,6 +604,7 @@ views.simulada = async () => {
         </div>
         <p class="muted small" style="margin-top:8px">Las pantallas de ese local que estén en «Automático» también van a mostrar los juegos.</p></div>
       <label class="f">Personas virtuales <span class="hint">de 5 a 300</span><input type="number" name="n" min="5" max="300" value="120" required></label>
+      <label class="check wide" id="mx-wrap"><input type="checkbox" name="tematica" value="mexicana"> Temática mexicana: Lotería Enchilada y los juegos de la sala mexicana</label>
       <div class="wide"><button class="primary big paso">🤖 Crear sala simulada</button></div>
     </form>`;
   const f = $('#f'); let venue = 'frida';
@@ -616,7 +617,7 @@ views.simulada = async () => {
     try {
       const p = await api('POST', '/api/projects', { name: NAMES[venue], theme: venue, count: Math.max(320, n + 20), format: 'numbers', values: 75, headers: 'BINGO', freeCenter: false, startNumber: 1 });
       let s;
-      try { s = await api('POST', `/api/projects/${p.id}/session`, { name: p.name, theme: venue, password: '', cardsPerPlayer: 1, isPublic: true, showName: true, patterns: ['linea'] }); } catch (err) { await api('DELETE', `/api/projects/${p.id}`).catch(() => {}); throw err; }
+      try { s = await api('POST', `/api/projects/${p.id}/session`, { name: p.name, theme: venue, password: '', cardsPerPlayer: 1, isPublic: true, showName: true, patterns: ['linea'], ...(f.tematica.checked ? { tematica: 'mexicana' } : {}) }); } catch (err) { await api('DELETE', `/api/projects/${p.id}`).catch(() => {}); throw err; } // sala mexicana (Cote, 31 dic: «Cuando crea la sala simulada, no me permite crear la mexicana»)
       const r = await api('POST', '/api/sim/start', { sid: s.id, n });
       store.set('lastBingo', p.id);
       toast(`Sala simulada lista: ${r.n} personas virtuales jugando`);
@@ -1801,7 +1802,7 @@ views.jugar = async (sid) => {
     $('#meta').textContent = `${me.name} · Ronda ${st.round} · ${st.drawn.length} valores anunciados`;
     $('#pats').innerHTML = st.started ? patternsInline(st.patterns, st) : ''; // la figura se ve cuando el bingo empieza
     $('#now').innerHTML = `${ballHTML(st, st.drawn.at(-1), 'mid')}<div><div class="small"><b>Valor actual</b> · anteriores:</div>
-      <div class="history">${st.drawn.slice(-7, -1).reverse().map((v) => `<span>${esc(plain(st, v))}</span>`).join('') || '<span>—</span>'}</div></div>`;
+      <div class="history">${st.drawn.slice(-7, -1).reverse().map((v) => (temaMx(st) && window.LOTERIA.LAMINA ? window.LOTERIA.html(v, 'lc-hist', st.loteriaImgs, '') : `<span>${esc(plain(st, v))}</span>`)).join('') || '<span>—</span>'}</div></div>`; // Lotería Enchilada: las anteriores, láminas en chico (31 dic)
     const mine = st.results.filter((r) => r.validated && marks[r.cardNo]);
     // Si este cartón ganó, se marcan solas todas las casillas ya anunciadas (aunque no las haya tocado)
     for (const r of mine) {

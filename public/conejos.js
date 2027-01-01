@@ -14,7 +14,16 @@
   // los 5 colores, por turno y partiendo de uno al azar (Cote, 28 dic: «No siempre usar el rojo, usar tanto el rojo como el
   // azul, como el verde, el amarillo. El morado.»)
   var COLORES = ['rojo', 'celeste', 'verde', 'amarillo', 'morado'];
-  var ASPECTO = 164 / 300; // ancho / alto de los dibujos
+  var ASPECTO0 = 164 / 300; // ancho / alto de los dibujos
+  // Sala mexicana (clase «mx» en <html>; Cote, 31 dic: «ya no tienen que salir los monos de KRB Stage. Eso es para las salas
+  // normales.» · «Todos esos monitos que dejamos afuera, déjalos como monitos para rellenar»): en vez de los conejos, los
+  // dibujos que quedaron fuera de las 54 cartas, sueltos (sin número, sin nombre, sin marco, fondo transparente), en
+  // img/loteria/relleno/ (300×300, apoyados abajo). Misma regla: dos iguales en espejo o uno solo al centro, sin tapar nada,
+  // y van variando. En las salas normales, nada cambia.
+  var OBJETOS = ['chile', 'cactus', 'gallo', 'diablito', 'paleta', 'rosa', 'trompetista', 'beso', 'guitarra', 'tabasco', 'tajin', 'cempasuchil'];
+  var turnoMx = Math.floor(Math.random() * OBJETOS.length);
+  function esMx() { return /(^| )mx( |$)/.test(document.documentElement.className); }
+  var modoMx = false; // con qué se pusieron los que están en pantalla
   var MAX = 2; // conejos por pantalla: dos en espejo, o uno solo
   var src = document.currentScript && document.currentScript.src;
   var base = (src ? src.replace(/[^/]*$/, '') : '') + 'img/conejos/';
@@ -111,6 +120,7 @@
       while (bb < K && cy + ch + bb < gh - borde && libre(cx, cy + ch + bb, cw, 1)) bb++;
       return [Math.min(l, rr), Math.min(t, bb), Math.abs(l - rr) + Math.abs(t - bb)];
     }
+    var ASPECTO = modoMx ? 1 : ASPECTO0; // los monitos de relleno son cuadrados
     var hMax = lado * 0.28; var hMin = lado * 0.13; var h; var cw; var ch; var d; var best; var sc; var xr; var hl; var hr;
     // 1) los dos, en espejo
     for (h = hMax; h >= hMin; h -= lado * 0.015) {
@@ -147,6 +157,7 @@
 
   function dibujo(color, espejo) {
     var d = document.createElement('div'); d.className = 'kcj' + (espejo ? ' kcj-espejo' : '');
+    if (modoMx) { d.className += ' kcj-mx'; d.innerHTML = '<img alt="" src="' + base.replace(/conejos\/$/, 'loteria/relleno/') + color + '.webp">'; return d; } // el monito de relleno (el de la derecha, dado vuelta)
     var n = base + 'saludo-' + color + (espejo ? '-espejo' : '');
     if (!anim) { d.innerHTML = '<img alt="" src="' + n + '.png">'; return d; }
     d.innerHTML = '<img alt="" src="' + n + '-cuerpo.png"><img alt="" class="kcj-mano" src="' + n + '-mano.png"><img alt="" class="kcj-ojos" src="' + base + 'saludo-ojos' + (espejo ? '-espejo' : '') + '.png">';
@@ -154,6 +165,7 @@
     imgs[1].style.animationDelay = (-Math.random() * 7).toFixed(2) + 's'; imgs[2].style.animationDelay = (-Math.random() * 5).toFixed(2) + 's';
     return d;
   }
+  function sigue() { if (modoMx) { turnoMx++; return OBJETOS[turnoMx % OBJETOS.length]; } var c = COLORES[turno % COLORES.length]; turno++; return c; }
   function quitar(p) { var el = p.el; el.className += ' kcj-sale'; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400); }
   function quitarTodos() { for (var i = 0; i < puestos.length; i++) quitar(puestos[i]); puestos = []; }
 
@@ -163,10 +175,11 @@
     if (!vivo || !capa) return;
     var wh = medidas(); var W = wh[0]; var H = wh[1]; if (!W || !H) return;
     var occ = ocupado(W, H); var i;
+    if (esMx() !== modoMx) { quitarTodos(); modoMx = esMx(); probado = 0; } // cambió la sala (mexicana o normal): otros dibujos
     // si algo quedó encima de un conejo (o fuera de la pantalla), se van los dos al tiro: van siempre ordenados
     for (i = 0; i < puestos.length; i++) { var p = puestos[i]; if (choca([p.x, p.y, p.x + p.w, p.y + p.h], occ) || p.x + p.w > W || p.y + p.h > H) { quitarTodos(); break; } }
     if (puestos.length === 1 && Date.now() - puestos[0].desde > CAMBIO_MS) { // uno solo: otro color, en el mismo lugar
-      var p1 = puestos[0]; var c1 = COLORES[turno % COLORES.length]; turno++;
+      var p1 = puestos[0]; var c1 = sigue();
       var e1 = dibujo(c1, p1.espejo); e1.style.cssText = p1.el.style.cssText; capa.appendChild(e1); quitar(p1);
       puestos = [{ el: e1, x: p1.x, y: p1.y, w: p1.w, h: p1.h, color: c1, espejo: p1.espejo, desde: Date.now() }];
     }
@@ -176,8 +189,9 @@
     var lugares = buscar(W, H, occ);
     if (!lugares.length || (puestos.length && lugares.length <= puestos.length)) return;
     quitarTodos();
+    var obj = modoMx ? sigue() : ''; // sala mexicana: los dos, el mismo personaje (en espejo)
     for (i = 0; i < lugares.length; i++) {
-      var color = COLORES[turno % COLORES.length]; turno++; // de distintos colores
+      var color = modoMx ? obj : COLORES[turno % COLORES.length]; if (!modoMx) turno++; // de distintos colores
       var b = lugares[i]; var el = dibujo(color, b.espejo);
       el.style.left = Math.round(b.x) + 'px'; el.style.top = Math.round(b.y) + 'px'; el.style.width = Math.round(b.w) + 'px'; el.style.height = Math.round(b.h) + 'px';
       capa.appendChild(el);

@@ -97,3 +97,19 @@ html.mx body[data-view="jugar"] .card-gana .cell.lalb, html.mx body[data-view="j
 html.mx body[data-view="jugar"] .card-gana .cell.lalb.green { box-shadow: none; outline: 3px solid #2e9e4f; outline-offset: 2px; }
 html.mx .cell.lalb > .lc-alb > b { font-family: var(--mx-slab); font-weight: 400; color: #2a0f2e; }
 html.mx .cell.lalb .lc-name { font-family: var(--mx-slab); font-weight: 400; color: #7a1f3d; }
+/* Sala mexicana: sin el autito de Las 500 Millas (uno de los «monos de KRB Stage») en la pantalla «Sala de juegos»; los
+   personajes de las láminas van en los espacios libres (conejos.js). Cote, 31 dic: «ya no tienen que salir los monos de KRB
+   Stage. Eso es para las salas normales.» */
+html.mx #fb .fb-idle-auto { display: none; }
+/* Tablero: la casilla de cada carta que ya salió, llena con su lámina aprobada, completa (sin recortar) y sin nada encima
+   (board-full.js, span.lam; Cote, 31 dic: «cuando sale O51, el gusano, tiene que llenarse con el gusano»). La última, con
+   borde blanco. */
+#fb .fb-mx4 .fb-row > span.lam, html.mx.t2 #fb .fb-mx4 .fb-row > span.lam { position: relative; padding: 0; background: transparent; border-color: transparent; overflow: visible; }
+#fb .fb-mx4 .fb-row > span.lam img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+html.mx.t2 #fb .fb-mx4 .fb-row > span.lam.last { background: transparent; border-color: transparent; }
+html.mx.t2 #fb .fb-mx4 .fb-row > span.lam.last img { filter: drop-shadow(0 0 .5vh #fff) drop-shadow(0 0 .3vh #fff); }
+/* GC: el cartel con el QR grande (recién abierta la sala) también con la estética mexicana: papel picado arriba, noche morada y
+   el borde en magenta (Cote, 31 dic: «Tiene que cambiar la estética a mexicano»). */
+html.mx #gc .gc-big-wrap > .gc-big, html.mx.t2 #fb .gc-big-wrap > .gc-big { background: var(--mx-papel) repeat-x 0 0 / auto 6vh, radial-gradient(120% 80% at 50% -10%, rgba(228, 0, 124, .35), transparent 70%) #2a0f2e; padding-top: 9vh; }
+html.mx.t2 #gc .gc-big-wrap > .gc-big, html.mx.t2 #fb .gc-big-wrap > .gc-big { border-left-color: #e4007c; }
+html.mx #gc .gc-big-count, html.mx #fb .gc-big-count { background: #ffb400; color: #2a0f2e; }
