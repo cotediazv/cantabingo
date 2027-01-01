@@ -5625,3 +5625,7 @@ body.anim #rosco-ctl.con-alts .w-alts button { min-height: 44px; padding: 6px 10
    debajo de la pista del GC (el nombre cortado por la pista); ahora va donde van las otras franjas del juego, abajo y al centro
    del recuadro de la cámara, sobre la pista */
 #crg .crg-low .gps8 { position: relative; left: auto; bottom: auto; width: -webkit-fit-content; width: fit-content; max-width: 100%; margin: 0 auto; }
+
+/* Tobalaba: el botón «⭐ Show» sí va en el panel del animador (Cote, 31 dic: «un botón que diga show… que no sea automático»;
+   clase anim-show en el body, la pone paintGameNav cuando la sala es de Tobalaba). Los otros locales, sin cambios */
+body.anim.anim-show .act-nav a[href="#/showctl"] { display: inline-flex !important; }
