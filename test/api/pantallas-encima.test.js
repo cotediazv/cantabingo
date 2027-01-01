@@ -48,19 +48,20 @@ test('El Gran Premio: el QR no tapa «Así se juega»', async (t) => {
 test('Sorteo de El Rosko en el GC: los elegidos a los costados, arriba al centro libre', async (t) => {
   const s = await abrir(t); if (!s) return;
   await s.admin.post('/api/raffle/open', { game: 'rosco' });
-  // Las personas virtuales sorteadas contestan en su celular unos 7 a 11 s después (1 de cada 10 prefiere jugar online y
-  // sale de la lista). Se sortea el siguiente solo cuando todos los elegidos ya contestaron y la tómbola se detuvo: así
-  // nadie sale de la lista mientras se miran las pantallas (antes, con 6,7 s fijos entre sorteos, el 3.º a veces
-  // decía que no justo cuando cargaba el tablero, y la prueba fallaba al azar, más con la máquina cargada).
-  const hasta = Date.now() + 120000;
+  // Solo se sortea entre los inscritos (Cote, 1 ene: «No por sorteo así a cualquiera»): las personas virtuales se inscriben
+  // (al menos 4, en los primeros segundos) y, con más inscritos que cupos, la tómbola saca a los 3, ya confirmados
+  // (se inscribieron voluntariamente). Antes, el sorteo de siempre entre los conectados, con «¿Quieres jugar?».
+  await s.admin.post('/api/raffle/signup', { on: true });
+  const hasta = Date.now() + 60000;
   let rf = await s.admin.get('/api/raffle');
-  while (!(rf.picked.length === 3 && rf.picked.every((n) => rf.confirm[n] === 'ok'))) {
-    assert.ok(Date.now() < hasta, `el sorteo no juntó 3 concursantes confirmados: ${JSON.stringify(rf.confirm)}`);
-    const esperando = rf.picked.some((n) => rf.confirm[n] !== 'ok') || (rf.roll && rf.now - rf.roll.at < rf.rollMs);
-    if (!esperando && rf.picked.length < 3) await s.admin.post('/api/raffle/draw');
-    await sleep(500);
-    rf = await s.admin.get('/api/raffle');
-  }
+  while (rf.pending < 4) { assert.ok(Date.now() < hasta, `no se inscribieron: ${JSON.stringify(rf.signups)}`); await sleep(300); rf = await s.admin.get('/api/raffle'); }
+  await s.admin.post('/api/raffle/signup', { on: false });
+  const d = await s.admin.post('/api/raffle/draw');
+  assert.equal(d.picks.length, 3); assert.equal(d.drawn, true);
+  rf = await s.admin.get('/api/raffle');
+  await sleep(rf.drawRoll.ms + 300); // la tómbola se detiene
+  rf = await s.admin.get('/api/raffle');
+  assert.ok(rf.picked.length === 3 && rf.picked.every((n) => rf.confirm[n] === 'ok'), JSON.stringify(rf.confirm));
   const { picked } = rf;
   assert.equal(picked.length, 3);
   const pg = await browser.newPage({ viewport: { width: 1920, height: 1080 } });

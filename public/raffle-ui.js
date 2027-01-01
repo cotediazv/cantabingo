@@ -14,7 +14,7 @@
       <div class="cols">
         <div class="panel">
           <div id="rf-ann"></div>
-          <p style="margin:14px 0"><button class="primary big rf-main paso" id="rf-draw">🎲 Sortear un concursante</button></p>
+          <p style="margin:14px 0"><button class="primary big rf-main paso" id="rf-draw">📲 Abrir inscripciones</button></p>
           <p class="rf-alt" id="rf-alt" hidden><button class="big" id="rf-alt-b"></button></p>
           <div id="rf-insc"></div>
           <div id="rf-pickbox"><h2>Concursantes elegidos</h2>
@@ -91,14 +91,15 @@
         : full ? !allOk : p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length === 0;
       // ---------- Inscripción desde el celular (Cote, 26 dic: como en El Festival) ----------
       // Abrir inscripciones (60 s) → si se inscriben más que los cupos, «Sortear los N que participan» (tómbola de El
-      // Festival); si son menos, «Seguir con los N inscritos»; si nadie se inscribe, el sorteo de siempre entre todos los
-      // conectados. Los inscritos que no salen quedan para el próximo cupo (en ¿Quién quiere ser ganador?, el reemplazo).
+      // Festival); si son menos, «Seguir con los N inscritos»; si nadie se inscribe, el botón verde reabre la inscripción
+      // (Cote, 1 ene: «todos los juegos eran con inscripción voluntaria. No por sorteo así a cualquiera»; antes, el sorteo
+      // entre todos los conectados). Los inscritos que no salen quedan para el próximo cupo (en ¿Quién quiere ser ganador?,
+      // el reemplazo).
       const ins = r.signups || [];
       const away = r.away || []; // inscritos que ya no tienen el celular abierto: no entran al sorteo
       const pend = ins.filter((n) => !picked.includes(n) && !dec.includes(n) && !away.includes(n));
       const canMore = !full && !rolling;
       const nWant = des ? 1 : Math.max(0, G.n - picked.length);
-      const free = p.connected.filter((n) => !picked.includes(n) && !dec.includes(n)).length;
       let alt = null; // botón de abajo (opcional, sin verde)
       $('#rf-draw').dataset.signup = '';
       $('#rf-draw').classList.remove('rf-on');
@@ -119,13 +120,13 @@
       } else if (canMore && !r.signupAt && !picked.length) { // al empezar: abrir inscripciones
         $('#rf-draw').textContent = '📲 Abrir inscripciones'; $('#rf-draw').disabled = false;
         $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
-        alt = { t: '🎲 Sortear entre todos los conectados (sin inscripciones)', disabled: !free };
       } else if (canMore && !des && bt && picked.every((n) => cf[n] === 'ok')) { // entraron menos inscritos que cupos: se sigue con los que hay
         $('#rf-draw').textContent = `✔ Cargar ${G.name} con ${picked.length}`; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '1';
         alt = { t: '📲 Reabrir inscripciones', signup: '1' }; // faltan participantes: se reabre y quedan los que ya están (Cote, 26 dic)
-      } else if (canMore) { // nadie se inscribió (o ya salieron todos los inscritos): el sorteo de siempre
-        if (r.signupAt && !pend.length) $('#rf-draw').textContent = `🎲 ${r.signups && r.signups.length ? 'Ya salieron los inscritos' : 'Nadie se inscribió'}: sortear entre todos los conectados (${des ? G.role(picked.length) : `${picked.length + 1}.º de 3`})`;
-        alt = { t: r.signupAt ? '📲 Reabrir inscripciones' : '📲 Abrir inscripciones', signup: '1' };
+      } else if (canMore) { // nadie se inscribió (o ya salieron todos los inscritos): el paso que sigue es reabrir la inscripción
+        // (Cote, 1 ene: «No por sorteo así a cualquiera»): nunca se sortea entre todos los conectados
+        $('#rf-draw').textContent = r.signupAt ? `📲 ${ins.length ? 'No quedan inscritos' : 'Nadie se inscribió'}: reabrir inscripciones` : '📲 Abrir inscripciones';
+        $('#rf-draw').disabled = false; $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
       }
       $('#rf-alt').hidden = !alt;
       if (alt) { $('#rf-alt-b').textContent = alt.t; $('#rf-alt-b').disabled = !!alt.disabled; $('#rf-alt-b').dataset.signup = alt.signup || ''; }
@@ -167,12 +168,11 @@
       if (d.signup) { try { await api('POST', '/api/raffle/signup', { on: d.signup === '1' }); toast(d.signup === '1' ? 'Inscripciones abiertas' : 'Inscripciones cerradas'); await load(); } catch (err) { fail(err); } return; }
       try { await api('POST', '/api/raffle/draw'); toast('Sorteando en pantalla…'); await load(); } catch (err) { fail(err); }
     };
-    // Botón de abajo: cerrar o abrir otra vez las inscripciones, o sortear entre todos los conectados
+    // Botón de abajo: reabrir las inscripciones (ya no hay sorteo entre todos los conectados; Cote, 1 ene)
     $('#rf-alt-b').onclick = async () => {
       const sg = $('#rf-alt-b').dataset.signup;
       try {
         if (sg) await api('POST', '/api/raffle/signup', { on: sg === '1' });
-        else { await api('POST', '/api/raffle/draw', { all: true }); toast('Sorteando en pantalla…'); }
       } catch (err) { fail(err); }
       await load();
     };

@@ -274,6 +274,13 @@ test('¿Quién quiere ser ganador?: inscripción, el primero y los reemplazos sa
   const d3 = await srv.admin.post('/api/raffle/draw'); // queda uno: entra sin tómbola
   assert.equal(d3.drawn, false);
   assert.deepEqual([d1.winner, d2.winner, d3.winner].sort(), ['ANA PRUEBA', 'LUIS PRUEBA', 'PEDRO PRUEBA']);
+  // ya salieron todos los inscritos: el 4.º no sale de todos los conectados (Cote, 1 ene: «No por sorteo así a cualquiera»);
+  // el paso es reabrir la inscripción
+  const otro = await srv.join(id, 'ROSA', 'PRUEBA');
+  const cr = srv.sse(`/api/sessions/${id}/events?token=${otro.token}`); await cr.next(); conns.push(cr);
+  const d4 = await srv.admin.call('POST', '/api/raffle/draw');
+  assert.equal(d4.status, 400); assert.match(d4.body.error, /No quedan inscritos por sortear: reabre la inscripción/);
+  assert.equal((await srv.ok('GET', '/api/raffle')).picked.length, 3);
   for (const c of conns) await c.close();
   // Terminar la partida deja el sorteo y la inscripción en blanco
   await h('reset');

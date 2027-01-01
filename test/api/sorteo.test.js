@@ -1,4 +1,5 @@
-// Sorteo de concursantes (para El Rosco) y desempate del bingo.
+// Sorteo de concursantes (para El Rosco) y desempate del bingo. Desde el 1 ene, solo entre los inscritos (Cote: «No por
+// sorteo así a cualquiera»).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer } = require('../helpers');
@@ -15,20 +16,35 @@ before(async () => {
 });
 after(async () => { for (const l of lives) await l.close(); await srv.stop(); });
 
-test('sorteo de concursantes: solo conectados, corregir nombre, quitar y reiniciar', async () => {
+test('sorteo de concursantes: solo inscritos conectados (nunca a cualquiera), corregir nombre, quitar y reiniciar', async () => {
   const people = await srv.admin.get('/api/people');
   assert.deepEqual(people.names, ['ANA PRUEBA', 'LUIS PRUEBA', 'PEDRO PRUEBA']);
   assert.deepEqual(people.connected, ['ANA PRUEBA', 'LUIS PRUEBA']);
   assert.equal((await srv.ok('GET', '/api/raffle')).pool, 2);
 
-  const { winner, picked } = await srv.admin.post('/api/raffle/draw');
-  assert.ok(['ANA PRUEBA', 'LUIS PRUEBA'].includes(winner));
-  assert.deepEqual(picked, [winner]);
+  // Sin inscritos no se sortea entre todos los conectados (Cote, 1 ene: «todos los juegos eran con inscripción voluntaria.
+  // No por sorteo así a cualquiera»): el servidor pide abrir la inscripción y no elige a nadie
+  const sin = await srv.admin.call('POST', '/api/raffle/draw');
+  assert.equal(sin.status, 400); assert.match(sin.body.error, /No hay inscritos: abre la inscripción/);
+  let pub = await srv.ok('GET', '/api/raffle');
+  assert.deepEqual(pub.picked, []); assert.equal(pub.roll, null);
+
+  // Se inscriben los tres; PEDRO no tiene el celular abierto: no entra
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  for (const p of [ana, luis, pedro]) await srv.ok('POST', '/api/raffle/join', { sid, token: p.token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  const { winner, picks, picked } = await srv.admin.post('/api/raffle/draw');
+  assert.deepEqual([...picks].sort(), ['ANA PRUEBA', 'LUIS PRUEBA']);
+  assert.deepEqual(picked, picks); assert.ok(picks.includes(winner));
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'sorteo');
-  const pub = await srv.ok('GET', '/api/raffle');
-  assert.equal(pub.roll.winner, winner);
-  assert.ok(pub.roll.names.includes(winner));
-  assert.equal((await srv.admin.call('POST', '/api/raffle/draw')).status, 400); // la tómbola sigue girando
+  pub = await srv.ok('GET', '/api/raffle');
+  for (const n of picks) assert.equal(pub.confirm[n], 'ok'); // se inscribieron: confirmados al salir
+  assert.equal(pub.roll, null); // sin la tómbola de todos los conectados
+  // ya salieron los inscritos conectados: tampoco cae a PEDRO ni a nadie más; pide reabrir
+  const otra = await srv.admin.call('POST', '/api/raffle/draw');
+  assert.equal(otra.status, 400); assert.match(otra.body.error, /No quedan inscritos por sortear: reabre la inscripción/);
+  assert.deepEqual((await srv.ok('GET', '/api/raffle')).picked, picked);
+  await srv.admin.post('/api/raffle/remove', { name: picks.find((n) => n !== winner) });
 
   await srv.admin.post('/api/people/rename', { from: winner, to: 'nombre corregido' });
   assert.deepEqual((await srv.ok('GET', '/api/raffle')).picked, ['NOMBRE CORREGIDO']);
@@ -64,6 +80,10 @@ test('sorteo de ¿Quién quiere ser ganador?: juego propio y vuelve a El Rosko e
   let pub = await srv.ok('GET', '/api/raffle');
   assert.equal(pub.game, 'desafio');
   assert.deepEqual(pub.picked, []);
+  assert.equal((await srv.admin.call('POST', '/api/raffle/draw')).status, 400); // sin inscritos, no sortea a cualquiera
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  await srv.ok('POST', '/api/raffle/join', { sid, token: luis.token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
   const { picked } = await srv.admin.post('/api/raffle/draw');
   assert.equal(picked.length, 1);
   assert.deepEqual((await srv.admin.get('/api/sessions/' + sid + '/host/state')).current, { game: 'desafio' }); // «Volver al juego en curso» va al panel del juego
@@ -90,4 +110,25 @@ test('todas las tómbolas suenan con sfx.tombola (no con el redoble)', () => {
   assert.match(rd('desafio-ui.js'), /sfx\.tombola\(true\)/); // Trivia del Ganador
   for (const f of ['carrera-ui.js', 'wheel-ui.js', 'desafio-ui.js']) assert.doesNotMatch(rd(f), /sfx\.roll\(true\)/, f);
   assert.doesNotMatch(rd('raffle-ui.js'), /sfx\.play\('ratchet'\)/);
+});
+
+// Sin el botón «Sortear entre todos los conectados» (Cote, 1 ene: «habíamos dejado que los roscos, que todos los juegos eran
+// con inscripción voluntaria. No por sorteo así a cualquiera»): ni en el panel web (también el modo animador, que usa el
+// mismo panel) ni en /cc; sin inscritos, el botón verde (clase paso) reabre la inscripción, y las instrucciones lo dicen
+test('paneles del sorteo: sin «Sortear entre todos los conectados»; sin inscritos, el botón verde reabre la inscripción', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const rd = (f) => fs.readFileSync(path.join(__dirname, '../../public', f), 'utf8');
+  const ui = rd('raffle-ui.js'); const cc = rd('cc.html'); const app = rd('app.js');
+  for (const [f, t] of [['raffle-ui.js', ui], ['cc.html', cc], ['app.js', app], ['animador-ui.js', rd('animador-ui.js')]]) {
+    assert.doesNotMatch(t, /ortear entre todos los conectados/i, f);
+    assert.doesNotMatch(t, /sin inscripciones\)/, f);
+  }
+  assert.doesNotMatch(ui, /api\('POST', '\/api\/raffle\/draw', \{ all: true \}\)/);
+  // el botón verde de siempre (#rf-draw, clase paso) pasa a reabrir la inscripción
+  assert.match(ui, /id="rf-draw">📲 Abrir inscripciones</);
+  assert.match(ui, /`📲 \$\{ins\.length \? 'No quedan inscritos' : 'Nadie se inscribió'\}: reabrir inscripciones`/);
+  assert.match(cc, /o\.main = btn\(r\.signupAt \? '📲 ' \+ \(ins\.length \? 'No quedan inscritos' : 'Nadie se inscribió'\) \+ ': reabrir inscripciones' : '📲 Abrir inscripciones', 'inscOn', '', 'big primary paso'\)/);
+  // instrucciones del panel y de los celulares
+  for (const t of [app, cc]) { assert.doesNotMatch(t, /Si nadie se inscribe, sorteo entre todos los conectados/); assert.match(t, /Si nadie se inscribe, reabrimos la inscripción\./); }
+  assert.doesNotMatch(rd('gameintro.js'), /entre los conectados/);
 });

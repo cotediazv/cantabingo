@@ -21,7 +21,10 @@ const T0 = 1795000000000; // fecha fija para lo que guarda hora
   const cells = people[0].cards[0].cells.filter((v) => v);
   for (const v of [cells[0], cells[1], cells[5], cells[6], cells[10], cells[15], cells[20], cells[22]]) await srv.admin.post(`/api/sessions/${sid}/host/draw`, { value: v });
 
-  // Sorteo de concursantes
+  // Sorteo de concursantes: solo entre los inscritos (Cote, 1 ene: «No por sorteo así a cualquiera»)
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  await srv.ok('POST', '/api/raffle/join', { sid, token: people[1].token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
   await srv.admin.post('/api/raffle/draw');
 
   // El Rosco: ANA acierta todo y gana
