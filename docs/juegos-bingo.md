@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Lotería Enchilada: revisión 2 (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
+
+- Panel: «📢 Instrucciones · Lotería Enchilada» desde el principio; botón verde **«🃏 Sacar carta»** (plataforma, `/animador` y
+  `/cc`); con un ganador, «¡HAY UN GANADOR!» sube a la vista.
+- GC: el ganador directo al cartel de abajo (nunca la tarjeta grande sobre la gente); «ta-dá» al confirmarlo (tablero y GC).
+- Tablero: «¡LOTERÍA!» al centro; el QR grande dice «Canta y Gana» en la sala mexicana de Frida, como el GC.
+- Celular: la lotería entera en un celular de 360x740, sin bajar. Detalle en `docs/sala-mexicana.md` («Revisión 2»).
+
 ## Bingo con temática mexicana: «Lotería Enchilada» (31 dic, sin publicar)
 
 ### Segunda vuelta (Cote, 31 dic, 8 puntos) — lo vigente

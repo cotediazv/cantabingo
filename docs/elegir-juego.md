@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Votación en la sala mexicana: dibujos propios (revisión 2, 2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
+
+- En la presentación antes de votar, la Lotería Enchilada tiene su dibujo (cartón T A C O con fichas y una lámina que cae,
+  «¡Lotería!») y La Corona de Frida el suyo (la corona de flores con F R I D A y «quedan 1:00»); antes salían el cartón de bingo
+  con «N 42» y el rosko de la A a la M. `art: 'loteria'` en la lámina y `art(sl.art || sl.key)` en el tablero, el GC, el
+  celular y `pv.html`. El Rosko y el bingo de las salas normales no cambian.
+- Los 30 s de la votación con su reloj sonoro (tic-tac suave que se acelera y campanita al final), en el tablero y el GC.
+
 ## Salir de un juego con una partida en curso (27 dic, vigente)
 
 - Cote, 27 dic (tras El Rosko trabado en Frida): «Al momento de que quiera el sistema salir del juego, cuando hay una partida, tiene que haber un pop-up que advierta, seguro que quiere salir del juego, esto va a borrar el juego.» y «la idea es que no se vuelva a trabar». Vale para todos los juegos (lectura de Duet que se le dijo a Cote).

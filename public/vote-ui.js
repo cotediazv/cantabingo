@@ -35,6 +35,10 @@
   const clockLeft = () => Math.max(0, clockEnd - Date.now());
   const clockText = () => { const s = Math.ceil(clockLeft() / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   setInterval(() => { if (clockKey) { const t = clockText(); for (const el of document.querySelectorAll('.v-clock')) if (el.textContent !== t) el.textContent = t; } }, 200);
+  // Las 5 notas del público están 8 s en pantalla: en el GC, un reloj que baja («⏱ 0:08»), no «8 s» suelto, que parecía una nota
+  // más (revisión 2, 2 ene)
+  const notasTxt = (fin) => `⏱ 0:${String(Math.ceil(Math.max(0, fin - Date.now()) / 1000)).padStart(2, '0')}`;
+  setInterval(() => { for (const el of document.querySelectorAll('.v-notas')) { const t = notasTxt(Number(el.dataset.fin) || 0); if (el.textContent !== t) el.textContent = t; } }, 250);
   const thing = (p) => (p.thing ? `<i class="v-thing">${esc(p.thing)}</i>` : '');
   // El lugar donde está (Cote, 26 nov): junto a la canción u objeto, bajo el nombre
   const withPlace = (p, txt) => [txt, p && p.place ? p.place : ''].filter(Boolean).join(' · ');
@@ -121,6 +125,7 @@
         else if (next && st.onstage && st.onstage.id === next.id) step = `${who(next, isK(st) ? '🎤 En el escenario' : '🗳️ Presentando su objeto')}<button class="primary big paso" data-act="open" data-id="${next.id}">🗳️ Iniciar votación</button>`;
         else if (next) step = `${soon(voted ? 'Ya viene el siguiente participante' : 'Primer participante')}<button class="primary big paso" data-act="present" data-id="${next.id}">🎤 Iniciar participante</button>`;
         else if (st.players.length >= 2) step = '<button class="primary big paso" data-act="results">🏁 Pasar a los resultados</button>';
+        else if (st.players.length === 1 && st.players[0].done) step = '<p class="muted">Participó solo 1: gana el concurso.</p><button class="primary big paso" data-act="results">🏆 Dar a conocer al ganador</button>'; // (revisión 2, 2 ene: con 1 inscrito se trababa)
         else step = '<p class="muted">Se necesitan al menos 2 participantes.</p><button class="big" data-act="signup" data-on="1">📲 Abrir inscripciones otra vez</button>';
         html = `${want && st.mode !== want ? `<div class="vc-read"><small>Hay un concurso de «${esc(st.title)}» en curso</small><button class="primary big paso" data-paso="1" data-act="reset">Empezar ${want === 'karaoke' ? esc(fest(st)) : 'El objeto más extraño'} (borra el anterior)</button></div>` : ''}
           ${!st.signup && !st.players.length ? `<label class="f vc-max ${isK(st) ? 'ask' : ''}">${isK(st) ? '¿Cuántos participantes van a cantar?' : 'Cupos (máximo de participantes)'}<input type="number" id="vc-max" min="2" max="30" value="${st.max}"></label>` : ''}
@@ -454,6 +459,7 @@
   // sonido de los juegos que aparecen en el tablero»); en el GC suenan si su sonido está encendido (sfx, app.js).
   const votoSonidos = (sel) => {
     let heard = ''; let tickTimer = null; let flip = false; let ticking = 0; let total = 90000; let cantando = ''; // cantando: la votación sin reloj del Festival (dura la canción)
+    let antes = null; // revisión 2 (2 ene): lo que ya sonó de abrir inscripciones, subir al escenario y «Ya vienen los resultados»
     const tickLoop = () => {
       clearTimeout(tickTimer);
       tickTimer = null;
@@ -477,6 +483,16 @@
         const ahora = st.open && !st.clockUntil ? String(st.open.id) : '';
         if (!first && cantando && !ahora) { sfx.played.push('chime'); sfx.play('chime'); }
         cantando = ahora;
+        // Revisión 2 (2 ene: quedaban en silencio): «abre» al abrir las inscripciones, «entrada» al subir cada participante («Iniciar
+        // participante»: El objeto presenta su objeto; en el Festival parte cantando) y «resultados» cuando ya votaron todos
+        // («Ya vienen los resultados»). El primer estado (pantalla recién abierta) no suena.
+        const yaTodos = st.phase === 'voting' && !st.open && !st.onstage && !!st.last && !st.sample && st.players.length > 0 && st.players.every((p) => p.done);
+        const now = { insc: !!st.signup, sube: st.onstage ? String(st.onstage.id) : isK(st) && ahora ? ahora : '', res: yaTodos };
+        const was = antes; antes = now;
+        if (!first && was) {
+          const x = now.insc && !was.insc ? 'abre' : now.sube && now.sube !== was.sube ? 'entrada' : now.res && !was.res ? 'resultados' : '';
+          if (x) { sfx.played.push(x); sfx.play(x); }
+        }
         // Sonidos: redoble al revelar un lugar y fanfarria al conocerse quién ganó
         const cue = st.phase === 'winner' ? 'win' : st.phase === 'final' && st.final && st.final.drum ? 'drum' : st.phase === 'results' && st.places.length ? `place${st.places.length}` : '';
         if (cue === 'drum') { if (!sfx.rolling()) sfx.roll(true); } else if (sfx.rolling()) sfx.roll(false); // el redoble suena hasta que se revela al ganador
@@ -500,7 +516,7 @@
     // (revisión de la noche: también contra el alto de la franja, que es la que recorta; antes el primer nombre quedaba bajo el papel
     // picado y «Votación cerrada» cortada abajo)
     const fitDuel = () => { const d = $('#vg .vg-main > b.vg-duel'); const bar = d && d.closest('.vg-bar'); window.fitDuelEl(d, bar ? () => bar.clientHeight * 0.9 : null); };
-    const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b:not(.vg-duel), #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); fitDuel(); };
+    const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b:not(.vg-duel), #vg .vg-main > span, #vg .vg-side > b, #vg .vg-list > div:nth-child(n+2) p > b').forEach((el) => window.fitOneLine(el)); fitDuel(); }; // (los inscritos también: en columnas, un nombre largo se achica)
     const snd = votoSonidos('#vg'); // los mismos sonidos del tablero (Cote, 1 ene)
     let finT = null;
     const stop = follow((st, celebrating, first) => {
@@ -516,20 +532,23 @@
       if (finAt) finT = setTimeout(aSala, Math.max(0, finAt - st.now) + 700);
       const box = $('#vg');
       if (!box) return;
-      $('#vg-win').innerHTML = celebrating ? winHTML(st) : '';
+      // Sala mexicana: el ganador va en la franja de abajo, nunca la tarjeta grande al centro sobre la gente de la cámara (Cote, 1 ene:
+      // «ya no más sobre las cabezas»; revisión 2, 2 ene). El confeti del GC cae igual por toda la pantalla. El tablero no cambia.
+      const big = celebrating && !document.documentElement.classList.contains('mx');
+      $('#vg-win').innerHTML = big ? winHTML(st) : '';
       const s = scene(st, celebrating);
       // Lista de inscritos: se ve durante el llamado y hasta que empieza la primera votación
       const roster = st.phase === 'voting' && !st.open && !st.onstage && !st.last && !st.drawn && st.players.length
         ? `<div class="vg-list"><small>Inscritos <b>${st.players.length}/${st.max}</b></small>${st.players.map((p) => `<div><p><b>${nm(p)}</b>${p.thing ? `<span>${esc(p.thing)}</span>` : ''}</p></div>`).join('')}</div>` : '';
-      const html = celebrating ? '' : `${s.notes ? `<div class="vk-card">${notesHTML(st, 'vk-notes')}</div>` : ''}${s.list ? `<div class="vk-card"><ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}${s.tie ? `<div class="vk-card vk-tie"><b>${esc(s.tie.title)}</b><span>${esc(s.tie.why)}</span></div>` : ''}${roster}${s.qr || true ? `<div class="vg-qr">${qr(joinUrl())}<b>Escanea el código QR con tu celular</b></div>` : ''}
+      const html = big ? '' : `${s.notes ? `<div class="vk-card">${notesHTML(st, 'vk-notes')}</div>` : ''}${s.list ? `<div class="vk-card"><ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}${s.tie ? `<div class="vk-card vk-tie"><b>${esc(s.tie.title)}</b><span>${esc(s.tie.why)}</span></div>` : ''}${roster}${s.qr || true ? `<div class="vg-qr">${qr(joinUrl())}<b>Escanea el código QR con tu celular</b></div>` : ''}
         <div class="vg-bar">
           <div class="vg-tag${st.variante === 'despecho' ? ' vg-tag-desp' : ''}"><small>${esc(title(st))}</small><b>${tagText(st, s)}</b></div>
           <div class="vg-main ${s.featured ? 'featured' : ''}">${s.duel ? `<b class="vg-duel" ${n(st.final.players.map((p) => `${p.name}...`).join(' vs '))}>${versus(st)}</b>` : `<b ${n(s.no ? `${s.main}...` : s.main)}>${badge(s.no)}${esc(s.main)}</b>`}${s.sub ? `<span ${n(s.sub)}>${esc(s.sub)}</span>` : ''}</div>
-          ${s.notes ? '<div class="vg-side"><small>Notas</small><b>8 s</b></div>' : s.clock ? `<div class="vg-side score"><small>${esc(s.clock)}</small><b class="v-clock">${clockText()}</b></div>` : s.score != null ? `<div class="vg-side score"><small>Nota</small><b>${note(s.score, s.dec)}</b></div>` : `<div class="vg-side"><small ${n(s.side[0])}>${esc(s.side[0])}</small><b ${n(s.side[1])}>${esc(s.side[1])}</b></div>`}
+          ${s.notes ? `<div class="vg-side score vg-notas"><small>Notas en pantalla</small><b class="v-notas" data-fin="${Date.now() + Math.max(0, (st.sampleUntil || st.now + 8000) - st.now)}">${notasTxt(Date.now() + Math.max(0, (st.sampleUntil || st.now + 8000) - st.now))}</b></div>` : s.clock ? `<div class="vg-side score"><small>${esc(s.clock)}</small><b class="v-clock">${clockText()}</b></div>` : s.score != null ? `<div class="vg-side score"><small>Nota</small><b>${note(s.score, s.dec)}</b></div>` : `<div class="vg-side"><small ${n(s.side[0])}>${esc(s.side[0])}</small><b ${n(s.side[1])}>${esc(s.side[1])}</b></div>`}
         </div>`;
       clearTimeout(swap);
       // Si solo cambió un detalle (llegó otro inscrito), se actualiza en el lugar, sin sacar y volver a entrar el zócalo
-      const key = celebrating ? '' : JSON.stringify([s.tag, s.main, s.sub, !!s.qr, !!s.notes]);
+      const key = big ? '' : JSON.stringify([s.tag, s.main, s.sub, !!s.qr, !!s.notes]);
       // El redoble de tambores (concurso de karaoke) también en el GC, para la transmisión: va en votoSonidos
       if (key && key === sceneKey && box.classList.contains('on')) { box.classList.add('t2q'); box.innerHTML = html; fitGC(); return; } // t2q: en el diseño nuevo, sin repetir la entrada
       sceneKey = key;

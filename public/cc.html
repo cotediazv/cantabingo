@@ -654,7 +654,7 @@ views.bingo = function () {
         else o += '<div class="center">' + btn(st.bigQr ? '📱 QR grande en pantalla: quitar' : '📱 Mostrar QR grande en pantalla', 'bigqr', d('on', st.bigQr ? '' : '1')) + '</div>';
         // «Anda al público» (pedido de Cote, 24 nov, para las luces): después de los primeros ocho números
         if (st.publico && st.publico.due) o += btn('🚶 Anda al público', 'host', d('x', 'publico'), 'big primary paso', w.length > 0) + '<p class="muted center">Baja al público: anda mesa por mesa preguntando los números.</p>';
-        else o += btn('Generar un número', 'host', d('x', 'draw'), 'big primary paso', w.length > 0);
+        else o += btn(mxSt(st) ? '🃏 Sacar carta' : 'Generar un número', 'host', d('x', 'draw'), 'big primary paso', w.length > 0);
         o += '<div class="center">' + btn('Selección manual', 'manual', '', manual ? 'on' : '') + '</div>';
         if (manual) {
           o += '<div class="grid75">';
@@ -924,6 +924,7 @@ function votoView(want) {
         else if (next && st.onstage && st.onstage.id === next.id) o += '<div class="now"><small>' + (isK ? '🎤 En el escenario' : '🗳️ Presentando su objeto') + '</small><b>' + h(next.name) + '</b><br><span class="muted">' + h(next.thing) + (next.place ? ' · 📍 ' + h(next.place) : '') + '</span></div>' + btn('🗳️ Iniciar votación', 'vote', d('x', 'open') + d('id', next.id), 'big primary paso');
         else if (next) o += soonV(voted) + btn('🎤 Iniciar participante', 'vote', d('x', 'present') + d('id', next.id), 'big primary paso');
         else if (st.players.length >= 2) o += btn('🏁 Pasar a los resultados', 'vote', d('x', 'results'), 'big primary paso');
+        else if (st.players.length === 1 && st.players[0].done) o += '<p class="muted">Participó solo 1: gana el concurso.</p>' + btn('🏆 Dar a conocer al ganador', 'vote', d('x', 'results'), 'big primary paso'); // (revisión 2, 2 ene: con 1 inscrito se trababa)
         else o += '<p class="muted">Se necesitan al menos 2 participantes.</p>' + btn('📲 Abrir inscripciones otra vez', 'vote', d('x', 'signup') + d('on', '1'), 'big');
         if (st.players.length && !voted && !st.signup) o += '<div class="center">' + btn('Abrir inscripciones otra vez', 'vote', d('x', 'signup') + d('on', '1')) + '</div>';
         if (rolling) o += '<div class="now"><small>🎲 Sorteando en pantalla…</small><span class="muted">Los sorteados aparecen aquí cuando termina la tómbola</span></div>';

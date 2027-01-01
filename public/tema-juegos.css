@@ -478,3 +478,11 @@ html.t2 #vg .vg-list:has(> div:nth-child(6)) { display: grid; grid-template-colu
 html.t2 #vg .vg-list:has(> div:nth-child(6)) > small { grid-column: 1 / -1; }
 html.t2 #vg .vg-list:has(> div:nth-child(6)) p span { display: none; }
 html.t2 #vg .vg-list:has(> div:nth-child(6)) p b { font-size: 2.8vh; }
+/* Inscritos del GC en columnas (revisión 2, 2 ene): un nombre largo ya no pisa el número de la columna de al lado; las columnas
+   se reparten el ancho que hay y el nombre que no cabe se achica (vote-ui.js, fitGC), nunca se corta */
+html.t2 #vg .vg-list:has(> div:nth-child(6)) { grid-template-columns: repeat(2, minmax(0, max-content)); }
+html.t2 #vg .vg-list:has(> div:nth-child(20)) { grid-template-columns: repeat(3, minmax(0, max-content)); }
+html.t2 #vg .vg-list:has(> div:nth-child(32)) { grid-template-columns: repeat(4, minmax(0, max-content)); }
+html.t2 #vg .vg-list:has(> div:nth-child(6)) > div { min-width: 0; overflow: hidden; }
+html.t2 #vg .vg-list:has(> div:nth-child(6)) p { min-width: 0; }
+html.t2 #vg .vg-list:has(> div:nth-child(6)) p b { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }

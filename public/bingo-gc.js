@@ -160,7 +160,8 @@
   // El nombre de la sala en el GC de la Lotería: en Frida la sala mexicana es «Canta y Gana» (Cote, 1 ene: la franja debe decir
   // «Canta y Gana», no «Tarde de juegos»). El servidor le pone a la sala de Frida el nombre automático «Tarde de juegos»
   // (nombreSala en server.js); un nombre escrito a mano al crear la sala se respeta.
-  const salaLot = (st) => (st.tematica === 'mexicana' && st.theme === 'frida' && /^(?:(?:Tarde|Noche) de juegos|Los Juegos de|El Bingo de)\b/i.test(String(st.name || '').trim()) ? 'Canta y Gana' : st.name);
+  // (también el tablero, board-full.js: revisión 2, 2 ene: el QR grande decía «Tarde de juegos» en el tablero y «Canta y Gana» en el GC)
+  const salaLot = window.salaLot = (st) => (st.tematica === 'mexicana' && st.theme === 'frida' && /^(?:(?:Tarde|Noche) de juegos|Los Juegos de|El Bingo de)\b/i.test(String(st.name || '').trim()) ? 'Canta y Gana' : st.name);
 
   views.gc = async () => {
     document.body.classList.add('obs', 'gc-screen');
@@ -221,7 +222,10 @@
         // Sin confirmar todavía: la pantalla completa dura 6 s y después baja sola al cartel, que se queda
         // hasta que el animador confirme (ahí cuenta sus 15 s) o siga jugando.
         const sinceWin = st.now - (st.celebrateAt || 0);
-        const low = st.winConfirmed || sinceWin >= FULL_MS;
+        // Lotería Enchilada: directo al cartel de abajo, nunca la tarjeta grande sobre la gente de la cámara (Cote, 1 ene: «ya no más
+        // sobre las cabezas»; revisión 2, 2 ene: «¡Lotería!» y el nombre iban al centro, con el nombre largo cortado). El tablero
+        // sigue con «¡LOTERÍA!» grande; el confeti cae por toda la pantalla igual.
+        const low = mx || st.winConfirmed || sinceWin >= FULL_MS;
         clearTimeout(shrinkTimer);
         if (!low) shrinkTimer = setTimeout(() => draw({ ...st, now: st.now + (FULL_MS - sinceWin) + 50 }), FULL_MS - sinceWin + 50);
         const key = winKey(st) + (st.winConfirmed ? '|ok' : low ? '|low' : '');

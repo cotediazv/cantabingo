@@ -58,7 +58,7 @@
     const sl = introSlide(g, i);
     if (!sl) return '';
     return `<div class="gv-card gv-intro gv-k-${sl.key}"><div class="gv-main"><small class="gv-top">${window.sinEmoji(`📢 Antes de votar · ${i + 1} de ${introN(g)}`)}</small><b class="gv-big">${esc(window.sinEmoji(`${sl.icon} ${sl.title}`))}</b>
-      <div class="gv-introbody"><div class="gi gv-art">${window.GAME_INTRO.art(sl.key)}</div><ul class="gv-lines">${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>${introDots(i, g)}</div>${qrBox}</div>`;
+      <div class="gv-introbody"><div class="gi gv-art">${window.GAME_INTRO.art(sl.art || sl.key)}</div><ul class="gv-lines">${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>${introDots(i, g)}</div>${qrBox}</div>`;
   };
 
   // ---------- Pantallas: tablero del local ('full') y GC de OBS ('gc') ----------
@@ -110,17 +110,32 @@
       const el = $('#gv .gv-clock');
       if (el && g && g.phase === 'voting') { const left = g.until - (Date.now() + off); const t = left > 0 ? clock(left) : 'contando votos…'; if (el.textContent !== t) el.textContent = t; }
     };
+    // Los 30 s de la votación con su reloj sonoro (revisión 2, 2 ene: quedaban en silencio): el tic-tac suave de las votaciones,
+    // cada vez más rápido, y la campanita al terminar. En el tablero y en el GC (sfx.aqui), una vez cada uno; nada con ?mudo=1
+    let vEnd = 0; let vT = null; let vFlip = false;
+    const vLoop = () => {
+      clearTimeout(vT); vT = null;
+      if (!vEnd || !alive) return;
+      const left = vEnd - Date.now();
+      if (left <= 0) { vEnd = 0; sfx.played.push('chime'); sfx.play('chime'); return; }
+      sfx.ticks++; sfx.play(vFlip ? 'softTock' : 'softTick'); vFlip = !vFlip;
+      const rate = left <= 5000 ? 5 : 1 + 4 * Math.min(1, Math.max(0, (30000 - left) / 25000));
+      vT = setTimeout(vLoop, Math.min(1000 / rate, left + 30));
+    };
+    const vSonido = () => {
+      if (g && g.phase === 'voting' && g.until && sfx.aqui(kind === 'full')) { const e = g.until - off; if (!vEnd || Math.abs(e - vEnd) > 1500) { vEnd = e; vLoop(); } } else if (vEnd) { vEnd = 0; clearTimeout(vT); }
+    };
     const load = async () => {
       const r = await api('GET', '/api/gamevote').catch(() => null);
       if (!alive) return;
-      if (r) { g = r; off = r.now - Date.now(); paint(); tick(); }
+      if (r) { g = r; off = r.now - Date.now(); paint(); tick(); vSonido(); }
       pollT = setTimeout(load, g && (g.phase === 'voting' || g.phase === 'intro') ? 1000 : 2000); // durante la votación, los votos se ven llegar
     };
     await load();
     tickT = setInterval(tick, 250);
     addEventListener('resize', fit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (alive) fit(); });
-    return () => { alive = false; clearTimeout(pollT); clearInterval(tickT); removeEventListener('resize', fit); };
+    return () => { alive = false; clearTimeout(pollT); clearInterval(tickT); clearTimeout(vT); removeEventListener('resize', fit); };
   };
 
   // ---------- Celular del público ----------
@@ -144,7 +159,7 @@
       let body;
       if (g.phase === 'intro') {
         const sl = introSlide(g, step);
-        body = sl ? `<p class="pgv-step">Antes de votar · ${step + 1} de ${introN(g)}</p><div class="pgv-intro"><b>${sl.icon} ${esc(sl.title)}</b><div class="gi">${window.GAME_INTRO.art(sl.key)}</div>
+        body = sl ? `<p class="pgv-step">Antes de votar · ${step + 1} de ${introN(g)}</p><div class="pgv-intro"><b>${sl.icon} ${esc(sl.title)}</b><div class="gi">${window.GAME_INTRO.art(sl.art || sl.key)}</div>
           <ul>${sl.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div><p class="muted small" style="text-align:center">📺 También en la pantalla del local</p>` : '';
       } else if (g.phase === 'voting') {
         body = `<p class="pvote-ask">${g.round === 2 ? 'Segunda vuelta' : 'Votación'}<b>¿Qué juego quieres jugar?</b></p>

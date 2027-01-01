@@ -218,6 +218,7 @@
         const v = st.vote || {};
         const now = { q: st.cur ? `${st.cur.num}|${st.cur.q}` : '', open: v.open ? `${v.round || 1}|${(v.among || []).join()}` : '', tie: v.tie ? JSON.stringify(v.tie.rows.map((r) => r.id)) : '', insc: st.signup ? st.clockUntil || 1 : 0 };
         const was = antes; antes = now;
+        if (now.insc && was && !was.insc) play('abre'); // se abren las inscripciones (revisión 2, 2 ene: quedaba en silencio)
         if (now.insc && now.insc !== tickKey) { tickKey = now.insc; if (was) tick(); else tickKey = 0; }
         if (!now.insc && tickKey) { const early = clockEnd - Date.now() > 700; tickKey = 0; clearTimeout(tickT); if (early) play('chime'); }
         if (!was) return;
@@ -282,7 +283,10 @@
       $('#vg-win').innerHTML = '';
       const s = sceneOf(st);
       const sub = s.q || s.sub || '';
-      const html = `${s.list ? `<div class="vk-card"><ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}${s.cands && !s.win ? candsHTML(s) : ''}
+      // El QR para entrar a la sala, como en El objeto y el Festival (revisión 2, 2 ene: en la inscripción del GC no estaba); no
+      // mientras la fila de los nombres de la votación va sobre la franja
+      const qrGC = s.cands && !s.win ? '' : `<div class="vg-qr">${qr(joinUrl())}<b>Escanea el código QR con tu celular</b></div>`;
+      const html = `${s.list ? `<div class="vk-card"><ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}${s.cands && !s.win ? candsHTML(s) : ''}${qrGC}
         <div class="vg-bar">
           <div class="vg-tag"><small>${esc(TITLE)}</small><b>${esc(se(s.tag))}</b></div>
           <div class="vg-main ${s.q ? 'featured vd-gcq' : ''}${s.win ? ' featured' : ''}"><b ${n(s.main)}>${esc(s.main)}</b>${sub ? `<span ${n(sub)}>${esc(sub)}</span>` : ''}</div>

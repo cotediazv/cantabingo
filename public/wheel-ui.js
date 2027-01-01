@@ -464,13 +464,15 @@
     let celebrado = 0; // La Corona: el aviso «completó La Corona de Frida» que ya sonó
     const soundFor = (s) => {
       const sum = (what) => s.players.reduce((n, c) => n + c.status.filter((x) => x === what).length, 0);
-      const now = { hit: sum('hit'), miss: sum('miss'), pass: sum('pass'), win: !!s.winner };
+      const now = { hit: sum('hit'), miss: sum('miss'), pass: sum('pass'), win: !!s.winner, rk: !!s.rank };
       const was = heard;
       heard = now;
       if (!was || !sfx.aqui()) return; // el primer estado no suena; suena en el tablero y en el GC (Cote, 1 ene)
       const gc = !document.body.classList.contains('full') && !s.frida; // en el GC de El Rosko el fallo y el paso ya suenan con su aviso (scheduleFlash): no dos veces; La Corona no tiene ese aviso, así que suenan aquí (revisión de la noche: en el GC no sonaban)
       const name = now.win && !was.win ? 'win' : now.hit > was.hit ? 'hit' : gc ? '' : now.miss > was.miss ? 'miss' : now.pass > was.pass ? 'pass' : '';
       if (name) { sfx.played.push(name); sfx.play(name); }
+      // El ranking de la Trivia se despliega en pantalla: «resultados», los timbales (revisión 2, 2 ene: quedaba en silencio)
+      else if (now.rk && !was.rk) { sfx.played.push('resultados'); sfx.play('resultados'); }
       // La Corona: completó las cinco letras (Cote, 2 ene: «tienes que hacer una celebración, tirar papelitos»): con los papelitos,
       // el «ta-dá» de celebración, después de la campanita del acierto (revisión de la noche: no tenía sonido propio)
       const av = s.aviso && s.aviso.kind === 'corona' ? s.aviso.at : 0;
@@ -823,7 +825,9 @@
         const full = document.body.classList.contains('full');
         // En OBS la pantalla completa dura 6 s; después baja sola al cartel, aunque el animador no haya aceptado aún
         const sinceWin = st.now - (st.wonAt || st.now);
-        const low = kind === 'obs' && !full && sinceWin >= 6000; // el ganador ya no se acepta (Cote, 27 nov): siempre 6 s en grande
+        // La Corona de Frida: en el GC, directo al cartel de abajo con la corona junto al nombre, nunca la tarjeta grande sobre la gente
+        // de la cámara (Cote, 1 ene: «ya no más sobre las cabezas»; revisión 2, 2 ene). El confeti del GC cae igual. El Rosko sigue igual.
+        const low = kind === 'obs' && !full && (!!st.frida || sinceWin >= 6000); // el ganador ya no se acepta (Cote, 27 nov): siempre 6 s en grande
         document.body.classList.toggle('rk-wingrande', kind === 'obs' && !full && !low); // los logos de arriba no se montan sobre la tarjeta grande (revisión de la noche)
         clearTimeout(shrinkTimer);
         if (kind === 'obs' && !full && !low) shrinkTimer = setTimeout(() => onWheel({ ...st, now: st.now + (6000 - sinceWin) + 50 }), 6000 - sinceWin + 50);

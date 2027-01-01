@@ -57,7 +57,7 @@
         const count = st.players === 1 ? '1 participante ya está dentro' : `${st.players} participantes ya están dentro`;
         if (shown !== 'qr' || !$('.gc-big-count')) {
           shown = 'qr';
-          $('#fb').innerHTML = `<div class="gc-big-wrap"><div class="gc-big fb-bigqr"><b class="gc-big-title">${esc(st.name)}</b>
+          $('#fb').innerHTML = `<div class="gc-big-wrap"><div class="gc-big fb-bigqr"><b class="gc-big-title">${esc(window.salaLot ? window.salaLot(st) : st.name)}</b>
             <div class="gc-big-qr">${qr(joinUrl())}</div>
             <span class="gc-big-text">Escanea el código QR con tu celular, pon tu nombre, apellido y participa</span>
             <span class="gc-big-count"></span></div></div>`;
