@@ -1059,7 +1059,7 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
     if (free <= 0) return 'Ya están los 5 pilotos';
     const pool = Object.keys(s.vols).filter((t) => sess[t] && (bots.has(t) || on.has(t)) && !(s.nope && s.nope[t]) && !s.riders.some((r) => r.token === t));
     if (!pool.length) return 'No hay inscritos conectados para completar los pilotos';
-    if (!s.riders.length && pool.length < 2) return 'Se inscribieron menos de 2 personas: reabre la inscripción o sortea entre todos los de la sala';
+    if (!s.riders.length && pool.length < 2) return 'Se inscribieron menos de 2 personas: reabre la inscripción';
     for (let i = pool.length - 1; i > 0; i--) { const k = crypto.randomInt(i + 1); [pool[i], pool[k]] = [pool[k], pool[i]]; }
     const got = pool.slice(0, free).map((t) => ({ token: t, name: sess[t].name }));
     if (pool.length > free) { s.drawRoll = { at: now, ms: got.length * DRAW_STEP_MS + 900, pool: pool.map((t) => sess[t].name), picks: got.map((x) => x.name) }; momento('tombola_gira'); } // la tómbola, como en El Festival
@@ -1588,8 +1588,10 @@ module.exports = function carrera({ dir = '', onlineOf = () => [], sidOf = () =>
       }
     } else if (action === 'riders') { // los pilotos: sin inscripción, el sorteo de 5 entre todos (como antes); con inscripción, entre los inscritos
       if (s.phase !== 'lobby') return fail(res, 409, 'Los pilotos ya corrieron: empieza un juego nuevo');
-      const sess = playersOf(); const on = onlineSet(); const bots = new Set(((db.sim && db.sim.bots) || []).map((x) => x.token));
-      if (!s.insc || b.todos) { // sin inscripción (o, con menos de 2 inscritos, «Sortear entre todos los de la sala»): el sorteo de siempre
+      // Ya no se sortea entre todos los de la sala cuando se inscriben menos de 2 (Cote, 1 ene: «Saca ese sorteo»): con
+      // inscripción, siempre entre los inscritos; si no alcanzan, el panel reabre la inscripción
+      if (b.todos) return fail(res, 409, 'Ya no se sortea entre todos los de la sala: reabre la inscripción');
+      if (!s.insc) { // sin inscripción (el modo a toques y las pruebas; Las 500 Millas del panel siempre abre la inscripción): el sorteo de siempre
         const got = drawRiders(s, []).slice(0, RIDERS);
         if (got.length < 2) return fail(res, 409, 'Se necesitan al menos 2 personas en la sala para correr');
         s.nope = {};

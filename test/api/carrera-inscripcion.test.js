@@ -1,7 +1,8 @@
 // La inscripción de pilotos del Grand Prix, como la del Festival (Cote, 26 dic: «creo que la forma de inscripción para el Gran
 // Premio sea igual que para el Festival de Karaoke»): el panel abre las inscripciones (con reloj, se cierran solas), la gente
 // se anota desde el celular; con más anotados que pilotos se sortea entre los anotados (con la tómbola en pantalla); con menos,
-// corren los anotados (2 o más); con menos de 2, el sorteo entre todos los de la sala. Quien dijo «No, gracias» queda fuera.
+// corren los anotados (2 o más); con menos de 2, se reabre la inscripción (desde el 1 ene ya no hay sorteo entre todos los de la
+// sala; Cote: «Saca ese sorteo»). Quien dijo «No, gracias» queda fuera.
 // «Quitar», «Cambiar» y 4/3/2 pilotos siguen. Las personas virtuales también se anotan.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -65,10 +66,15 @@ test('Grand Prix: inscripción de pilotos como en El Festival (abrir, anotarse, 
     assert.ok(!st.horses.some((h) => h.name.startsWith('ANA')), 'quien dijo «No, gracias» sale');
     assert.ok(ana, 'ANA había salido');
 
-    // 3) menos de 2 anotados: no se sortea entre los anotados; el panel ofrece el sorteo entre todos
+    // 3) menos de 2 anotados: no se sortea a nadie; tampoco entre todos los de la sala (Cote, 1 ene: «Saca ese sorteo»): se
+    // reabre la inscripción y, con el segundo inscrito, corren los 2
     await nuevo(); await host('inscribir', { on: true }); await anotar('JUAN'); await host('inscribir', { on: false });
-    assert.equal((await call('riders')).status, 409, 'con 1 anotado no alcanza');
-    st = await host('riders', { todos: 1 }); assert.equal(st.horses.length, 5, 'el sorteo de siempre, entre todos los de la sala');
+    let r = await call('riders'); assert.equal(r.status, 409, 'con 1 anotado no alcanza'); assert.match(r.body.error, /reabre la inscripción$/);
+    r = await call('riders', { todos: 1 }); assert.equal(r.status, 409, 'el servidor ya no sortea entre todos los de la sala');
+    assert.match(r.body.error, /Ya no se sortea entre todos los de la sala/);
+    st = await srv.admin.get('/api/carrera/host'); assert.equal(st.horses.length, 0, 'nadie de la sala quedó de piloto');
+    st = await host('inscribir', { on: true }); await anotar('INES'); st = await host('inscribir', { on: false });
+    st = await host('riders'); assert.deepEqual(st.horses.map((h) => h.name.split(' ')[0]).sort(), ['INES', 'JUAN'], 'reabrir la inscripción: corren los 2 inscritos');
 
     // 4) sin abrir inscripciones, como antes
     await nuevo(); st = await host('riders'); assert.equal(st.horses.length, 5); assert.equal(st.insc, null);
@@ -89,6 +95,25 @@ test('Grand Prix: las personas virtuales también se anotan mientras la inscripc
   } finally { await srv.stop(); }
 });
 
+// Sin el sorteo entre todos los de la sala (Cote, 1 ene), la sala simulada tiene que poder seguir jugando: con pocas personas
+// virtuales se inscriben siempre al menos 5 (los 5 autos), en los primeros segundos
+test('Las 500 Millas: con pocas personas virtuales se inscriben al menos 5 y corren', async () => {
+  const srv = await startServer({ env: { CARRERA_INSC_MS: '30000' } });
+  try {
+    const { sid } = await srv.openRoom({ theme: 'kennedy', count: 20 });
+    await srv.admin.post('/api/sim/start', { sid, n: 8 });
+    await srv.admin.post('/api/stage', { show: 'carrera' });
+    const host = (action, x = {}) => srv.admin.post('/api/carrera/host', { action, ...x });
+    await host('new'); await host('cfg', { cfg: { modo: 'gp', apuestaSeg: 0 } });
+    await host('inscribir', { on: true });
+    let st = null;
+    for (let i = 0; i < 40; i++) { await wait(500); st = await srv.admin.get('/api/carrera/host'); if (st.insc.n >= 5) break; }
+    assert.ok(st.insc.n >= 5, `se inscribieron ${st.insc.n} de 8 personas virtuales`);
+    await host('inscribir', { on: false });
+    st = await host('riders'); assert.equal(st.horses.length, 5, 'corren los 5 autos, todos inscritos');
+  } finally { await srv.stop(); }
+});
+
 test('la inscripción en el panel, en el modo animador y en /cc; los textos del celular en un solo lugar', () => {
   const ui = fs.readFileSync(path.join(ROOT, 'public/carrera-ui.js'), 'utf8');
   const cc = fs.readFileSync(path.join(ROOT, 'public/cc.html'), 'utf8');
@@ -101,10 +126,12 @@ test('la inscripción en el panel, en el modo animador y en /cc; los textos del 
   assert.match(ui, /<p class="pvote-ask"><b>\$\{esc\(GP_INSC\.titulo\(\)\)\}<\/b>\$\{esc\(GP_INSC\.pregunta\)\}<\/p>/, 'el título arriba y la pregunta debajo');
   assert.match(ui, /data-cr="inscribir" data-on="1">📲 Abrir inscripciones</, 'el panel abre las inscripciones (como en El Festival)');
   assert.match(ui, /🎲 Sortear los 5 pilotos \(\$\{n\} inscritos\)/); assert.match(ui, /🏎️ Corren los \$\{n\} inscritos/);
-  assert.match(ui, /data-cr="riders" data-todos="1">🎲 Sortear entre todos los de la sala/, 'con menos de 2, el sorteo entre todos');
+  // con menos de 2 inscritos, solo «📲 Reabrir inscripción», verde (Cote, 1 ene: «Saca ese sorteo»)
+  assert.match(ui, /inscribieron menos de 2 personas'\}: reabre la inscripción\.<\/p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción<\/button>`;/);
+  assert.match(cc, /'<p>Se inscribieron menos de 2 personas: reabre la inscripción\.<\/p>' \+ btn\('📲 Reabrir inscripción', 'crAct', d\('x', 'inscribir'\) \+ d\('on', '1'\), 'big primary paso'\);/);
+  assert.doesNotMatch(ui + cc, /Sortear entre todos los de la sala|data-todos|body\.todos/, 'sin el sorteo entre todos los de la sala (panel, modo animador y /cc)');
   assert.match(ui, /el\.id = 'vroll';/, 'la misma tómbola del Festival');
   assert.match(cc, /btn\('📲 Abrir inscripciones', 'crAct', d\('x', 'inscribir'\) \+ d\('on', '1'\)/, '/cc: abrir inscripciones');
-  assert.match(cc, /if \(el\.getAttribute\('data-todos'\)\) body\.todos = 1;/);
   assert.doesNotMatch(ui + cc, /🎲 Completar/, 'sin «Completar los lugares que faltan»: al cerrar la inscripción reabierta entran solos (Cote, 26 dic)');
 });
 

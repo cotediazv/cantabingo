@@ -82,6 +82,9 @@ const gpBotCon = (db, post) => (b, sid) => { // (/gps ronda 6: fuera del módulo
 
 module.exports = function simulador({ app, db, save, requireAdmin, fail, port, placesFor, fakeConnect, wheel, carrera = { lastNow: () => null }, base: baseUrl = '' }) {
   const crTaps = new Map(); // toques de cada persona virtual en la carrera en curso
+  // los 5 que se inscriben seguro en cada inscripción de Las 500 Millas (Cote, 1 ene: ya no hay sorteo entre todos los de la sala)
+  let crSegK = ''; let crSegS = new Set();
+  const crSeg = (k, bots) => { if (k !== crSegK) { crSegK = k; const a = bots.map((x) => x.token); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } crSegS = new Set(a.slice(0, 5)); } return crSegS; };
   const base = baseUrl || `http://127.0.0.1:${port}`;
   const post = (path, body) => fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).catch(() => null);
   const timers = new Set();
@@ -295,7 +298,10 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
         // Con la inscripción del Grand Prix en vivo (Cote, 26 dic: «igual que para el Festival»), se anotan mientras está abierta
         // (unos 8 de cada 100, en los primeros 20 s); sin inscripción, como antes
         const ins = cr.insc; const ik = ins ? (ins.open ? `i${ins.until}` : null) : '';
-        if (ik !== null) for (const b of m.bots) if (once(`crvol:${cr.gen}:${ik}:${b.token}`) && chance(0.08)) later(delay(b, 1, ins ? 20 : 10), () => post('/api/carrera/vol', { sid, token: b.token }));
+        // Como ya no se sortea entre todos los de la sala (Cote, 1 ene: «Saca ese sorteo»), con la inscripción abierta se
+        // inscriben siempre al menos 5 (los 5 autos), en los primeros segundos, para que la sala simulada pueda seguir jugando
+        const seg = ins && ik ? crSeg(`${cr.gen}:${ik}`, m.bots) : null;
+        if (ik !== null) for (const b of m.bots) if (once(`crvol:${cr.gen}:${ik}:${b.token}`) && ((seg && seg.has(b.token)) || chance(0.08))) later(seg && seg.has(b.token) ? delay(b, 1, 6) : delay(b, 1, ins ? 20 : 10), () => post('/api/carrera/vol', { sid, token: b.token }));
       }
       // Los pilotos sorteados confirman en su celular («Sí, quiero»), casi siempre que sí
       if (cr.phase === 'lobby') for (const r of cr.riders || []) if (r.ok === false) { const bt = m.bots.find((x) => x.token === r.token); if (bt && once(`crok:${cr.gen}:${r.token}`)) later(delay(bt, 1, 4), () => post('/api/carrera/ok', { sid, token: r.token, yes: !chance(0.05) })); }

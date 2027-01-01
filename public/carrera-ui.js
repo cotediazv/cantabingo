@@ -3018,7 +3018,7 @@
       <details class="more"><summary>Más opciones</summary><button type="button" data-cr="new">Empezar un juego nuevo (borra este)</button></details>`;
     // La inscripción de pilotos en el panel, como en El Festival (Cote, 26 dic): «Abrir inscripciones» (90 s) → se anotan solos
     // desde el celular → «Sortear los 5 pilotos» entre los anotados (con la tómbola en pantalla); si se anotan menos, corren los
-    // anotados (2 o más); con menos de 2, el sorteo entre todos los de la sala, como antes
+    // anotados (2 o más); con menos de 2, reabrir la inscripción (nunca el sorteo entre todos los de la sala; Cote, 1 ene)
     const inscPanel = (st) => {
       const I = st.insc; const n = I ? I.n : 0; const lib = I ? I.libres : 0; const hay = st.horses.length;
       if (I && I.open) return `<button class="primary big paso" data-cr="inscribir" data-on="0">⏹ Cerrar inscripciones · <span data-crclock>${mmss(inscLeft(st) || 0)}</span> · ${n === 1 ? '1 inscrito' : `${n} inscritos`}</button>`; // el botón verde de abajo, como en El Rosko (consejo, 26 dic)
@@ -3033,7 +3033,8 @@
       if (!I) return '<button class="primary big paso" data-cr="inscribir" data-on="1">📲 Abrir inscripciones</button>';
       if (n > 5) return `<button class="primary big paso" data-cr="riders">🎲 Sortear los 5 pilotos (${n} inscritos)</button>`;
       if (n >= 2) return `<button class="primary big paso" data-cr="riders">🏎️ Corren los ${n} inscritos</button><button type="button" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
-      return `<p class="muted">Se ${n === 1 ? 'inscribió 1 persona' : 'inscribieron menos de 2 personas'}.</p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button><button type="button" data-cr="riders" data-todos="1">🎲 Sortear entre todos los de la sala</button>`;
+      // con menos de 2 inscritos, solo reabrir la inscripción (Cote, 1 ene: «Saca ese sorteo»; antes también el sorteo entre toda la sala)
+      return `<p class="muted">Se ${n === 1 ? 'inscribió 1 persona' : 'inscribieron menos de 2 personas'}: reabre la inscripción.</p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
     };
     const box = $('#cr-ctl'); let shown = ''; let cfgShown = ''; let lastSt = null;
     views.carreractl.repaint = () => { shown = ''; if (lastSt && $('#cr-ctl')) paint(lastSt); };
@@ -3059,7 +3060,7 @@
         const pilHTML = st.horses.length ? `<h2>Pilotos · que suban al escenario con su celular, en este orden de izquierda a derecha</h2><p class="muted">La Sala reparte sola al público en los equipos, parejo (también a quien llega tarde).</p>${list((h) => `<i>${h.ok ? '✅ Confirmó' : '⏳ Esperando que confirme'} · lo apoyan ${nf(h.nb)}</i>${h.ok ? '' : `<button type="button" data-cr="confirm" data-h="${h.horse}">✔ Confirmar a mano</button>`}<button type="button" data-cr="swap" data-h="${h.horse}">↻ Cambiar</button>${st.horses.length > 2 ? `<button type="button" class="small" data-cr="quitar" data-h="${h.horse}" data-nm="${esc(h.name)}" data-q="${st.horses.length - 1}">✖ Quitar</button>` : ''}`)}${st.insc ? '' : '<button type="button" data-cr="riders">🎲 Sortear de nuevo a los 5</button>'}` : '';
         if (gpPil) { body = `<div class="cr-pil1">${pilHTML}</div>${step}`; step = ''; }
         body = `${gpPil ? body : st.horses.length ? '' : howtoPanel(st.horses.length)}
-          <p class="muted">${vols.length ? `${st.insc ? 'Inscritos' : 'Quieren ser pilotos'} (${vols.length}): ${vols.map(esc).join(', ')}` : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.'}</p>
+          <p class="muted">${vols.length ? `${st.insc ? 'Inscritos' : 'Quieren ser pilotos'} (${vols.length}): ${vols.map(esc).join(', ')}` : (st.cfg.modo === 'gp' ? 'Los pilotos se inscriben desde el celular. Si se inscriben menos de 2, se reabre la inscripción.' : 'Desde el celular se puede pedir ser piloto. Si nadie lo pide, se sortea entre todos los de la sala.')}</p>
           ${st.horses.length && Array.isArray(st.volList) && st.volList.length ? `<div class="cr-pick"><p class="muted">Hacer piloto a alguien que lo pidió (toma el lugar de un piloto virtual o de uno que no ha confirmado):</p>${st.volList.map((v) => `<button type="button" data-cr="pick" data-tok="${esc(v.token)}">🏎️ ${esc(v.name)}</button>`).join(' ')}</div>` : ''}
           ${gpPil ? '' : pilHTML}`;
       } else if (st.phase === 'bets') {

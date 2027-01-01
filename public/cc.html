@@ -1117,7 +1117,7 @@ views.carrera = function () {
         if (!I) gp += btn('📲 Abrir inscripciones', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso');
         else if (ni > 5) gp += btn('🎲 Sortear los 5 pilotos (' + ni + ' inscritos)', 'crAct', d('x', 'riders'), 'big primary paso');
         else if (ni >= 2) gp += btn('🏎️ Corren los ' + ni + ' inscritos', 'crAct', d('x', 'riders'), 'big primary paso') + reab;
-        else gp += '<p>Se inscribieron menos de 2 personas.</p>' + btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso') + btn('🎲 Sortear entre todos los de la sala', 'crAct', d('x', 'riders') + d('todos', '1'));
+        else gp += '<p>Se inscribieron menos de 2 personas: reabre la inscripción.</p>' + btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso'); // sin el sorteo entre todos los de la sala (Cote, 1 ene: «Saca ese sorteo»)
       } else if (!hs.length) gp += btn('🎲 Sortear a los 5 pilotos', 'crAct', d('x', 'riders'), 'big primary paso');
       else if (gpm && hs.length < 2) gp += '<p>No quedan inscritos: reabre la inscripción para completar los pilotos.</p>' + btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso'); // alguien dijo «No, gracias» (Cote, 26 dic)
       else {
@@ -1165,7 +1165,7 @@ views.carrera = function () {
 };
 // El Gran Premio clásico, chico, como juego de prueba (Cote por Code 0, 20 dic); el Grand Prix es el principal
 A.crModo = function (el) { var m = el.getAttribute('data-m'); api('POST', '/api/carrera/host', { action: 'cfg', cfg: { modo: m } }, function (err) { if (err) { toast(err); return; } toast(m === 'gp' ? '🏁 Las 500 Millas' : '🧪 El Gran Premio (prueba)'); }); };
-A.crAct = function (el) { var x = el.getAttribute('data-x'); var n = el.getAttribute('data-n'); var body = { action: x }; if (n) body.n = Number(n); var on = el.getAttribute('data-on'); if (on) body.on = on === '1'; if (el.getAttribute('data-todos')) body.todos = 1;
+A.crAct = function (el) { var x = el.getAttribute('data-x'); var n = el.getAttribute('data-n'); var body = { action: x }; if (n) body.n = Number(n); var on = el.getAttribute('data-on'); if (on) body.on = on === '1';
   if (x === 'stop' && !window.confirm('¿Terminar la carrera ahora? Gana el que va primero y queda fuera el último.')) return;
   if (x === 'quitar') { if (!window.confirm('¿Quitar a ' + el.getAttribute('data-nm') + '? Las 500 Millas queda con ' + el.getAttribute('data-q') + ' pilotos.')) return; body.horse = Number(el.getAttribute('data-h')); } api('POST', '/api/carrera/host', body, function (err) { if (err) { toast(err); return; } toast(x === 'inscribir' ? (body.on ? '📲 Inscripciones abiertas' : '📲 Inscripciones cerradas') : x === 'riders' ? '🎲 Pilotos sorteados' : x === 'quitar' ? '✖ Piloto quitado' : x === 'open' ? '▶ Carrera abierta' : x === 'fuegos' ? '🍾 ¡Champán! Fuegos, serpentinas y chaya' : x === 'pista' ? '🛣️ Pista en pantalla' : x === 'clasif' ? '🔋 Clasificación' : x === 'clasifstop' ? '⏹ Clasificación terminada' : x === 'go' ? '🏁 ¡Largaron!' : x === 'stop' ? '⏹ Carrera terminada' : '🔋 Ranking de baterías en pantalla'); }); };
 views.desafio = function () {

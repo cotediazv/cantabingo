@@ -32,7 +32,10 @@ test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
   assert.equal(sinCabecera(lee('gp-fisica.js')), sinCabecera(lee('gps/gp-fisica.js')).replace("join(__dirname, '..', 'public', 'gpsim', 'gp-plano.json')", "join(__dirname, 'public', 'gp-plano.json')"), 'gp-fisica.js es el de /gps');
   // simulador.js es el de /gps, más la inscripción de pilotos del vivo (Cote, 26 dic: las personas virtuales se anotan mientras está abierta)
   const VOL0 = "        for (const b of m.bots) if (once(`crvol:${cr.gen}:${b.token}`) && chance(0.08)) later(delay(b, 1, 10), () => post('/api/carrera/vol', { sid, token: b.token }));";
-  const simV = sinCabecera(lee('simulador.js')).replace(/ {8}\/\/ Con la inscripción del Grand Prix en vivo[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*crvol:\$\{cr\.gen\}:\$\{ik\}[^\n]*/, VOL0);
+  // (1 ene, Cote: «Saca ese sorteo» —ya no se sortea entre todos los de la sala—: con la inscripción abierta se inscriben
+  // siempre al menos 5 personas virtuales, `crSeg`)
+  const simV = sinCabecera(lee('simulador.js')).replace(/ {8}\/\/ Con la inscripción del Grand Prix en vivo[\s\S]*?crvol:\$\{cr\.gen\}:\$\{ik\}[^\n]*/, VOL0)
+    .replace(/\n {2}\/\/ los 5 que se inscriben seguro[^\n]*\n {2}let crSegK[^\n]*\n {2}const crSeg = [^\n]*/, '');
   // y sin el turbo a pedido de las personas virtuales (Cote, 26 dic: en vivo el turbo es automático al llenarse la batería)
   const gpsSim = sinCabecera(lee('gps/simulador.js'));
   const TUR0 = gpsSim.slice(gpsSim.indexOf('    // El turbo (Grand Prix sin tap): con la batería de su equipo llena'), gpsSim.indexOf('    G.salio = !k0 && G.k0 > 0; G.k0 = k0;'));
