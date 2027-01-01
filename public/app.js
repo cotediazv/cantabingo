@@ -3223,6 +3223,7 @@ views.escenaSala = async () => {
         if (typeof stop === 'function') stop();
         stop = null;
         app.innerHTML = '';
+        document.body.classList.remove('si-fin'); // (la franja de la sala de juegos al terminar un juego, gcSalaFin)
         if (per) {
           const v = document.body.dataset.venue || 'kennedy';
           document.body.classList.add('gc-screen');

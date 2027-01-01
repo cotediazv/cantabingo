@@ -41,6 +41,7 @@
     if (!el) return;
     if (el.querySelector('#si')) return; // ya está
     el.innerHTML = siHTML(document.body.dataset.venue || 'frida');
+    document.body.classList.add('si-fin'); // el QR chico del juego no se duplica (la quita escenaSala al cambiar de pantalla)
     siFit(); requestAnimationFrame(siFit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(siFit);
   };
   views.salaInvita = async () => {
