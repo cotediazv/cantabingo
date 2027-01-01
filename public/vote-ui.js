@@ -125,16 +125,36 @@
         // competencia de varias personas»; «No es que no se pueda jugar, sino que no se puede avanzar nomás»): con 1 no se
         // sube a nadie ni se pasa a los resultados; el botón verde reabre las inscripciones (o entra alguien con la llave del
         // QR de abajo, en El Festival y El objeto) y, apenas hay 2, se sigue. Vale también si durante el juego queda 1.
-        else if (st.players.length < 2) step = `<div class="vc-now vc-falta"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para ${voted ? 'seguir' : 'empezar'} (hay 1)</b><span>${st.variante === 'despecho' ? 'Reabre las inscripciones: apenas haya 2, se sigue.' : 'Reabre las inscripciones o que alguien entre con la llave del QR de abajo: apenas haya 2, se sigue.'}</span></div><button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>`;
+        else if (st.players.length < 2) { // (con la inscripción ya hecha y antes del primero, los tres botones de abajo)
+          const fam1 = which === 'despecho' || st.variante === 'despecho' ? 'despecho' : isK(st) ? 'festival' : 'objeto';
+          const falta = `Falta al menos 1 persona más para ${voted ? 'seguir' : 'empezar'} (hay 1)`;
+          step = `<button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>${window.tresBotones ? window.tresBotones.barra({ fam: fam1, hay: 1, total: st.max, sinSorteo: true, titulo: falta, nota: 'Se necesitan al menos 2 participantes: reabre las inscripciones con el botón verde o que alguien entre con el QR; apenas haya 2, se sigue' })
+            : `<div class="vc-now vc-falta"><small>Se necesitan al menos 2 participantes</small><b>${falta}</b></div>`}`;
+          if (window.tresBotones) setTimeout(() => window.tresBotones.sync(true), 0);
+        }
         else if (next && isK(st)) step = `${st.onstage && st.onstage.id === next.id ? who(next, '🎤 En el escenario') : soon(voted ? 'Ya viene el siguiente participante' : 'Primer participante')}<button class="primary big paso" data-act="open" data-id="${next.id}">🎤 Iniciar participante</button>`; // un solo botón: parte la canción y la votación
         else if (next && st.onstage && st.onstage.id === next.id) step = `${who(next, isK(st) ? '🎤 En el escenario' : '🗳️ Presentando su objeto')}<button class="primary big paso" data-act="open" data-id="${next.id}">🗳️ Iniciar votación</button>`;
         else if (next) step = `${soon(voted ? 'Ya viene el siguiente participante' : 'Primer participante')}<button class="primary big paso" data-act="present" data-id="${next.id}">🎤 Iniciar participante</button>`;
         else step = '<button class="primary big paso" data-act="results">🏁 Pasar a los resultados</button>'; // (con 1 solo ya no gana solo: mínimo 2, Cote, 2 ene)
+        // Si faltan participantes (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar
+        // el juego así nomás»; «Para todos»): con la inscripción ya cerrada, antes del primer participante y con menos inscritos que
+        // los cupos. Aquí no quedan inscritos por sortear (el sorteo deja solo a los que participan): «🎲 Nuevo sorteo» reabre la
+        // inscripción y, si se inscriben más que los cupos, se sortea entre ellos. El verde sube al primero; los resultados
+        // necesitan al menos 2 participantes, así que con menos no se puede comenzar.
+        const tbOn = !!window.tresBotones && !rolling && !st.signup && !!st.insc && !voted && !st.overflow && st.players.length < st.max;
+        if (tbOn) {
+          const fam = which === 'despecho' || st.variante === 'despecho' ? 'despecho' : isK(st) ? 'festival' : 'objeto';
+          const o = { fam, hay: st.players.length, total: st.max, quedan: 0, attrSorteo: 'data-act="signup" data-on="1"',
+            attrComenzar: next ? `data-act="${isK(st) ? 'open' : 'present'}" data-id="${next.id}"` : '', comenzarNo: st.players.length < 2 ? 'Comenzar el juego con los que hay: se necesitan al menos 2 participantes.' : '',
+            ...(st.players.length === 1 ? { titulo: 'Falta al menos 1 persona más para empezar (hay 1)' } : {}) }; // mínimo 2 (Cote, 2 ene)
+          step = window.tresBotones.verde(o) + window.tresBotones.barra(o);
+          setTimeout(() => window.tresBotones.sync(true), 0);
+        }
         html = `${want && st.mode !== want ? `<div class="vc-read"><small>Hay un concurso de «${esc(st.title)}» en curso</small><button class="primary big paso" data-paso="1" data-act="reset">Empezar ${want === 'karaoke' ? esc(fest(st)) : 'El objeto más extraño'} (borra el anterior)</button></div>` : ''}
           ${!st.signup && !st.players.length ? `<label class="f vc-max ${isK(st) ? 'ask' : ''}">${isK(st) ? '¿Cuántos participantes van a cantar?' : 'Cupos (máximo de participantes)'}<input type="number" id="vc-max" min="2" max="30" value="${st.max}"></label>` : ''}
           ${st.sample ? `<div class="vc-read"><small>Notas al azar en pantalla (sin el promedio)</small>${notesHTML(st, 'vc-notes')}</div>` : ''}
           <div class="vc-step">${step}</div>
-          ${st.players.length >= 2 && !voted && !st.signup ? '<button class="vc-again" data-act="signup" data-on="1">Abrir inscripciones otra vez</button>' : ''}
+          ${st.players.length >= 2 && !voted && !st.signup && !tbOn ? '<button class="vc-again" data-act="signup" data-on="1">Abrir inscripciones otra vez</button>' : ''}
           ${rolling ? '<div class="vc-read"><small>🎲 Sorteando en pantalla…</small><span>Los sorteados aparecen aquí cuando termina la tómbola</span></div>' : ''}
           ${st.players.length && !rolling ? `<div class="vc-list vc-mini">${st.players.map((p) => {
     const on = st.open && st.open.id === p.id;

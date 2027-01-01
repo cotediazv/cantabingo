@@ -91,15 +91,48 @@ test('La Hora de la Verdad: con 1 inscrita no parte (409), cupos desde 2', async
   assert.deepEqual([st.phase, st.players.length], ['insc', 1]);
 });
 
-test('Paneles (plataforma, /animador y /cc): con 1 el aviso y el botón verde «📲 Reabrir inscripciones»; sin «Participó solo 1»', () => {
-  const ui = read('public/vote-ui.js'); const cc = read('public/cc.html'); const vd = read('public/verdad-ui.js');
+test('Festival del Despecho y La Hora de la Verdad: con 1 inscrito, entra otra persona con el QR del animador y ya se puede avanzar', async () => {
+  // Cote, 2 ene: «Para eso tenemos las instancias de volver a abrir las inscripciones, o inscribir con el QR directo del animador para que entre»
+  const { sid, P } = await sala('mexicana');
+  await host('reset'); await host('mode', { mode: 'karaoke' });
+  await host('signup', { on: true });
+  await inscribe(sid, P.ANA, true);
+  let st = await host('signup', { on: false });
+  await no409('open', { id: st.players[0].id });
+  let k = await srv.admin.get('/api/llave?juego=despecho');
+  await srv.ok('POST', '/api/llave', { sid, token: P.BETO.token, llave: k.code });
+  st = await srv.admin.get('/api/vote/host');
+  assert.equal(st.players.length, 2);
+  st = await host('open', { id: st.players[0].id });
+  assert.ok(st.open, 'con 2, el Despecho avanza');
+  await host('reset');
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+  await srv.admin.post('/api/gamedraw/free', { game: 'verdad' });
+  await srv.admin.post('/api/verdad/host', { action: 'reset' });
+  await srv.admin.post('/api/verdad/host', { action: 'signup', on: true });
+  await srv.ok('POST', '/api/verdad/join', { sid, token: P.CATA.token });
+  await srv.admin.post('/api/verdad/host', { action: 'signup', on: false });
+  assert.equal((await srv.admin.call('POST', '/api/verdad/host', { action: 'present' })).status, 409);
+  k = await srv.admin.get('/api/llave?juego=verdad');
+  await srv.ok('POST', '/api/llave', { sid, token: P.DANI.token, llave: k.code });
+  const v = await srv.admin.post('/api/verdad/host', { action: 'present' });
+  assert.deepEqual([v.phase, v.cur.of], ['juego', 2], 'con 2, La Hora de la Verdad parte');
+});
+
+test('Paneles (plataforma, /animador y /cc): con 1, los tres botones con «Comenzar» gris y «Falta al menos 1 persona más»; si no, el verde «📲 Reabrir inscripciones» y el QR; sin «Participó solo 1»', () => {
+  const ui = read('public/vote-ui.js'); const cc = read('public/cc.html'); const vd = read('public/verdad-ui.js'); const app = read('public/app.js');
   for (const [f, t] of [['vote-ui.js', ui], ['cc.html', cc], ['verdad-ui.js', vd]]) {
     assert.match(t, /Se necesitan al menos 2 participantes/, f);
-    assert.match(t, /Falta al menos 1 persona más para/, f);
+    assert.match(t, /Falta al menos 1 persona más para (empezar|' \+ \(voted|\$\{voted)/, f);
+    assert.match(t, /Comenzar el juego con los que hay: se necesitan al menos 2 participantes\./, `${f}: el verde de los tres botones, gris con el motivo`);
+    assert.match(t, /sinSorteo: true/, `${f}: sin los tres botones, solo el QR (el verde reabre: sin botones repetidos)`);
     assert.doesNotMatch(t, /Participó solo 1/, f);
     assert.doesNotMatch(t, /la votación tiene un solo nombre/, f);
   }
-  assert.match(ui, /else if \(st\.players\.length < 2\) step = .*<button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones<\/button>`;/);
-  assert.match(cc, /else if \(st\.players\.length < 2\) o \+= .*btn\('📲 Reabrir inscripciones', 'vote', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\);/);
-  assert.match(cc, /else if \(st\.players\.length < 2\) o \+= .*btn\('📲 Reabrir inscripciones', 'vd', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\);/);
+  // el verde de los tres botones queda deshabilitado con el motivo
+  assert.match(app, /const verde = \(o\) => `<button type="button" class="primary big paso tres-go" \$\{o\.comenzarNo \? 'disabled' : o\.attrComenzar \|\| ''\}>/);
+  assert.match(ui, /step = `<button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones<\/button>\$\{window\.tresBotones \? window\.tresBotones\.barra\(\{ fam: fam1,/);
+  assert.match(vd, /html = `<button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones<\/button>\$\{window\.tresBotones \? window\.tresBotones\.barra\(\{ fam: 'verdad',/);
+  assert.match(cc, /else if \(st\.players\.length < 2\) o \+= btn\('📲 Reabrir inscripciones', 'vote', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\) \+ tresBarra\(/);
+  assert.match(cc, /else if \(st\.players\.length < 2\) o \+= btn\('📲 Reabrir inscripciones', 'vd', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\) \+ tresBarra\(\{ fam: 'verdad'/);
 });

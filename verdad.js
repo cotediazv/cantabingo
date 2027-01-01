@@ -68,8 +68,8 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     const up = nextUp(s);
     return {
       rev: s.rev, gen: s.gen, venue: venue(), title: NAME, phase: s.phase, now: Date.now(), max: s.max,
-      signup: signupOn(s), clockUntil: signupOn(s) ? s.signupUntil : 0, clockMs: SIGNUP_MS,
-      players: s.players.map((p) => ({ id: p.id, name: p.name, place: placeOf(p.name), asked: !!p.asked, won: !!p.won, ...(host && p.asked ? { q: BANK[p.q] || '' } : {}) })),
+      signup: signupOn(s), clockUntil: signupOn(s) ? s.signupUntil : 0, clockMs: SIGNUP_MS, insc: !!s.signupAt,
+      players: s.players.map((p) => ({ id: p.id, name: p.name, place: placeOf(p.name), asked: !!p.asked, won: !!p.won, ...(p.llave ? { llave: true } : {}), ...(host && p.asked ? { q: BANK[p.q] || '' } : {}) })),
       overflow: s.phase === 'insc' && !signupOn(s) && s.players.length > s.max,
       drawRoll: s.drawRoll && Date.now() - s.drawRoll.at < s.drawRoll.ms + 3000 ? s.drawRoll : null,
       drawn: s.drawnAt && s.phase === 'insc' && !rollingNow(s) ? s.players.map((p) => p.name) : null,
@@ -133,7 +133,7 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
       if (s.phase !== 'insc') return 'El juego ya empezó';
       s.signup = !!b.on;
       s.signupUntil = s.signup ? Date.now() + SIGNUP_MS : 0;
-      if (s.signup) s.drawnAt = 0;
+      if (s.signup) { s.drawnAt = 0; s.signupAt = Date.now(); } // signupAt: ya se abrió la inscripción (los tres botones si faltan jugadores; Cote, 1 ene)
       return null;
     },
     max: (s, b) => {
@@ -153,11 +153,13 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
       if (s.phase !== 'insc') return 'El juego ya empezó';
       if (rollingNow(s)) return 'Espera que termine el sorteo en pantalla';
       if (s.players.length <= s.max) return 'No hace falta sortear: caben todos';
-      const pool = s.players.slice();
+      const fixed = s.players.filter((p) => p.llave); // quien entró con el QR del animador ya está dentro (Cote, 1 ene)
+      const pool = s.players.filter((p) => !p.llave);
       for (let i = pool.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      const keep = pool.slice(0, s.max);
-      s.drawRoll = { at: Date.now(), ms: keep.length * DRAW_STEP_MS + 900, pool: pool.map((p) => p.name), picks: keep.map((p) => p.name) };
-      s.players = keep; // en el orden en que salieron de la tómbola: así les toca la pregunta
+      const keep = fixed.concat(pool.slice(0, Math.max(0, s.max - fixed.length)));
+      const picks = keep.filter((p) => !p.llave);
+      s.drawRoll = { at: Date.now(), ms: picks.length * DRAW_STEP_MS + 900, pool: pool.map((p) => p.name), picks: picks.map((p) => p.name) };
+      s.players = keep; // primero los del QR del animador y después en el orden en que salieron de la tómbola: así les toca la pregunta
       s.signup = false; s.drawnAt = Date.now();
       require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', s.drawRoll.ms);
       return null;
@@ -233,9 +235,24 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     return res.json(pub(true));
   });
 
+  // Llave del QR del animador («📱 Inscribir a alguien con QR»; Cote, 1 ene: «Dos, inscribir a alguien con QR… desde el
+  // momento que la persona ingresa, pone su nombre, y acepta, a ella le tiene que aparecer el juego… y aparecer la nueva
+  // persona inscrita»): queda inscrita y dentro, sin sorteo; si ya no cabe, se suma un cupo. Devuelve un texto de error o null.
+  const llave = (token, name) => {
+    const s = g();
+    if (s.phase === 'fin') return 'La Hora de la Verdad ya terminó';
+    if (s.phase === 'voto') return 'La votación ya empezó'; // (con la pregunta en curso sí: le toca su pregunta después de los que ya están)
+    if (rollingNow(s)) return 'Espera a que termine el sorteo en pantalla';
+    let p = s.players.find((x) => x.by === token || x.name === name);
+    if (!p) { p = { id: crypto.randomBytes(4).toString('hex'), name, by: token }; s.players.push(p); }
+    p.llave = true;
+    if (s.players.length > s.max) s.max = Math.min(10, s.players.length); // entra sin sorteo: se suma el cupo
+    changed();
+    return null;
+  };
   const enCurso = () => { const s = g(); return s.phase !== 'fin' && s.players.length > 0; };
   return {
-    rev: () => g().rev, gen: () => g().gen, enCurso,
+    rev: () => g().rev, gen: () => g().gen, enCurso, llave,
     clear: () => { db.verdad = blank(); },
     fresh: () => { const s = g(); if (s.phase === 'fin' || !enCurso()) db.verdad = blank(); }, // una partida nueva si la anterior terminó (una en curso no se borra)
     done: () => g().phase === 'fin',

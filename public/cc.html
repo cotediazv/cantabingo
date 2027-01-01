@@ -234,6 +234,14 @@ button.armado { background: #ffc400 !important; color: #1a1a1a !important; borde
   /* La Corona de Frida (Cote, 1 ene): las cuatro alternativas para tocar la que eligió el concursante (la correcta, con borde verde) */
   .walts { margin: 8px 0; } .walts small { display: block; margin-bottom: 4px; color: #f0c9de; }
   .walts .walt { display: inline-block; width: 48%; margin: 1%; font-size: 18px; text-align: left; } .walts .walt.ok { border: 3px solid #2e9e4f; }
+  /* Si faltan jugadores, tres botones (Cote, 1 ene): «Nuevo sorteo» y «Inscribir a alguien con QR» juntos; el verde es el tercero */
+  .tres-b { margin: 10px 0; padding: 12px; border: 2px solid #f4bf5a; border-radius: 14px; }
+  .tres-b .tres-t { margin: 0 0 8px; font-size: 20px; font-weight: 800; color: #f4bf5a; }
+  .tres-b .tres-row button { display: inline-block; width: 48%; margin: 1%; min-height: 64px; font-size: 19px; font-weight: 800; white-space: normal; vertical-align: top; }
+  .tres-b .tres-qr { background: #2a2350; border-color: #7350c8; } .tres-b .tres-qr.on { background: #7a1f2b; border-color: #c2414f; }
+  .tres-b .tres-row.solo-qr button { width: 98%; } /* mínimo 2 (2 ene): solo el QR, el verde reabre las inscripciones */
+  .tres-b .tres-nota { margin: 8px 0 0; font-size: 15px; color: #cfc8e6; }
+  .tres-b .tres-qrst { margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; background: rgba(244, 191, 90, .14); color: #f4bf5a; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -300,6 +308,31 @@ function act(metodo, ruta, datos, texto) { toast('Guardando…'); api(metodo, ru
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 function btn(texto, a, extra, cls, off) { return '<button type="button" class="' + (cls || '') + '" data-a="' + a + '"' + (extra || '') + (off ? ' disabled' : '') + '>' + texto + '</button>'; }
 function d(k, v) { return ' data-' + k + '="' + h(v) + '"'; }
+// Si faltan jugadores: tres botones en el control del animador (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a
+// alguien con QR.» «Comenzar el juego así nomás»; «Para todos»). Lo mismo que window.tresBotones de app.js: «🎲 Nuevo sorteo (solo
+// entre los inscritos)» y «📱 Inscribir a alguien con QR» juntos; el tercero, «▶ Comenzar el juego con los que hay», es el verde.
+// El QR de la llave sale grande en el tablero, el GC y la pantalla liviana (POST /api/llave/qr); al entrar alguien se cierra solo.
+var TRES = { sorteo: '🎲 Nuevo sorteo (solo entre los inscritos)', qr: '📱 Inscribir a alguien con QR', qrOff: '✕ Cerrar el QR de la pantalla', comenzar: '▶ Comenzar el juego con los que hay' };
+var LQ = null; // la llave en la pantalla, como la leen las pantallas (/api/stage)
+function lqOn(fam) { return !!(LQ && LQ.fam === fam && LQ.code); }
+function tresEst(fam) { return lqOn(fam) ? '📱 QR en la pantalla: esperando que alguien lo escanee y acepte' : LQ && LQ.fam === fam && LQ.ok ? '✅ Entró con el QR: ' + LQ.ok : ''; }
+// o: { fam, hay, total, quedan, aS, dS (acción y datos del sorteo), aC, dC (del verde), no (motivo si no se puede comenzar) }
+function tresBarra(o) {
+  var falta = Math.max(0, o.total - o.hay);
+  var sub = o.quedan ? 'el sorteo es entre ' + (o.quedan === 1 ? 'el inscrito que queda' : 'los ' + o.quedan + ' inscritos que quedan') : 'no quedan inscritos por sortear: reabre la inscripción y, al cerrarla, sortea entre los nuevos';
+  return '<div class="tres-b" data-fam="' + h(o.fam) + '"><p class="tres-t">⚠️ ' + h(o.titulo || ((falta === 1 ? 'Falta 1 jugador' : 'Faltan ' + falta + ' jugadores') + ' · hay ' + o.hay + ' de ' + o.total)) + '</p>' +
+    '<p class="tres-qrst" style="display:' + (tresEst(o.fam) ? 'block' : 'none') + '">' + h(tresEst(o.fam)) + '</p><div class="tres-row' + (o.sinSorteo ? ' solo-qr' : '') + '">' + (o.sinSorteo ? '' : btn(TRES.sorteo, o.aS, o.dS, 'big tres-sorteo')) + btn(lqOn(o.fam) ? TRES.qrOff : TRES.qr, 'llaveQr', d('fam', o.fam), 'big tres-qr' + (lqOn(o.fam) ? ' on' : '')) + '</div>' +
+    '<p class="tres-nota">' + (o.sinSorteo ? '📲 ' + h(o.nota || 'Reabre las inscripciones con el botón verde') + '. · 📱 El QR sale grande en la pantalla; quien lo escanea entra directo.' : '🎲 Nuevo sorteo: ' + h(sub) + '. · 📱 El QR sale grande en la pantalla; quien lo escanea entra directo. · ▶ ' + h(o.no || 'Comenzar el juego con los que hay: el botón verde.')) + '</p></div>';
+}
+function tresVerde(o) { return btn(TRES.comenzar, o.no ? 'nada' : o.aC, o.no ? '' : o.dC, 'big primary paso', !!o.no); }
+function tresPaint() {
+  var bs = document.querySelectorAll('.tres-b'); for (var i = 0; i < bs.length; i++) {
+    var fam = bs[i].getAttribute('data-fam'); var on = lqOn(fam);
+    var b = bs[i].querySelector('.tres-qr'); if (b) { b.innerHTML = on ? TRES.qrOff : TRES.qr; b.className = 'big tres-qr' + (on ? ' on' : ''); }
+    var st = bs[i].querySelector('.tres-qrst'); if (st) { var t = tresEst(fam); st.innerHTML = h(t); st.style.display = t ? 'block' : 'none'; }
+  }
+}
+setInterval(function () { if (!document.querySelector('.tres-b')) return; api('GET', '/api/stage', null, function (err, r) { if (!err && r) { LQ = r.llaveQr || null; tresPaint(); } }); }, 1500);
 function howto(title, lines) { var o = '<div class="howto"><b class="t">📢 Instrucciones · ' + h(title) + '</b><ul style="margin:0;padding-left:22px">'; for (var i = 0; i < lines.length; i++) o += '<li>' + lines[i] + '</li>'; return o + '</ul></div>'; }
 function clock(ms) { ms = Math.max(0, ms); var s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 function ord(n) { return n + '.º lugar'; }
@@ -736,7 +769,7 @@ function inscPaso(r, picked, dec, des, roleTxt, rolling) {
   var away = r.away || []; // inscritos que ya no tienen el celular abierto: no entran
   for (i = 0; i < ins.length; i++) if (picked.indexOf(ins[i]) < 0 && dec.indexOf(ins[i]) < 0 && away.indexOf(ins[i]) < 0) pend.push(ins[i]);
   var nWant = des ? 1 : Math.max(0, 3 - picked.length);
-  var o = { main: '', alt: '', list: '', howto: '' };
+  var o = { main: '', alt: '', list: '', howto: '', pend: pend };
   if (!picked.length && !rolling) o.howto = howto((des ? '¿Quién quiere ser ganador?' : r.frida ? 'La Corona de Frida' : 'El Rosko') + ' · Inscripciones', des ? INSC_HOWTO.desafio : INSC_HOWTO.rosco);
   if (ins.length || r.signup) {
     o.list = '<h2>📲 Inscritos (' + ins.length + ')</h2>';
@@ -780,6 +813,11 @@ views.sorteoctl = function (arg) {
         // entraron menos inscritos que cupos: el botón verde carga El Rosko con los que hay y reabrir queda abajo (Cote, 26 dic)
         var cargaBt = !full && bt && allOk && ip.reopen;
         if (cargaBt) ip.alt = btn('📲 Reabrir inscripciones', 'inscOn', '', 'big');
+        // Si faltan concursantes: los tres botones (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con
+        // QR.» «Comenzar el juego así nomás»): con la inscripción cerrada y menos de 3 entre los que salieron y los inscritos que quedan
+        var tbR = !full && !rollingR && !r.signup && !!r.signupAt && !r.roscoEnJuego && picked.length + ip.pend.length < 3;
+        var toR = tbR ? { fam: 'rosco', hay: picked.length, total: 3, quedan: ip.pend.length, aS: ip.pend.length ? 'raffleDraw' : 'inscOn', dS: '', aC: ip.pend.length ? 'tresRosco' : 'loadRosco', dC: '',
+          no: !picked.length && !ip.pend.length ? 'Comenzar el juego con los que hay: todavía no hay nadie.' : !ip.pend.length && !allOk ? 'Comenzar el juego con los que hay: falta que confirmen en su celular.' : '' } : null;
         if (dRoll) setTimeout(load, r.drawRoll.at + r.drawRoll.ms - (new Date().getTime() + offset) + 300);
         // (Cote, 27 dic: «lo primero que tiene que aparecer es la lista de las personas que van a jugar. En primer lugar.»): ya
         // sorteados, «Concursantes elegidos» va arriba de todo; antes del sorteo, donde estaba
@@ -790,11 +828,11 @@ views.sorteoctl = function (arg) {
           (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : bt ? ann((bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos') + ' · ' + GN, bt.names, ['Que se acerquen a nuestro escenario']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para ' + GN, [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
-          (r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') : cargaBt ? btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', 'big primary paso') : !full && ip.main ? ip.main :
+          (r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') : toR ? tresVerde(toR) + tresBarra(toR) : cargaBt ? btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', 'big primary paso') : !full && ip.main ? ip.main :
             btn(rollingR ? '🎲 Sorteando en pantalla…' : allOk ? '✔ Cargar ' + GN + ' con los 3' : '⏳ Esperando que confirmen en su celular', rollingR ? 'none' : 'loadRosco', '', 'big primary paso', rollingR || !allOk)) +
-          (!full && !rollingR && !r.roscoEnJuego && ip.alt ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
+          (!full && !rollingR && !r.roscoEnJuego && ip.alt && !toR ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
           (picked.length ? '' : eleg);
-        if (picked.length && !full && !bt && !r.roscoEnJuego) o += btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', '', !allOk); // con un rosko en juego no se carga otro encima (Cote, 27 dic)
+        if (picked.length && !full && !bt && !r.roscoEnJuego && !toR) o += btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', '', !allOk); // con un rosko en juego no se carga otro encima (Cote, 27 dic)
         o += btn('Empezar de nuevo', 'raffleReset', '') + '</div>';
         o += '<div class="panel"><b>▸ ' + p.connected.length + ' conectados ahora · ' + p.names.length + ' en la lista</b></div>';
         o += nav('rosco', false) + foot();
@@ -914,18 +952,23 @@ function votoView(want) {
         if (!startedV) o += '<p>' + (isK ? '¿Cuántos participantes van a cantar?' : 'Cupos (máximo de participantes)') + ' <b style="font-size:28px">' + st.max + '</b> ' + btn('−', 'vote', d('x', 'max') + d('max', st.max - 1), '', st.max <= 2) + btn('+', 'vote', d('x', 'max') + d('max', st.max + 1), '', st.max >= 30) + '</p>';
         if (st.sample) { o += '<div class="now"><small>Notas al azar en pantalla (sin el promedio)</small>'; for (var sm = 0; sm < st.sample.length; sm++) o += '<b>' + st.sample[sm].note + '</b> <span class="muted">' + h(st.sample[sm].name) + '</span>  '; o += '</div>'; }
         var dr = st.drawRoll; var rolling = dr && dr.ms - (new Date().getTime() + offset - dr.at) > 300; // tómbola del sorteo en pantalla (Cote, 24 nov)
+        // Si faltan participantes (Cote, 1 ene: «Tres botones»; «Para todos»): inscripción cerrada, antes del primero y con menos
+        // inscritos que los cupos; «Nuevo sorteo» reabre la inscripción (no quedan inscritos por sortear); comenzar necesita 2
+        var tbV = !rolling && !st.signup && st.insc && !voted && !st.overflow && st.players.length < st.max ? { fam: want === 'despecho' || st.variante === 'despecho' ? 'despecho' : isK ? 'festival' : 'objeto', hay: st.players.length, total: st.max, quedan: 0,
+          aS: 'vote', dS: d('x', 'signup') + d('on', '1'), aC: 'vote', dC: next ? d('x', isK ? 'open' : 'present') + d('id', next.id) : '', no: st.players.length < 2 ? 'Comenzar el juego con los que hay: se necesitan al menos 2 participantes.' : '', titulo: st.players.length === 1 ? 'Falta al menos 1 persona más para empezar (hay 1)' : '' } : null; // mínimo 2 (Cote, 2 ene)
         if (rolling) o += btn('🎲 Sorteando en pantalla…', 'noop', '', 'big primary paso', true); // la tómbola sigue girando: no se sube a nadie todavía (simulación, 26 nov)
         else if (st.open && isK) o += '<div class="now"><small>🎤 Cantando · 🗳️ votación abierta · ' + (st.counts[st.open.id] || 0) + ' votos</small><b>' + h(st.open.name) + '</b><br><span class="muted">' + h(st.open.thing) + '</span></div>' + btn('🏁 Terminó la canción · Terminar votación', 'vote', d('x', 'close'), 'big primary paso');
         else if (st.open) o += '<div class="now"><small>🗳️ Votación abierta · ' + (st.counts[st.open.id] || 0) + ' votos</small><b>' + h(st.open.name) + '</b><br><span class="muted">' + h(st.open.thing) + '</span></div>' + btn('Cerrar votación', 'vote', d('x', 'close'), 'big primary paso');
         else if (st.signup) o += '<div class="now"><small>📲 Inscripciones abiertas</small>' + st.players.length + ' inscritos</div>' + '<div class="barra">' + btn('Cerrar', 'vote', d('x', 'signup'), 'big') + '</div>';
+        else if (tbV) o += tresVerde(tbV) + tresBarra(tbV); // faltan participantes: los tres botones (Cote, 1 ene)
         else if (!st.players.length) o += btn('📲 Abrir inscripciones', 'vote', d('x', 'signup') + d('on', '1'), 'big primary paso');
         else if (st.overflow) o += btn('🎲 Sortear los ' + st.max + ' que ' + (isK ? 'cantan' : 'participan') + ' (se inscribieron ' + st.players.length + ')', 'vote', d('x', 'draw'), 'big primary paso'); // el paso que sigue: verde y fijo, como en la plataforma (simulación, 26 nov)
-        else if (st.players.length < 2) o += '<div class="now"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para ' + (voted ? 'seguir' : 'empezar') + ' (hay 1)</b><br><span class="muted">Reabre las inscripciones: apenas haya 2, se sigue.</span></div>' + btn('📲 Reabrir inscripciones', 'vote', d('x', 'signup') + d('on', '1'), 'big primary paso'); // mínimo 2 (Cote, 2 ene: «si es multijugador, no puede ser monojugador»; «no se puede avanzar nomás»)
+        else if (st.players.length < 2) o += btn('📲 Reabrir inscripciones', 'vote', d('x', 'signup') + d('on', '1'), 'big primary paso') + tresBarra({ fam: want === 'despecho' || st.variante === 'despecho' ? 'despecho' : isK ? 'festival' : 'objeto', hay: 1, total: st.max, sinSorteo: true, titulo: 'Falta al menos 1 persona más para ' + (voted ? 'seguir' : 'empezar') + ' (hay 1)', nota: 'Se necesitan al menos 2 participantes: reabre las inscripciones con el botón verde o que alguien entre con el QR; apenas haya 2, se sigue' }); // mínimo 2 (Cote, 2 ene: «si es multijugador, no puede ser monojugador»; «no se puede avanzar nomás»)
         else if (next && isK) o += (st.onstage && st.onstage.id === next.id ? '<div class="now"><small>🎤 En el escenario</small><b>' + h(next.name) + '</b><br><span class="muted">' + h(next.thing) + (next.place ? ' · 📍 ' + h(next.place) : '') + '</span></div>' : soonV(voted)) + btn('🎤 Iniciar participante', 'vote', d('x', 'open') + d('id', next.id), 'big primary paso');
         else if (next && st.onstage && st.onstage.id === next.id) o += '<div class="now"><small>' + (isK ? '🎤 En el escenario' : '🗳️ Presentando su objeto') + '</small><b>' + h(next.name) + '</b><br><span class="muted">' + h(next.thing) + (next.place ? ' · 📍 ' + h(next.place) : '') + '</span></div>' + btn('🗳️ Iniciar votación', 'vote', d('x', 'open') + d('id', next.id), 'big primary paso');
         else if (next) o += soonV(voted) + btn('🎤 Iniciar participante', 'vote', d('x', 'present') + d('id', next.id), 'big primary paso');
         else o += btn('🏁 Pasar a los resultados', 'vote', d('x', 'results'), 'big primary paso'); // (con 1 solo ya no gana solo: mínimo 2, Cote, 2 ene)
-        if (st.players.length >= 2 && !voted && !st.signup) o += '<div class="center">' + btn('Abrir inscripciones otra vez', 'vote', d('x', 'signup') + d('on', '1')) + '</div>';
+        if (st.players.length >= 2 && !voted && !st.signup && !tbV) o += '<div class="center">' + btn('Abrir inscripciones otra vez', 'vote', d('x', 'signup') + d('on', '1')) + '</div>';
         if (rolling) o += '<div class="now"><small>🎲 Sorteando en pantalla…</small><span class="muted">Los sorteados aparecen aquí cuando termina la tómbola</span></div>';
         else for (var k = 0; k < st.players.length; k++) { var p = st.players[k]; var on = st.open && st.open.id === p.id; var up = st.onstage && st.onstage.id === p.id; o += '<div class="item"><span class="r">' + (on ? '🗳️' : up ? '🎤' : p.done ? '<b style="color:#3fe08f">✔ ' + st.counts[p.id] + ' votos</b>' : btn('✕', 'vote', d('x', 'remove') + d('id', p.id))) + '</span><b>' + h(p.name) + '</b><br><span class="muted">' + h(p.thing) + '</span></div>'; }
       } else if (st.phase === 'results') {
@@ -982,9 +1025,12 @@ views.verdad = function () {
         for (i = 0; i < st.players.length; i++) if (st.players[i].asked && st.players[i].id !== c.id && st.players[i].q) o += '<div class="item"><b>' + h(st.players[i].name) + '</b><br><span class="muted">' + h(st.players[i].q) + '</span></div>';
       } else if (st.phase === 'fin') o += ann(st.winners.length ? '🏆 ' + T + ': ganó el premio' : T + ': nadie ganó el premio', st.winners.length ? st.winners : ['Nadie'], ['Ya viene el próximo juego']);
       else if (st.signup) o += '<div class="now"><small>📲 Inscripciones abiertas</small>' + st.players.length + ' inscritos</div><div class="barra">' + btn('Cerrar', 'vd', d('x', 'signup'), 'big') + '</div>';
-      else if (!st.players.length) o += '<p>¿Cuántas personas suben? <b style="font-size:28px">' + st.max + '</b> ' + btn('−', 'vd', d('x', 'max') + d('max', st.max - 1), '', st.max <= 2) + btn('+', 'vd', d('x', 'max') + d('max', st.max + 1), '', st.max >= 10) + '</p>' + btn('📲 Abrir inscripciones', 'vd', d('x', 'signup') + d('on', '1'), 'big primary paso');
+      else if (st.insc && !st.overflow && st.players.length < st.max) { // faltan participantes: los tres botones (Cote, 1 ene: «Todos con inscripción»)
+        var toV = { fam: 'verdad', hay: st.players.length, total: st.max, quedan: 0, aS: 'vd', dS: d('x', 'signup') + d('on', '1'), aC: 'vd', dC: d('x', 'present'), no: st.players.length >= 2 ? '' : st.players.length ? 'Comenzar el juego con los que hay: se necesitan al menos 2 participantes.' : 'Comenzar el juego con los que hay: todavía no hay nadie.', titulo: st.players.length === 1 ? 'Falta al menos 1 persona más para empezar (hay 1)' : '' }; // mínimo 2 (Cote, 2 ene)
+        o += tresVerde(toV) + tresBarra(toV);
+      } else if (!st.players.length) o += '<p>¿Cuántas personas suben? <b style="font-size:28px">' + st.max + '</b> ' + btn('−', 'vd', d('x', 'max') + d('max', st.max - 1), '', st.max <= 2) + btn('+', 'vd', d('x', 'max') + d('max', st.max + 1), '', st.max >= 10) + '</p>' + btn('📲 Abrir inscripciones', 'vd', d('x', 'signup') + d('on', '1'), 'big primary paso');
       else if (st.overflow) o += btn('🎲 Sortear entre ' + st.players.length + ' inscritos', 'vd', d('x', 'draw'), 'big primary paso');
-      else if (st.players.length < 2) o += '<div class="now"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para empezar (hay 1)</b><br><span class="muted">Reabre las inscripciones: apenas haya 2, se sigue.</span></div>' + btn('📲 Reabrir inscripciones', 'vd', d('x', 'signup') + d('on', '1'), 'big primary paso'); // mínimo 2 (Cote, 2 ene: «si es multijugador, no puede ser monojugador»)
+      else if (st.players.length < 2) o += btn('📲 Reabrir inscripciones', 'vd', d('x', 'signup') + d('on', '1'), 'big primary paso') + tresBarra({ fam: 'verdad', hay: 1, total: st.max, sinSorteo: true, titulo: 'Falta al menos 1 persona más para empezar (hay 1)', nota: 'Se necesitan al menos 2 participantes: reabre las inscripciones con el botón verde o que alguien entre con el QR; apenas haya 2, se sigue' }); // mínimo 2 (Cote, 2 ene: «si es multijugador, no puede ser monojugador»)
       else {
         var few = st.players.length < st.max; var first = st.players[0].name;
         if (st.drawn) o += ann(st.drawn.length > 1 ? '🎲 ¡Ellos suben al escenario!' : '🎲 ¡Sube al escenario!', st.drawn, ['Que se acerquen a nuestro escenario']);
@@ -1000,6 +1046,9 @@ views.verdad = function () {
   load(); poll = setInterval(load, 2000);
 };
 var A = {}; // acciones de los botones (data-a)
+A.nada = function () {};
+// «📱 Inscribir a alguien con QR»: abre o cierra la llave en grande en las pantallas (Cote, 1 ene)
+A.llaveQr = function (el) { var fam = el.getAttribute('data-fam'); var on = lqOn(fam); api('POST', '/api/llave/qr', { juego: fam, on: !on }, function (err, r) { if (err) { toast(err); return; } LQ = (r && r.llaveQr) || null; toast(on ? 'QR cerrado' : '📱 QR en la pantalla, en grande'); tresPaint(); }); };
 // La Hora de la Verdad (sala mexicana, 31 dic)
 A.vd = function (el) {
   var b = { action: el.getAttribute('data-x') };
@@ -1136,7 +1185,13 @@ views.carrera = function () {
       var hs = st.horses || []; var falta = hs.filter(function (x) { return !x.ok; }).length;
       var I = st.insc; var ni = I ? I.n : 0; var lib = I ? I.libres : 0; var gpm = st.cfg && st.cfg.modo === 'gp'; // la inscripción de pilotos, como en El Festival (Cote, 26 dic)
       var reab = btn('📲 Reabrir inscripción', 'crAct', d('x', 'inscribir') + d('on', '1'));
-      if (gpm && I && I.open) { var sl = Math.max(0, Math.ceil((I.until - st.now) / 1000)); gp += btn('⏹ Cerrar inscripciones · ' + Math.floor(sl / 60) + ':' + (sl % 60 < 10 ? '0' : '') + (sl % 60) + ' · ' + (ni === 1 ? '1 inscrito' : ni + ' inscritos'), 'crAct', d('x', 'inscribir') + d('on', '0'), 'big primary paso'); } // el botón verde, como en El Rosko (consejo, 26 dic)
+      // faltan pilotos: los tres botones (Cote, 1 ene: «estamos en las 500 millas. Y tenemos tres participantes, nos faltan dos»)
+      var tb = gpm && I && !I.open && !st.dsp && hs.length < 5 && !(hs.length === 0 && ni >= 2);
+      if (tb) { var tq = hs.length ? lib : 0; var to = { fam: 'carrera', hay: hs.length, total: 5, quedan: tq, aS: 'crAct', dS: tq ? d('x', 'riders') : d('x', 'inscribir') + d('on', '1'), aC: 'crAct', dC: d('x', 'open'),
+        no: hs.length < 2 ? 'Comenzar el juego con los que hay: Las 500 Millas necesita al menos 2 pilotos.' : falta ? 'Comenzar el juego con los que hay: falta que ' + (falta === 1 ? 'confirme 1 piloto' : 'confirmen ' + falta + ' pilotos') + '.' : '' };
+        if ((hs.length || ni) === 1) to.titulo = 'Falta al menos 1 persona más para empezar (hay 1)'; // mínimo 2 (Cote, 2 ene)
+        gp += tresVerde(to) + tresBarra(to); }
+      else if (gpm && I && I.open) { var sl = Math.max(0, Math.ceil((I.until - st.now) / 1000)); gp += btn('⏹ Cerrar inscripciones · ' + Math.floor(sl / 60) + ':' + (sl % 60 < 10 ? '0' : '') + (sl % 60) + ' · ' + (ni === 1 ? '1 inscrito' : ni + ' inscritos'), 'crAct', d('x', 'inscribir') + d('on', '0'), 'big primary paso'); } // el botón verde, como en El Rosko (consejo, 26 dic)
       else if (!hs.length && gpm) {
         if (!I) gp += btn('📲 Abrir inscripciones', 'crAct', d('x', 'inscribir') + d('on', '1'), 'big primary paso');
         else if (ni > 5) gp += btn('🎲 Sortear los 5 pilotos (' + ni + ' inscritos)', 'crAct', d('x', 'riders'), 'big primary paso');
@@ -1274,7 +1329,11 @@ function sorteoDes() {
           else if (waiting && upOk) o += btn('✔ Que suba al escenario: ' + h(upP), 'desSube', d('n', upP) + (dg.phase === 'swap' ? d('swap', '1') : ''), 'big primary paso');
           else if (waiting) o += btn('⏳ Esperando que confirme en su celular', 'none', '', 'big primary paso', true);
           else if (full) o += btn('Ya jugaron los 4 participantes', 'none', '', 'big primary', true);
-          else if (ip.main) o += ip.main; // sin inscritos, reabrir la inscripción (nunca el sorteo entre todos los conectados; Cote, 1 ene)
+          else if (!r.signup && r.signupAt && !ip.pend.length) { // falta el participante: los tres botones (Cote, 1 ene: «Todos con inscripción»)
+            var toD = { fam: 'desafio', hay: picked.length, total: 1, quedan: 0, aS: 'inscOn', dS: '', titulo: picked.length ? 'Falta el participante que sigue (' + role + ')' : 'Falta el primer participante',
+              no: 'Comenzar el juego con los que hay: ¿Quién quiere ser ganador? se juega con un participante a la vez; primero tiene que entrar uno (Nuevo sorteo o QR).' };
+            o += tresVerde(toD) + tresBarra(toD);
+          } else if (ip.main) o += ip.main; // sin inscritos, reabrir la inscripción (nunca el sorteo entre todos los conectados; Cote, 1 ene)
           if (!rolling && !waiting && !full && ip.alt) o += '<div class="center">' + ip.alt + '</div>';
           o += ip.list + '<h2>Sorteados</h2>';
           for (var k = 0; k < picked.length; k++) o += '<div class="item"><b>' + (k + 1) + '. ' + h(picked[k]) + '</b> <span class="muted">' + (cf[picked[k]] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular') + '</span><span class="r">' + (cf[picked[k]] === 'ok' ? '' : btn('✔ Confirmar a mano', 'confirmPick', d('n', picked[k]))) + btn('Quitar', 'unpick', d('n', picked[k])) + '</span></div>';
@@ -1504,6 +1563,8 @@ A.luzText = function (el) { var t = ($('luztext').value || '').replace(/^\s+|\s+
 A.stage = function (el) { var s = el.getAttribute('data-s'); act('POST', '/api/stage', { show: s }, s === 'qr' ? 'QR en pantalla completa' : 'En pantalla'); };
 A.goKaraoke = function () { go('#/karaoke'); };
 A.goLuz = function () { go('#/luz'); };
+// «▶ Comenzar el juego con los que hay» (Cote, 1 ene): entran los inscritos que quedan y se carga El Rosko con los que hay
+A.tresRosco = function () { api('POST', '/api/raffle/draw', null, function (err) { if (err) { toast(err); return; } A.loadRosco(); }); };
 A.raffleDraw = function () { act('POST', '/api/raffle/draw', null, 'Sorteando en pantalla…'); };
 A.confirmPick = function (el) { act('POST', '/api/raffle/confirm', { name: el.getAttribute('data-n') }, '✅ Confirmado'); };
 A.raffleReset = function () { act('POST', '/api/raffle/reset', null); };

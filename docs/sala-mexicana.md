@@ -8,9 +8,11 @@
   si es multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no se puede avanzar nomás».
 - **Festival del Despecho y El objeto más extraño**: con 1 inscrito no avanzan (ni suben al escenario ni pasan a los
   resultados); ya no gana solo. Ver `docs/festival-objeto.md` («Mínimo 2 participantes»).
-- **La Hora de la Verdad**: con 1 inscrita no parte: el panel (y `/animador` y `/cc`) dice «Se necesitan al menos 2
-  participantes» y «Falta al menos 1 persona más para empezar (hay 1)», con el botón verde «📲 Reabrir inscripciones»; el
-  servidor responde 409 a `present`; los cupos van de 2 a 10 (antes de 1). Durante el juego nadie sale (solo se quita gente en
+- **La Hora de la Verdad**: con 1 inscrita no parte (no se borra: solo no avanza). Con la inscripción ya hecha, el panel (y
+  `/animador` y `/cc`) muestra los tres botones con «⚠️ Falta al menos 1 persona más para empezar (hay 1)», «🎲 Nuevo sorteo»
+  (reabre la inscripción), «📱 Inscribir a alguien con QR» (llave `verdad`) y el verde «▶ Comenzar el juego con los que hay»
+  gris, con «se necesitan al menos 2 participantes». Si alguien entró con el QR sin abrir la inscripción: el verde «📲 Reabrir
+  inscripciones» y el recuadro con el QR. El servidor responde 409 a `present`; los cupos van de 2 a 10 (antes de 1). Durante el juego nadie sale (solo se quita gente en
   la inscripción), así que no puede quedar 1 a medio juego.
 - Prueba: `test/api/minimo-dos.test.js` y `test/api/sala-mexicana.test.js`.
 
@@ -167,6 +169,10 @@ juegos de la sala mexicana, El Rosko y Las 500 Millas. Solo arreglos, coherencia
 - **Lo que Cote no definió, resuelto de la forma más simple (Code 0, 1 ene):** (a) los participantes del concurso no entran al sorteo (no pueden votar en su propia votación); (b) si nadie votó en todas, el sorteo es entre quienes votaron en la mayor cantidad de votaciones (el panel y la pantalla lo dicen: «Votó en N de M votaciones»); si nadie votó, no aparece el botón. Se sortea una sola vez por concurso.
 - Servidor: acción `trago` de `/api/vote/host` (`vote.js`: `tragoPool`, `s.trago`); `/api/vote` trae `trago` (sin el código de nadie) y `tragoPuede`; con `sid` y `token`, `tragoMe`. Prueba: `test/api/trago.test.js`.
 - Otros juegos con varias votaciones del público: La Hora de la Verdad («Le creo» / «No le creo», una por participante y otra si hay empate) no tiene el tequilazo todavía. Las trivias del público (El Rosko, ¿Quién quiere ser ganador?, Las 500 Millas, El último en pie) son preguntas, no votaciones.
+
+## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
+
+- Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En la sala mexicana: La Corona de Frida (como El Rosko), el Festival del Despecho (como El Festival, con su propia llave `despecho`) y La Hora de la Verdad (nueva llave `verdad`: quien entra con el QR queda inscrito y dentro, sin sorteo; el verde sube al primero). Texto completo, palabras de Cote y detalle en `docs/animador.md`.
 
 ## La Corona de Frida (Cote, 1 ene) — VIGENTE (rama `claude/corona-de-frida`, sin publicar)
 

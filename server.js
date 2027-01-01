@@ -1256,14 +1256,41 @@ const connectedNames = () => {
 const llaveJuego = {};
 const llaveVigente = {};
 const llaveGen = {};
-const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'Las 500 Millas' };
-app.get('/api/llave', requireAdmin, (req, res) => {
-  const fam = String(req.query.juego || '');
-  if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
+const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'Las 500 Millas', despecho: 'Festival del Despecho', verdad: 'La Hora de la Verdad' };
+const llaveNombre = (fam) => (fam === 'rosco' && salaMx() ? 'La Corona de Frida' : LLAVE_TXT[fam]); // sala mexicana: La Corona de Frida (Cote, 1 ene)
+// El código de la llave del juego en curso (nuevo si empezó otra partida)
+const llaveCode = (fam) => {
   db.llaves ||= {};
   const gen = llaveGen[fam] ? String(llaveGen[fam]()) : '';
   let k = db.llaves[fam];
   if (!k || k.gen !== gen) { k = db.llaves[fam] = { code: crypto.randomBytes(6).toString('hex'), gen }; save(); }
+  return k;
+};
+// «📱 Inscribir a alguien con QR» (Cote, 1 ene: «Cosa que lo apriete y se le despliegue el QR en pantalla en grande. Para que
+// la otra persona pueda escanearlo. Y desde el momento que la persona ingresa, pone su nombre, y acepta… se tiene que cerrar el
+// QR y aparecer la nueva persona inscrita»): la llave del juego, en grande en el tablero, el GC y la pantalla liviana
+// (db.llaveQr = { fam, at } abierto; { fam, ok: nombre, okAt } cuando alguien entra: el QR se cierra solo y sale su nombre).
+const LLAVE_OK_MS = 7000; // cuánto se ve en pantalla el nombre de quien entró con el QR
+const llaveQrPub = () => {
+  const q = db.llaveQr; if (!q || !LLAVE_TXT[q.fam]) return null;
+  if (q.ok) return Date.now() - q.okAt < LLAVE_OK_MS ? { fam: q.fam, juego: llaveNombre(q.fam), ok: q.ok, okAt: q.okAt, place: placeOf(q.ok) } : null;
+  if (llaveVigente[q.fam] && !llaveVigente[q.fam]()) return null; // el juego ya no está en curso (o Las 500 Millas ya corrió)
+  const k = llaveCode(q.fam); if (k.code !== q.code) return null; // empezó otra partida: el QR viejo ya no vale
+  return { fam: q.fam, juego: llaveNombre(q.fam), code: q.code, at: q.at };
+};
+app.post('/api/llave/qr', requireAdmin, (req, res) => {
+  const b = req.body || {}; const fam = String(b.juego || '');
+  if (b.on === false || b.on === 0 || b.on === '0') { db.llaveQr = null; save(); aviso(); return res.json({ llaveQr: null }); }
+  if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
+  if (!llaveJuego[fam]) return fail(res, 409, `${LLAVE_TXT[fam]} todavía no recibe participantes por QR`);
+  if (llaveVigente[fam] && !llaveVigente[fam]()) return fail(res, 409, `${llaveNombre(fam)} no está en juego ahora`);
+  db.llaveQr = { fam, code: llaveCode(fam).code, at: Date.now() }; save(); aviso();
+  res.json({ llaveQr: llaveQrPub() });
+});
+app.get('/api/llave', requireAdmin, (req, res) => {
+  const fam = String(req.query.juego || '');
+  if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
+  const k = llaveCode(fam);
   res.json({ code: k.code, juego: fam, listo: !!llaveJuego[fam], vigente: fam === 'carrera' && llaveVigente[fam] ? !!llaveVigente[fam]() : true }); // Las 500 Millas: el QR, solo mientras se definen los pilotos (Cote, 27 dic)
 });
 app.post('/api/llave', (req, res) => {
@@ -1283,7 +1310,9 @@ app.post('/api/llave', (req, res) => {
   if (!llaveJuego[fam]) return fail(res, 409, `${LLAVE_TXT[fam]} todavía no recibe participantes por QR`);
   const err = llaveJuego[fam]({ sid, token, name: pl.name });
   if (err) return fail(res, 409, err);
-  res.json({ ok: true, juego: fam, nombre: fam === 'rosco' && salaMx() ? 'La Corona de Frida' : LLAVE_TXT[fam], name: pl.name }); // sala mexicana: La Corona de Frida (Cote, 1 ene)
+  // con el QR grande en pantalla: se cierra solo y sale el nombre de quien entró (Cote, 1 ene)
+  if (db.llaveQr && db.llaveQr.fam === fam && !db.llaveQr.ok) { db.llaveQr = { fam, ok: pl.name, okAt: Date.now() }; save(); aviso(); }
+  res.json({ ok: true, juego: fam, nombre: llaveNombre(fam), name: pl.name }); // sala mexicana: La Corona de Frida (Cote, 1 ene)
 });
 const raffleApi = require('./raffle.js')({ roscoEnJuego: () => !!roscoRef && roscoRef.inPlay(), placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo, notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } }); // aviso(): las pantallas leen al instante la inscripción
 
@@ -1308,6 +1337,8 @@ llaveGen.rosco = () => { const w = lastWheel(); return `${(db.raffle || {}).part
 llaveGen.desafio = () => `${(db.raffle || {}).partida || 0}:${(db.desafio || {}).gen || 0}:${(db.desafio || {}).partidas || 0}`;
 llaveJuego.festival = ({ token, name }) => vote.llave(token, name); llaveVigente.festival = () => vote.mode() === 'karaoke'; llaveGen.festival = () => vote.gen();
 llaveJuego.objeto = ({ token, name }) => vote.llave(token, name); llaveVigente.objeto = () => vote.mode() === 'objeto'; llaveGen.objeto = () => vote.gen();
+// Festival del Despecho (sala mexicana): la misma llave de El Festival, con su nombre (Cote, 1 ene: «Todos con inscripción»)
+llaveJuego.despecho = ({ token, name }) => vote.llave(token, name); llaveVigente.despecho = () => vote.mode() === 'karaoke' && vote.variante() === 'despecho'; llaveGen.despecho = () => vote.gen();
 // «¿Quién quiere ser ganador?» (antes «billonario»): trivia de 12 escalones con un concursante en el escenario
 const desafio = require('./desafio.js')({ placeOf, roscoBusy: () => roscoLock('desafio'), app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
@@ -1395,6 +1426,8 @@ const verdadApi = require('./verdad.js')({ placeOf, roscoBusy: () => roscoLock('
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
   notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } });
+// La Hora de la Verdad: la llave del QR del animador deja a la persona inscrita y dentro, sin sorteo (Cote, 1 ene: «Todos con inscripción»)
+llaveJuego.verdad = ({ token, name }) => verdadApi.llave(token, name); llaveVigente.verdad = () => (db.verdad || {}).phase !== 'fin'; llaveGen.verdad = () => verdadApi.gen();
 // El Grand Prix y el bingo a medias (Cote, 26 dic): carrera.js (archivo del juego en vivo, con su resumen fijo en
 // test/api/gp-simulacion.vivos.json) no se toca. Su panel parte solo una partida nueva al abrirse (acción «new») y pone la
 // pantalla; eso no cierra un bingo a medias. Cualquier otro paso del Grand Prix que resulte bien sí lo cierra.
@@ -1864,7 +1897,7 @@ app.post('/api/pub', requireAdmin, async (req, res) => {
   db.pubUrl = url; save(); aviso();
   res.json({ pub: url });
 });
-app.get('/api/stage', (_req, res) => res.json({ show: roscoLock(db.stage) ? 'rueda' : STAGES.includes(db.stage) ? db.stage : 'bingo', invita: !roscoLock(db.stage) && db.stage === 'qr' && !!db.qrInvita, venue: (() => { const m = Object.values(db.sessions)[0]; return m ? m.theme || 'frida' : null; })(), per: perMain(), carton: !!(db.carton && db.carton.on), desIntro: desafioIntroAt, desIntroHace: desafioIntroAt ? Date.now() - desafioIntroAt : null }));
+app.get('/api/stage', (_req, res) => res.json({ show: roscoLock(db.stage) ? 'rueda' : STAGES.includes(db.stage) ? db.stage : 'bingo', invita: !roscoLock(db.stage) && db.stage === 'qr' && !!db.qrInvita, venue: (() => { const m = Object.values(db.sessions)[0]; return m ? m.theme || 'frida' : null; })(), per: perMain(), carton: !!(db.carton && db.carton.on), desIntro: desafioIntroAt, desIntroHace: desafioIntroAt ? Date.now() - desafioIntroAt : null, llaveQr: llaveQrPub() }));
 // «Cartón al centro» (pregunta 20 de Cote, 24 nov: «1 lo que recomienda, 2 siempre el QR y el nombre del juego»): en una
 // pausa, el GC de OBS cambia la franja de abajo por un cartón mediano al centro con la información del juego en ese
 // momento, el QR y el nombre del juego. Se pone y se quita con el mismo botón; sale solo cuando cambia lo que está en

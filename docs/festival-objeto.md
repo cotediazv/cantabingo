@@ -9,10 +9,16 @@
   inscripciones, o inscribir con el QR directo del animador para que entre. Una persona. Pero si el juego está con una sola
   persona y es multijugador, falta personas. No es que no se pueda jugar, sino que no se puede avanzar nomás.»
 - **El Festival, el Festival del Despecho y El objeto más extraño** con menos de 2 participantes **no avanzan**: el juego no
-  se borra ni se cancela. El panel (y `/animador` y `/cc`) dice «Se necesitan al menos 2 participantes» y «Falta al menos 1
-  persona más para empezar (hay 1)» («para seguir» si ya participó alguien), y el botón verde (`paso`) es **«📲 Reabrir
-  inscripciones»**; no aparece «Iniciar participante» ni «Pasar a los resultados». En El Festival y El objeto también puede
-  entrar alguien con la llave del QR del animador. Apenas hay 2, se sigue.
+  se borra ni se cancela; solo no avanza. Apenas hay 2, se sigue. En el panel, `/animador` y `/cc`:
+  - **Con la inscripción ya hecha y antes del primer participante** salen los tres botones de «Si faltan jugadores» (abajo):
+    arriba «⚠️ Falta al menos 1 persona más para empezar (hay 1)»; «🎲 Nuevo sorteo (solo entre los inscritos)», que aquí
+    reabre las inscripciones (no quedan inscritos por sortear); «📱 Inscribir a alguien con QR»; y el verde «▶ Comenzar el juego
+    con los que hay», **gris**, con el motivo debajo («se necesitan al menos 2 participantes»).
+  - **En los demás casos** (durante el juego queda 1, o alguien entró con el QR sin haber abierto la inscripción): el verde
+    (`paso`) es **«📲 Reabrir inscripciones»** y, debajo, el recuadro «⚠️ Falta al menos 1 persona más para seguir (hay 1)»
+    («para empezar» si nadie participó) con solo «📱 Inscribir a alguien con QR» (sin «Nuevo sorteo», que haría lo mismo que
+    el verde) y «Se necesitan al menos 2 participantes…». No aparecen «Iniciar participante» ni «Pasar a los resultados».
+  - El QR del animador vale en los tres juegos (El Festival, El objeto y, desde los tres botones, el Despecho: llave `despecho`).
 - El servidor responde **409** «Se necesitan al menos 2 participantes: falta al menos 1 persona más (hay 1)…» a `present`,
   `open` (salvo la votación ya abierta) y `results` (`faltan()` en `vote.js`); el repaso tampoco sube solo al siguiente.
 - **Si durante el juego queda 1** (el otro salió antes de su turno): no gana solo; el panel muestra lo mismo y, con otra persona
@@ -40,6 +46,10 @@
 - **Lo que Cote no definió, resuelto de la forma más simple (Code 0, 1 ene):** (a) los participantes del concurso no entran al sorteo (no pueden votar en su propia votación); (b) si nadie votó en todas, el sorteo es entre quienes votaron en la mayor cantidad de votaciones (el panel y la pantalla lo dicen: «Votó en N de M votaciones»); si nadie votó, no aparece el botón. Se sortea una sola vez por concurso.
 - Servidor: acción `trago` de `/api/vote/host` (`vote.js`: `tragoPool`, `s.trago`); `/api/vote` trae `trago` (sin el código de nadie) y `tragoPuede`; con `sid` y `token`, `tragoMe`. Prueba: `test/api/trago.test.js`.
 - Otros juegos con varias votaciones del público: La Hora de la Verdad («Le creo» / «No le creo», una por participante y otra si hay empate) no tiene el tequilazo todavía. Las trivias del público (El Rosko, ¿Quién quiere ser ganador?, Las 500 Millas, El último en pie) son preguntas, no votaciones.
+
+## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
+
+- Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En El Festival y El objeto más extraño: antes del primer participante, con la inscripción cerrada y menos inscritos que los cupos. «Nuevo sorteo» reabre la inscripción (no quedan inscritos por sortear); el verde sube al primero y necesita al menos 2 participantes. Texto completo, palabras de Cote y detalle en `docs/animador.md`.
 
 ## Inscripción compartida y QR del animador (26 dic)
 

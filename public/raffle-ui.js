@@ -16,6 +16,7 @@
           <div id="rf-ann"></div>
           <p style="margin:14px 0"><button class="primary big rf-main paso" id="rf-draw">📲 Abrir inscripciones</button></p>
           <p class="rf-alt" id="rf-alt" hidden><button class="big" id="rf-alt-b"></button></p>
+          <div id="rf-tres"></div>
           <div id="rf-insc"></div>
           <div id="rf-pickbox"><h2>Concursantes elegidos</h2>
           <div id="rf-picked" style="margin:10px 0"></div></div>
@@ -128,6 +129,26 @@
         $('#rf-draw').textContent = r.signupAt ? `📲 ${ins.length ? 'No quedan inscritos' : 'Nadie se inscribió'}: reabrir inscripciones` : '📲 Abrir inscripciones';
         $('#rf-draw').disabled = false; $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
       }
+      // Si faltan jugadores (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el
+      // juego así nomás»; «Para todos»): con la inscripción ya cerrada, menos concursantes que los cupos y nadie más por sortear
+      // que sobre. «🎲 Nuevo sorteo (solo entre los inscritos)»: entre los inscritos que no han salido; si no queda ninguno,
+      // reabre la inscripción. «📱 Inscribir a alguien con QR»: la llave en grande en las pantallas. El verde, «▶ Comenzar el
+      // juego con los que hay»: carga El Rosko con los que hay (y los inscritos que quedan). En ¿Quién quiere ser ganador? se
+      // juega con un participante a la vez: sin ninguno, no se puede comenzar.
+      const tbOn = !!window.tresBotones && canMore && !r.signup && !!r.signupAt && !r.roscoEnJuego && (des ? !pend.length : picked.length + pend.length < G.n);
+      delete $('#rf-draw').dataset.tb;
+      if (tbOn) {
+        const TB = window.tresBotones;
+        const no = des ? `Comenzar el juego con los que hay: ${G.name} se juega con un participante a la vez; primero tiene que entrar uno (Nuevo sorteo o QR).`
+          : !picked.length && !pend.length ? 'Comenzar el juego con los que hay: todavía no hay nadie.' : !pend.length && !allOk ? 'Comenzar el juego con los que hay: falta que confirmen en su celular.' : '';
+        const o = { fam: des ? 'desafio' : 'rosco', hay: picked.length, total: des ? 1 : G.n, quedan: pend.length, attrSorteo: `data-tbs="${pend.length ? 'draw' : 'signup'}"`, comenzarNo: no,
+          ...(des ? { titulo: picked.length ? `Falta el participante que sigue (${G.role(picked.length)})` : 'Falta el primer participante' } : {}) };
+        const k = JSON.stringify(o);
+        if ($('#rf-tres').dataset.k !== k) { $('#rf-tres').dataset.k = k; $('#rf-tres').innerHTML = TB.barra(o); TB.sync(true); }
+        $('#rf-draw').textContent = TB.TXT.comenzar; $('#rf-draw').disabled = !!no;
+        $('#rf-draw').dataset.tb = pend.length ? 'drawload' : 'load'; $('#rf-draw').dataset.signup = ''; $('#rf-draw').dataset.load = '';
+        alt = null;
+      } else if ($('#rf-tres').dataset.k) { $('#rf-tres').dataset.k = ''; $('#rf-tres').innerHTML = ''; }
       $('#rf-alt').hidden = !alt;
       if (alt) { $('#rf-alt-b').textContent = alt.t; $('#rf-alt-b').disabled = !!alt.disabled; $('#rf-alt-b').dataset.signup = alt.signup || ''; }
       // (Cote, 27 dic: «Las instrucciones al momento de cargar el juego le tienen que aparecer al animador. Después desaparecen»,
@@ -146,7 +167,7 @@
       }
       // Mientras gira la tómbola en pantalla no se puede volver a sortear (simulación del 26 nov: el botón quedaba activo y daba error)
       if (rolling) { $('#rf-draw').disabled = true; $('#rf-draw').textContent = '🎲 Sorteando en pantalla…'; }
-      $('#rf-create').hidden = full || !picked.length || des; // ¿Quién quiere ser ganador? necesita a los 2
+      $('#rf-create').hidden = full || !picked.length || des || tbOn; // ¿Quién quiere ser ganador? necesita a los 2 (con los tres botones, el verde ya carga)
       $('#rf-create').textContent = `✔ Cargar ${G.name} con ${picked.length}`;
       $('#rf-create').disabled = !allOk;
       // Con un rosko en juego, el sorteo no carga otro encima (Cote, 27 dic: «la idea es que no se vuelva a trabar»)
@@ -164,9 +185,22 @@
         if (d.swap) { try { await api('POST', '/api/desafio/host', { action: 'sub', player: d.sube }); } catch (err) { fail(err); return; } }
         location.hash = '#/desafioctl'; return;
       }
+      if (d.tb) { // «▶ Comenzar el juego con los que hay» (Cote, 1 ene): entran los inscritos que quedan y se carga El Rosko
+        if (d.tb === 'drawload') { try { await api('POST', '/api/raffle/draw'); await load(); } catch (err) { fail(err); return; } }
+        $('#rf-create').click(); return;
+      }
       if (d.load) { $('#rf-create').click(); return; }
       if (d.signup) { try { await api('POST', '/api/raffle/signup', { on: d.signup === '1' }); toast(d.signup === '1' ? 'Inscripciones abiertas' : 'Inscripciones cerradas'); await load(); } catch (err) { fail(err); } return; }
       try { await api('POST', '/api/raffle/draw'); toast('Sorteando en pantalla…'); await load(); } catch (err) { fail(err); }
+    };
+    // «🎲 Nuevo sorteo (solo entre los inscritos)» de los tres botones (Cote, 1 ene): entre los inscritos que no han salido o,
+    // si no queda ninguno, reabrir la inscripción (el QR lo maneja window.tresBotones)
+    $('#rf-tres').onclick = async (e) => {
+      const b = e.target.closest('[data-tbs]'); if (!b) return;
+      try {
+        if (b.dataset.tbs === 'draw') { await api('POST', '/api/raffle/draw'); toast('Sorteando entre los inscritos…'); } else { await api('POST', '/api/raffle/signup', { on: true }); toast('Inscripciones abiertas'); }
+      } catch (err) { fail(err); }
+      await load();
     };
     // Botón de abajo: reabrir las inscripciones (ya no hay sorteo entre todos los conectados; Cote, 1 ene)
     $('#rf-alt-b').onclick = async () => {

@@ -5625,3 +5625,39 @@ body.anim #rosco-ctl.con-alts .w-alts button { min-height: 44px; padding: 6px 10
    debajo de la pista del GC (el nombre cortado por la pista); ahora va donde van las otras franjas del juego, abajo y al centro
    del recuadro de la cámara, sobre la pista */
 #crg .crg-low .gps8 { position: relative; left: auto; bottom: auto; width: -webkit-fit-content; width: fit-content; max-width: 100%; margin: 0 auto; }
+
+/* Si faltan jugadores, tres botones en el control del animador (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a
+   alguien con QR.» «Comenzar el juego así nomás»): «Nuevo sorteo» y «Inscribir a alguien con QR» juntos (en el teléfono, fijos
+   abajo justo encima del botón verde: barra-abajo); el tercero es el verde de siempre (paso). tresBotones en app.js */
+.tres-b { border-color: #f4bf5a; }
+.tres-b .tres-t { margin: 0 0 10px; font-size: 1.2rem; font-weight: 800; color: #f4bf5a; }
+.tres-b .tres-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tres-b .tres-row button { min-height: 64px; margin: 0; border-radius: 16px; font-size: 1.1rem; font-weight: 800; white-space: normal; line-height: 1.2; }
+.tres-b .tres-qr { background: #2a2350; border-color: #7350c8; color: #fff; }
+.tres-b .tres-qr.on { background: #7a1f2b; border-color: #c2414f; }
+.tres-b .tres-nota { margin: 10px 0 0; line-height: 1.35; }
+.tres-b .tres-qrst { grid-column: 1 / -1; margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(244, 191, 90, .14); color: #f4bf5a; font-weight: 800; }
+@media (max-width: 820px) { .tres-b .tres-row button { min-height: 58px; font-size: 1rem; } }
+body.anim .tres-b .tres-row button { min-height: 64px; font-size: 1.05rem; }
+/* La llave en grande en el tablero y en el GC de OBS (el QR al centro; al entrar alguien, su nombre) */
+#llave-over { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9400; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(8, 7, 14, .88); }
+body.obs #llave-over { background: transparent; }
+#llave-over .lq-card { display: grid; justify-items: center; gap: 2.2vh; max-width: 86vw; padding: 3.2vh 4vh 3.6vh; border-radius: 3vh; background: linear-gradient(180deg, #211a3f, #120e24); border: .45vh solid #f4bf5a; box-shadow: 0 2vh 6vh rgba(0, 0, 0, .6); color: #fff; text-align: center; font-family: inherit; }
+#llave-over.th-kennedy .lq-card { border-color: #7350c8; }
+#llave-over.th-frida .lq-card { border-color: #e4007c; }
+#llave-over.th-tobalaba .lq-card { border-color: #e5413a; }
+#llave-over .lq-j { font-size: 3.6vh; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #f4bf5a; }
+#llave-over .lq-img img.qr { display: block; box-sizing: border-box; width: 56vh; height: 56vh; padding: 2vh; background: #fff; border-radius: 2vh; }
+#llave-over .lq-t { font-size: 4.4vh; line-height: 1.15; white-space: nowrap; }
+#llave-over.lq-ok .lq-card { min-width: 60vw; padding: 5vh 6vh; }
+#llave-over .lq-name { display: block; max-width: 80vw; font-size: 11vh; line-height: 1.05; white-space: nowrap; }
+#llave-over .c-place { font-size: 4vh; color: #e8e3f5; }
+body.llave-qr-on img.qr { visibility: hidden; }
+#llave-over img.qr { visibility: visible !important; }
+
+/* Mínimo 2 participantes (Cote, 2 ene: «si es multijugador, no puede ser monojugador»): con 1, el recuadro de los tres botones
+   queda solo con el QR del animador (el verde de ese momento es «📲 Reabrir inscripciones») */
+.tres-b .tres-row.solo-qr { grid-template-columns: 1fr; }
+/* «▶ Comenzar el juego con los que hay» deshabilitado (faltan participantes): gris también en el panel de la plataforma, como en
+   /animador y /cc (antes quedaba verde oscuro y parecía activo) */
+button.paso.tres-go:disabled { background: #4a4752; border-color: #4a4752; color: rgba(255, 255, 255, .6); }

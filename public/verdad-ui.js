@@ -77,6 +77,14 @@
         html = window.annHtml(st.winners.length ? `🏆 ${TITLE}: ganó el premio` : `${TITLE}: nadie ganó el premio`, st.winners.length ? st.winners : ['Nadie'], ['Ya viene el próximo juego']);
       } else if (st.signup) {
         html = `<div class="vc-signup on barra-abajo"><p><b>📲 Inscripciones abiertas · <span class="vd-clock">${clockText()}</span> · ${many(st.players.length, 'inscrito', 'inscritos')}</b></p><button data-act="signup">Cerrar</button></div>`;
+      } else if (window.tresBotones && st.insc && !st.overflow && st.players.length < st.max) {
+        // Si faltan participantes (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar
+        // el juego así nomás»; «Para todos»): con la inscripción ya cerrada y menos inscritos que los cupos. No quedan inscritos por
+        // sortear (caben todos): «🎲 Nuevo sorteo» reabre la inscripción. El verde sube al primero.
+        const o = { fam: 'verdad', hay: st.players.length, total: st.max, quedan: 0, attrSorteo: 'data-act="signup" data-on="1"', attrComenzar: 'data-act="present"',
+          comenzarNo: st.players.length >= 2 ? '' : st.players.length ? 'Comenzar el juego con los que hay: se necesitan al menos 2 participantes.' : 'Comenzar el juego con los que hay: todavía no hay nadie.',
+          ...(st.players.length === 1 ? { titulo: 'Falta al menos 1 persona más para empezar (hay 1)' } : {}) }; // mínimo 2 (Cote, 2 ene)
+        html = window.tresBotones.verde(o) + window.tresBotones.barra(o);
       } else if (!st.players.length) {
         html = `<label class="f vc-max">¿Cuántas personas suben al escenario?<input type="number" id="vd-max" min="2" max="10" value="${st.max}"></label>
           <button class="primary big paso" data-act="signup" data-on="1">📲 Abrir inscripciones</button>`;
@@ -85,8 +93,9 @@
       } else if (st.players.length < 2) {
         // Mínimo 2 (Cote, 2 ene: «si es multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no se
         // puede avanzar nomás»): con 1 inscrita no parte; el botón verde reabre la inscripción y, apenas hay 2, se sigue
-        html = `<div class="vc-now vc-falta"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para empezar (hay 1)</b><span>Reabre las inscripciones: apenas haya 2, se sigue.</span></div>
-          <button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>`;
+        html = `<button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>${window.tresBotones ? window.tresBotones.barra({ fam: 'verdad', hay: 1, total: st.max, sinSorteo: true, titulo: 'Falta al menos 1 persona más para empezar (hay 1)', nota: 'Se necesitan al menos 2 participantes: reabre las inscripciones con el botón verde o que alguien entre con el QR; apenas haya 2, se sigue' })
+          : '<div class="vc-now vc-falta"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para empezar (hay 1)</b></div>'}`;
+        if (window.tresBotones) setTimeout(() => window.tresBotones.sync(true), 0);
       } else {
         // Con menos inscritos que cupos se juega con los que hay (una pregunta por persona); se puede reabrir la inscripción
         const few = st.players.length < st.max;
@@ -147,7 +156,7 @@
       else if (c) body = `<p class="pvote-ask">Pregunta ${c.num} de ${c.of} para<b class="vd-fit">${esc(c.name)}</b></p><p class="vd-phq">${esc(c.q)}</p><p class="pact-next">Al final votas: ¿a quién le crees más?</p>`;
       else if (st.phase === 'fin') body = `<p class="pvote-ask">${st.winners.length ? `¡Ganó el premio!${st.winners.map((x) => `<b class="vd-fit">${esc(x)}</b>`).join('')}` : 'Esta vez nadie ganó el premio'}</p><p class="pact-next">Ya viene el próximo juego</p>`;
       else if (st.signup && !st.me) body = `${window.inscAsk(TITLE)}<p class="pvote-clock">Quedan <b class="vd-clock">${clockText()}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(T.note)}</p>`;
-      else if (st.me && (st.signup || st.overflow)) body = `<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`;
+      else if (st.me && (st.signup || st.overflow || (st.phase === 'insc' && !st.drawn))) body = `<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`; // también quien entró con el QR del animador, con la inscripción cerrada (Cote, 1 ene: «a ella le tiene que aparecer el juego… como estando desde adentro»)
       else if (upNames(st)) body = `<p class="pvote-ask">¡${upNames(st).length > 1 ? 'Suben' : 'Sube'} al escenario!${upNames(st).map((x) => `<b class="vd-fit">${esc(x)}</b>`).join('')}</p><p class="pact-next">Una pregunta picante para cada uno y al final votas desde aquí: ¿a quién le crees más?</p>`;
       else if (st.overflow) body = '<p class="pvote-wait">Inscripciones cerradas: ¡mira la pantalla!<br>Ya viene el sorteo.</p>';
       else body = '<p class="pvote-wait">Una pregunta picante para cada persona en el escenario y, al final, tú decides desde aquí a quién le crees más.</p><p class="pact-next">Atento: ya vienen las inscripciones</p>';
