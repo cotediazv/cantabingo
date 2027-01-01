@@ -1293,6 +1293,7 @@ const karaoke = require('./karaoke.js')({ karAbierto: () => luzKar(), app, db, s
 const vote = require('./vote.js')({ eventoNombre, placeOf, app, db, save, requireAdmin, fail, setStage, festejo,
   findPlayer: (sid, token) => ((db.sessions[sid] || {}).players || {})[token] || null,
   venue: () => (Object.values(db.sessions)[0] || {}).theme || 'frida',
+  salaMx: () => Object.values(db.sessions).some((s) => s.tematica === 'mexicana'), // en la sala mexicana el Festival es siempre el Festival del Despecho (31 dic)
   notify: () => Object.values(db.sessions).forEach((s) => broadcast(s)) });
 // Llave del QR del animador: El Rosko y ¿Quién quiere ser ganador? (sorteado y confirmado), El Festival y El objeto más
 // extraño (inscrito y dentro, sin sorteo)
@@ -1892,6 +1893,7 @@ const cartonInfo = () => {
   } else if (st === 'rueda') {
     out.title = 'El Rosko';
     const w = Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0];
+    if (w && w.frida && w.name) out.title = w.name; // El Rosko de Frida (sala mexicana, 31 dic)
     if (w) {
       const c = w.players[w.turn];
       out.big = c ? c.name : 'El Rosko'; out.small = c ? 'Es el turno de' : '';
@@ -1899,7 +1901,7 @@ const cartonInfo = () => {
     }
   } else if (st === 'voto') {
     const v = db.vote || {};
-    out.title = v.mode === 'karaoke' ? (v.title || `El Festival de ${({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[out.venue] || (out.venue === 'evento' ? eventoNombre() : '')}`) : (v.title || 'El objeto más extraño');
+    out.title = v.mode === 'karaoke' ? (v.title || (salaMx() ? 'Festival del Despecho' : '') || `El Festival de ${({ kennedy: 'Mercado Kennedy', frida: 'Frida Kahlo', tobalaba: 'Tobalaba' })[out.venue] || (out.venue === 'evento' ? eventoNombre() : '')}`) : (v.title || 'El objeto más extraño');
     const id = v.open || v.onstage; const p = (v.players || []).find((x) => x.id === id);
     out.big = p ? p.name : v.winner ? v.winner.name : '¡Participa!'; out.small = p ? (v.mode === 'karaoke' ? 'En el escenario' : 'Presenta su objeto') : v.winner ? 'Ganó' : '';
     if (p && p.thing) out.lines.push(p.thing);

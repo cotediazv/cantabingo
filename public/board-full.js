@@ -71,10 +71,12 @@
       const hit = new Set(st.drawn);
       const id = st.patterns[0];
       const mx = !!(st.tematica && window.LOTERIA); // Lotería Enchilada (31 dic): figura de 4x4 y las cartas en sus columnas T A C O
+      // (cada carta que ya salió llena su casilla con su lámina aprobada, completa y sin nada encima; Cote, 31 dic: «cuando sale
+      // O51, el gusano, tiene que llenarse con el gusano»)
       const pat = mx ? window.LOTERIA.figura(id) || window.LOTERIA.figura('linea') : PATTERNS.byId[id];
       const mask = pat.variants[0];
       const figure = mx ? window.LOTERIA.figGrid(pat.id) : Array.from({ length: 25 }, (_, i) => `<i class="${mask & (1 << i) ? 'x' : ''}"></i>`).join('');
-      const rows = mx ? window.LOTERIA.reparto().map((col, c) => `<div class="fb-row"><b>${esc(window.LOTERIA.COLUMNAS.charAt(c))}</b>${col.map((v) => `<span class="${hit.has(v) ? 'hit' : ''} ${v === current ? 'last' : ''}">${v}</span>`).join('')}</div>`).join('') : [0, 1, 2, 3, 4].map((c) => {
+      const rows = mx ? window.LOTERIA.reparto().map((col, c) => `<div class="fb-row"><b>${esc(window.LOTERIA.COLUMNAS.charAt(c))}</b>${col.map((v) => (hit.has(v) && window.LOTERIA.tiene(v, st.loteriaImgs) ? `<span class="hit lam ${v === current ? 'last' : ''}" data-n="${v}"><img src="${window.LOTERIA.img(v)}" alt="${esc(window.LOTERIA.nombre(v))}"></span>` : `<span class="${hit.has(v) ? 'hit' : ''} ${v === current ? 'last' : ''}">${v}</span>`)).join('')}</div>`).join('') : [0, 1, 2, 3, 4].map((c) => {
         const [lo, hi] = rangeOf(st, c);
         let cells = '';
         for (let v = lo; v <= hi; v++) cells += `<span class="${hit.has(v) ? 'hit' : ''} ${v === current ? 'last' : ''}">${v}</span>`;

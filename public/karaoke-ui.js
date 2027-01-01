@@ -50,7 +50,9 @@
       // Sale hacia abajo, cambia el contenido y vuelve a entrar
       clearTimeout(swap);
       box.className = `th-${st.venue}`;
-      swap = setTimeout(() => { if ($('#kg')) { $('#kg').innerHTML = html; $('#kg').className = `th-${st.venue} on`; } }, box.innerHTML ? 650 : 0);
+      // sala mexicana: con sus letras, más anchas, los nombres se achican hasta caber enteros (nunca cortados)
+      const fitMx = () => { if (window.SALA_MX && window.fitOneLine && $('#kg')) $('#kg').querySelectorAll('.kg-now > b, .kg-next > b').forEach((el) => window.fitOneLine(el)); };
+      swap = setTimeout(() => { if ($('#kg')) { $('#kg').innerHTML = html; $('#kg').className = `th-${st.venue} on`; fitMx(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMx); } }, box.innerHTML ? 650 : 0);
     }, o.local || '');
     return () => { stop(); clearTimeout(swap); document.body.classList.remove('obs', 'gc-screen', 'logo-in-box'); };
   };

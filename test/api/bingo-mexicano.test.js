@@ -267,3 +267,35 @@ test('cartón de álbum: casilla vacía con letra y número, nombre y un motivo 
   assert.match(app, /if \(temaMx\(st\)\) return left === 0 \? '¡Cartón lleno!' : left === 1 \? 'Te falta 1 carta' : `Te faltan \$\{left\} cartas`;/);
   assert.match(app, /return left === 0 \? '¡Figura completa!' : left === 1 \? 'Te falta 1 número' : `Te faltan \$\{left\} números`;/);
 });
+
+test('las cartas anteriores salen con su lámina aprobada en chico, no como cuadrito con el número (Cote, 31 dic)', () => {
+  const root = path.join(__dirname, '..', '..', 'public');
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const pv = fs.readFileSync(path.join(root, 'pv.html'), 'utf8');
+  // tablero (fbprev), GC (gcprev), pv y el celular: la misma lámina de la carta que sale, completa y sin nada encima
+  assert.doesNotMatch(app, /fbprev\|gcprev\/\.test\(cls\) \? 'numero'/);
+  assert.doesNotMatch(pv, /LOTERIA\.html\(drawn\[k\], [^)]*'numero'\)/);
+  assert.match(pv, /LOTERIA\.html\(drawn\[k\], 'lc-pvprev', st\.loteriaImgs, ''\)/);
+  assert.match(app, /window\.LOTERIA\.html\(v, 'lc-hist', st\.loteriaImgs, ''\)/);
+  for (const cls of ['fbprev', 'gcprev', 'lc-pvprev', 'lc-hist']) {
+    const c = LOTERIA.html(9, cls, [9], '');
+    assert.match(c, new RegExp(`class="lc lc-lamina ${cls}"`));
+    assert.match(c, /<img src="img\/loteria\/09\.webp" alt="La Michelada">/);
+    assert.doesNotMatch(c, /lc-num|lc-name|lc-solonum/);
+  }
+  // el cuadrito con el número solo queda para una carta que no tuviera lámina
+  assert.match(LOTERIA.html(9, 'fbprev', [], 'numero'), /lc-solonum/);
+});
+
+test('tablero: la casilla de cada carta que ya salió se llena con su lámina (Cote, 31 dic: «cuando sale O51, el gusano, tiene que llenarse con el gusano»)', () => {
+  const root = path.join(__dirname, '..', '..', 'public');
+  const board = fs.readFileSync(path.join(root, 'board-full.js'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'tema-mexicana.css'), 'utf8');
+  assert.match(board, /hit\.has\(v\) && window\.LOTERIA\.tiene\(v, st\.loteriaImgs\) \? `<span class="hit lam \$\{v === current \? 'last' : ''\}" data-n="\$\{v\}"><img src="\$\{window\.LOTERIA\.img\(v\)\}"/);
+  assert.match(css, /#fb \.fb-mx4 \.fb-row > span\.lam img \{ position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain;/, 'completa, sin recortar');
+  // el bingo normal: las casillas con el número, como siempre
+  assert.match(board, /for \(let v = lo; v <= hi; v\+\+\) cells \+= `<span class="\$\{hit\.has\(v\) \? 'hit' : ''\} \$\{v === current \? 'last' : ''\}">\$\{v\}<\/span>`;/);
+  // GC (y el cartel del QR grande del tablero) con la estética mexicana desde que se abre la sala
+  assert.match(css, /html\.mx #gc \.gc-big-wrap > \.gc-big, html\.mx\.t2 #fb \.gc-big-wrap > \.gc-big \{ background: var\(--mx-papel\)/);
+  assert.match(css, /html\.mx #fb \.fb-idle-auto \{ display: none; \}/, 'sin el autito de Las 500 Millas en la sala mexicana');
+});

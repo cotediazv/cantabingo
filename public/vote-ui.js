@@ -49,7 +49,7 @@
     if (!(await isAdmin())) return viewLogin();
     // El Festival y El objeto más extraño son juegos separados (pedido de Cote): #/votoctl/festival o #/votoctl/objeto
     const want = which === 'festival' || which === 'despecho' ? 'karaoke' : which === 'objeto' ? 'objeto' : ''; // #/votoctl/despecho: el Festival del Despecho (sala mexicana)
-    app.innerHTML = `<div id="vc-howto"></div><div class="panel" id="vc-panel"><h1 style="margin:0" id="vc-h1">${want === 'karaoke' ? '🎤 El Festival' : '🗳️ El objeto más extraño'}</h1>
+    app.innerHTML = `<div id="vc-howto"></div><div class="panel" id="vc-panel"><h1 style="margin:0" id="vc-h1">${want === 'karaoke' ? (which === 'despecho' || window.SALA_MX ? '🎤 Festival del Despecho' : '🎤 El Festival') : '🗳️ El objeto más extraño'}</h1>
         <label class="f" id="vc-title-wrap" style="margin-top:12px" hidden>Nombre del concurso<input type="text" id="vc-title" maxlength="50" placeholder="Ej.: El objeto más extraño"></label>
         <div id="vc-body" style="margin-top:14px"></div>
       </div>

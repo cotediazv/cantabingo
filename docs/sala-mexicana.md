@@ -40,6 +40,13 @@
 - **Las letras F-R-I-D-A** (Cote: «un rosco de 5 palabras que en el rosco se viera la palabra Frida») con su banco propio
   sobre la vida y obra de Frida Kahlo: `questions-frida.js` (una pregunta por línea: `LETRA|e/c|definición|respuesta|alt|alt`;
   `e` = empieza con, `c` = contiene). Al menos 4 por letra; solo datos verificables.
+- **También cultura general de México** (Cote, 1 ene: «también quisiera que le incorporaras preguntas de cultura general de
+  lo más conocido de México»): las de Frida se quedan todas y se suman preguntas de lo más conocido de México (comida,
+  geografía, historia, música, tradiciones), en `RAW_MX` de `questions-frida.js` (`cat: 'mx'`; las de Frida, `cat: 'f'`), al
+  menos 2 por letra (hoy 4). **Cada rueda mezcla los dos grupos**: por concursante, una y una (`pickQuestions` en `wheel.js`),
+  así nadie tiene solo de Frida. La pregunta extra del desempate y la Trivia del público usan el mismo banco. Reglas de
+  siempre: respuesta que de verdad empiece con o contenga la letra, única, dato cierto y conocido en Chile; sin marcas ni
+  programas de TV. Prueba: `test/api/sala-mexicana.test.js`.
 - **Mismo flujo que El Rosko** (Cote: «la gente se tiene que inscribir. Luego… elegimos tres participantes… También está la
   trivia»): inscripción, sorteo de 3 concursantes (el sorteo dice «El Rosko de Frida»), el juego y la Trivia para las mesas.
 - **Completar las 5 no gana al tiro** (Cote, 31 dic: «la persona que responde las cinco respuestas no gana inmediatamente. Le
@@ -54,6 +61,7 @@
 ## Festival del Despecho
 
 - El Festival de siempre con la variante `despecho` (`vote.js`): se llama **«Festival del Despecho»** en todo lo que se ve.
+- **Siempre «Festival del Despecho» en la sala mexicana** (Cote, 31 dic: «ES FESTIVAL DEL DESPECHO»): con la sala mexicana abierta, todo concurso de karaoke pasa a la variante `despecho` (`mxDespecho()` en `vote.js`, con `salaMx` que le pasa `server.js`), entre por donde entre (Manual, «Nuevo concurso», el panel de siempre o un enlace viejo). El cartón del GC (`cartonInfo()`) también dice «Festival del Despecho», y el de El Rosko de Frida, «El Rosko de Frida». Nunca «El Festival de Frida». Prueba: `test/api/sala-mexicana-simulada.test.js`.
 - **30 canciones sugeridas, y cada persona puede escribir la suya** (Cote, 31 dic: «no borres la lista de 30 canciones.
   Queda como lista de sugerencias y se agrega que cada persona pueda escribir alguna canción»). En el celular: arriba
   «Sugerencias de despecho» (al elegir una, llena canción y artista) y abajo canción y artista para escribir, como en El
@@ -76,6 +84,14 @@
 - Escenario `verdad` (`db.verdad`; `verdadRev`/`verdadGen` en el estado de la sala; `/api/verdad`, `/api/verdad/host`,
   `/api/verdad/join`, `/api/verdad/vote`). También en `/cc` (`#/verdad`), `pv.html`, la sala simulada (`simulador-mx.js`, aparte: `simulador.js` no se toca porque es el mismo archivo del motor de `/gps`, con resumen fijo; también inscribe en el Despecho con canciones escritas) y
   los conejos de las pantallas.
+
+## Temática en los GC y tableros de los seis juegos (31 dic)
+
+Cote: «REVISEN TODOS LOS GC Y TABLERO DE LOS JUEGOS, QUE TENGAN TODOS LA TEMATICA». Con la clase `mx` (`tema-mexicana.css`, al final):
+- **Tablero** (El objeto más extraño, Festival del Despecho y La Hora de la Verdad en `#vf`; El Rosko de Frida en `#pw`; Karaoke en `#kf`): el contenido baja para no quedar bajo el papel picado de arriba; títulos en letra de lotería en cempasúchil; el QR de arriba a la derecha (`.join-qr.tr`) también baja.
+- **GC de OBS** (`#vg`, `#kg`): el zócalo en noche morada con el papel picado colgando sobre él, como en la Lotería Enchilada; lo que va encima (QR, lista, notas) sube para no quedar tapado. El Rosko de Frida en OBS: la tarjeta de la pregunta con papel picado arriba.
+- **Nombres enteros** con las letras mexicanas, más anchas: La Hora de la Verdad vuelve a ajustar los nombres cuando cargan las letras; el GC del karaoke, en la sala mexicana, los achica hasta caber (`fitOneLine`).
+- **Monitos de relleno** también en la pantalla del karaoke (tablero y `pv.html`), solo en la sala mexicana.
 
 ## Pruebas
 

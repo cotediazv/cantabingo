@@ -210,6 +210,7 @@
           ${side ? `<div class="vf-list"><small>Inscritos</small>${side}</div>` : ''}
         </aside>`;
       fitAll(box, '.vf-top > b, .vf-main > small, .vf-main > b, .vf-main > span');
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('#vf') === box) fitAll(box, '.vf-top > b, .vf-main > small, .vf-main > b, .vf-main > span'); }); // con las letras mexicanas ya cargadas, los nombres enteros
     });
     return () => { stop(); };
   };
@@ -232,7 +233,7 @@
         </div>`;
       box.className = `th-${st.venue} ${html ? 'on' : ''}`;
       box.innerHTML = html;
-      if (window.t2 && window.t2()) fitAll(box, '.vg-main > b, .vg-side > b');
+      if (window.t2 && window.t2()) { fitAll(box, '.vg-main > b, .vg-side > b'); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('#vg') === box) fitAll(box, '.vg-main > b, .vg-side > b'); }); } // los nombres enteros, también con las letras mexicanas
     });
     return () => { stop(); document.body.classList.remove('obs', 'gc-screen'); };
   };
