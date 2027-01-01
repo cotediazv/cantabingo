@@ -128,6 +128,24 @@
 - Pruebas: `test/api/corona-frida.test.js` (nombre, botón, cuatro alternativas con la letra, un minuto, alternativa verde o roja
   sin mostrar la respuesta, «Pasa», reloj que sigue solo, empate por tiempo, GC abajo) y `test/api/sala-mexicana*.test.js`.
 
+## Decoración de flores de Frida (Cote, 1 ene) — rama `claude/decoracion-frida`, sin publicar (Cote la ve primero)
+
+- Pedido de Cote: «agrega decoración frida… usar flores». Se le preguntó si publicar o mostrar antes: «Muéstramela antes».
+- **Solo en la sala mexicana** (clase `mx`); los juegos y salas normales no cambian. **Material**: las mismas fotos reales de la
+  corona aprobada, sin fotos nuevas (créditos en `public/creditos-corona.txt`). Cada pieza es un **esquinero**: el trozo del anillo
+  de la corona que queda en una esquina cuando dos bordes de la pantalla lo cortan, así no se ve ningún corte (o, en el animador,
+  el casquete de abajo del anillo, que cuelga del borde de arriba). Cuatro imágenes webp de 3 a 12 KB en `public/img/flores/`,
+  una distinta por pantalla; en cada pantalla, dos iguales en espejo o una al centro. Quietas (sin animación).
+- **Dónde va** (elemento `#mx-flores` en `index.html`; CSS al final de `tema-mexicana.css`):
+  - **Tablero**: arriba a la izquierda y a la derecha, en las puntas del papel picado (los títulos empiezan más abajo).
+  - **GC de OBS**: abajo a la izquierda y a la derecha, **detrás** de la franja: asoman por los márgenes, a los lados y abajo; la
+    parte alta y media queda libre para la cámara, y la franja, el QR y los logos van encima (nunca tapa nada).
+  - **Celular del público**: arriba, en las dos puntas del papel picado (se van con la página al bajar).
+  - **Celular del animador**: una guirnalda corta al centro, arriba, en una franja propia de 24 px (el panel baja eso), entre
+    «← Juegos» y «⋯ Opciones».
+  - **Con La Corona en pantalla** (GC y tablero) no van: la corona ya es de flores.
+- Prueba: `test/api/decoracion-frida.test.js`.
+
 ## Regla principal
 
 - **Copias aparte; los otros juegos no cambian** (Cote, 31 dic: «es tomar la estructura de los juegos que ya hay y es
