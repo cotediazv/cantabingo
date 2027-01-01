@@ -83,7 +83,7 @@ test('6, 7, 8, 9 y 19. Coherencia: «Canta y Gana» en el QR grande del tablero,
   assert.doesNotMatch(app, /\$\{window\.readAloud\('Bingo', BINGO_HOWTO\)\}/, 'ya no parte diciendo «Instrucciones · Bingo»');
   assert.match(app, /temaMx\(st\) \? '🃏 Sacar carta' : 'Generar un número'/);
   assert.match(read('public/cc.html'), /btn\(mxSt\(st\) \? '🃏 Sacar carta' : 'Generar un número'/);
-  assert.match(app, /if \(won > 0 && won > shownWon && !st\.winConfirmed\) setTimeout\(\(\) => \{ const rp = \$\('#results-panel'\); if \(rp && !rp\.hidden\) rp\.scrollIntoView/);
+  assert.match(app, /if \(won > 0 && won > shownWon && !st\.winConfirmed\) \[60, 600, 1400\]\.forEach\(\(ms\) => setTimeout\(verGanador, ms\)\);/); // (revisión 3: queda bajo lo fijo de arriba, ver revision-3.test.js)
 });
 
 test('11. El objeto y el Despecho: el número de cada uno es el orden en que salió en el sorteo y no cambia', async () => {
@@ -130,7 +130,7 @@ test('12. Festival del Despecho con 1 inscrito: termina con ese participante de 
 test('13, 14, 15, 16, 17 y 18. Diseño: el aviso de KRB Kids nunca tapa, nada bajo el QR de la esquina, fondos mexicanos, «¡LOTERÍA!» al centro, el reloj de las notas y la Lotería entera en el celular', () => {
   const app = read('public/app.js');
   assert.match(app, /if \(!b \|\| b\.fuerte > 0\) \{ clearTimeout\(retry\); retry = setTimeout\(show, 30000\); return; \}/, 'si tapara algo, no sale');
-  assert.match(app, /if \(content\(el\)\.some\(\(c\) => c\.k > 1 &&/, 'y si la pantalla cambia y queda algo debajo, se va');
+  assert.match(app, /if \(content\(el\)\.some\(\(c\) => \(c\.k > 1 \|\| !dentro\(r\.left, r\.top, r\.width, r\.height, c\)\) &&/, 'y si la pantalla cambia y queda algo debajo, se va (revisión 3: también el borde de un recuadro)');
   const mx = read('public/tema-mexicana.css');
   assert.match(mx, /html\.mx\.t2 body\.full #pw \.win-card \{ max-width: calc\(100vw - 56vh\);/);
   assert.match(mx, /html\.mx\.t2 body\.full \.pw-rankwrap \{ box-sizing: border-box; padding: 6\.6vh 28vh 8\.4vh 3vh; \}/);

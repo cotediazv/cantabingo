@@ -23,7 +23,7 @@ capturas antes y después de cada punto):
   Vale para el GC Light de todos los locales (es el mismo GC).
 - **F. QR grande de la Sala de juegos en el GC**: «KRB Stage» va chico arriba de «SALA DE JUEGOS» (antes «KRB Stage · Sala de
   juegos» se partía en «· SALA DE», con el punto suelto); en la sala mexicana, el cartel parte bajo los logos (ya no se montan
-  sobre el papel picado), un poco más bajo, con los juegos a la izquierda (`bingo-gc.js`, `styles.css`, `tema-mexicana.css`).
+  sobre el papel picado), un poco más bajo, con los juegos a la izquierda (`bingo-gc.js` y el final de `styles.css`).
 - **G. La Corona, tablero**: cuando vuelve la Sala de juegos con su QR grande, el QR chico de la esquina se esconde: queda uno solo
   (`body.pw-sala`, que pone `wheel-ui.js`; vale también para El Rosko).
 - **H. Papelitos con el ganador en el tablero** de la Lotería, El objeto, el Festival del Despecho y La Hora de la Verdad, como en

@@ -5637,3 +5637,12 @@ body.full.pw-sala #join-qr { display: none !important; }
    quedaba suelto al comienzo de una línea) */
 .gc-big-kick { display: block; margin-bottom: 1.2vh; font-size: .3em; letter-spacing: .3em; }
 html.t2 #gc .gc-big-kick { font: 700 2.6vh/1.2 var(--t-mono); letter-spacing: .3em; color: var(--t-foco); }
+/* Revisión 3 (3 ene): el QR grande de la Sala de juegos en el GC de la sala mexicana (html.mx; aquí y no en tema-mexicana.css, donde lo nuevo del GC es solo de la Lotería) ya no queda bajo los logos de arriba a la derecha: el
+   cartel parte bajo los logos y es un poco más bajo (QR, título y juegos algo más chicos), y los juegos van a la izquierda. */
+html.mx.t2 body.obs #gc .gc-big-wrap { top: 16vh; bottom: 2.4vh; }
+html.mx.t2 body.obs #gc .gc-big-wrap > .gc-big { max-height: 100%; padding-top: 7.6vh; padding-bottom: 3vh; background-size: auto 5vh, auto; row-gap: 2vh; }
+html.mx.t2 body.obs #gc .gc-big-qr .qr { width: 46vh; height: 46vh; }
+html.mx.t2 body.obs #gc .gc-big-title { font-size: 9vh; padding-bottom: 1.6vh; }
+html.mx.t2 body.obs #gc .gc-big-text { font-size: 3.4vh; }
+html.mx.t2 body.obs #gc .gc-big-games { justify-content: flex-start; gap: .9vh; max-width: 96vh; }
+html.mx.t2 body.obs #gc .gc-big-games span { padding: .8vh 1.5vh; font-size: 2.6vh; }

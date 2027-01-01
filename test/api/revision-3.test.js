@@ -65,7 +65,7 @@ test('E y F. GC: QR GRANDE y CARTELERA del GC Light abajo, en la franja; el QR g
   assert.match(tl, /html\.t2 #lg \.lg-week \{ --k: \.8; left: 5vh; right: 5vh; top: auto; bottom: 3\.5vh;/);
   assert.match(read('public/bingo-gc.js'), /<b class="gc-big-title"><small class="gc-big-kick">KRB Stage<\/small> Sala de juegos<\/b>/);
   assert.doesNotMatch(read('public/bingo-gc.js'), /class="gc-big-title">KRB Stage · Sala de juegos/);
-  assert.match(read('public/tema-mexicana.css'), /html\.mx\.t2 body\.obs #gc \.gc-big-wrap \{ top: 16vh; bottom: 2\.4vh; \}/);
+  assert.match(read('public/styles.css'), /html\.mx\.t2 body\.obs #gc \.gc-big-wrap \{ top: 16vh; bottom: 2\.4vh; \}/);
 });
 
 test('G. La Corona, tablero: al volver la Sala de juegos queda un solo QR', () => {
