@@ -79,6 +79,8 @@
   .ann .rk { margin: 10px 0 4px; text-align: left; }
   .ann .rk p { margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: #1d1838; font-size: 22px; font-weight: bold; overflow: hidden; }
   .ann .rk p.top { font-size: 26px; background: #3a2f08; }
+  button small.chaya { display: block; margin-top: 2px; font-size: 13px; font-weight: bold; opacity: .85; } /* «(tirar chaya)» (2 ene) */
+  .rk-corta .rk p, .rk-corta .rk p.top { margin: 0 0 4px; padding: 5px 10px; font-size: 18px; white-space: nowrap; text-overflow: clip; } /* La Corona: 3 primeros, en una línea (2 ene) */
   .ann .rk em { font-style: normal; color: #ffc400; margin-right: 8px; }
   .ann .rk i { float: right; font-style: normal; color: #ffc400; margin-left: 10px; }
   /* nombres completos (revisión de Code 2, 28 dic): el nombre en su columna, los puntos en la suya; las palabras pasan de línea
@@ -365,10 +367,11 @@ function ann(title, names, lines) {
   return o + '</div>';
 }
 // El ranking de la Trivia del Rosko desplegado en pantalla, también grande en el iPad (pedido de Cote, 21 nov)
-function rankAnn(rank, players, final, title) {
-  var o = '<div class="panel ann"><small>📣 EN PANTALLA AHORA</small><span class="ann-t">🏅 Ranking de la ' + (title || 'Trivia del Rosko') + ' · ' + (final ? 'resultados finales' : 'resultados parciales') + '</span>';
+// top: La Corona de Frida (Cote, 2 ene: «Que salgan los tres primeros y listo nomás. En el control del animador.»)
+function rankAnn(rank, players, final, title, top) {
+  var o = '<div class="panel ann' + (top ? ' rk-corta' : '') + '"><small>📣 EN PANTALLA AHORA</small><span class="ann-t">🏅 Ranking de la ' + (title || 'Trivia del Rosko') + ' · ' + (final ? 'resultados finales' : 'resultados parciales') + '</span>';
   if (!rank.length) o += '<span class="ann-l">Todavía nadie suma puntos</span>';
-  else { o += '<div class="rk">'; for (var i = 0; i < rank.length; i++) o += '<p' + (i < 3 ? ' class="top"' : '') + '><em>' + (i + 1) + '.º</em><i>' + rank[i].score + ' pts</i><b>' + h(rank[i].name) + '</b></p>'; o += '</div>'; }
+  else { o += '<div class="rk">'; for (var i = 0; i < (top ? Math.min(top, rank.length) : rank.length); i++) o += '<p' + (i < 3 ? ' class="top"' : '') + '><em>' + (i + 1) + '.º</em><i>' + rank[i].score + ' pts</i><b>' + h(rank[i].name) + '</b></p>'; o += '</div>'; }
   return o + '<span class="ann-l">' + players + (players === 1 ? ' persona jugando' : ' personas jugando') + '</span></div>';
 }
 function noteOf(x, d) { return Number(x).toFixed(d === 2 ? 2 : 1).replace('.', ','); }
@@ -643,7 +646,7 @@ views.bingo = function () {
           else if (w.length > 1 && !tieDone) o += '<p>Sorteando el desempate en pantalla…</p>';
           else {
             if (st.tieWinner) o += '<p>Ganador del desempate: <b>' + h(st.tieWinner.name) + '</b></p>' + btn('🎲 Volver a desempatar', 'tieBingo', '');
-            o += '<div class="row">' + btn('✔ Confirmar ganador', 'host', d('x', 'confirmwin'), 'half ok') + btn('▶ Seguir jugando', 'host', d('x', 'keepplaying'), 'half') + '</div>';
+            o += '<div class="row">' + btn('✔ Confirmar ganador' + (st.tematica === 'mexicana' ? '<small class="chaya">(tirar chaya)</small>' : ''), 'host', d('x', 'confirmwin'), 'half ok') + btn('▶ Seguir jugando', 'host', d('x', 'keepplaying'), 'half') + '</div>';
           }
           o += '</div>';
         }
@@ -823,7 +826,10 @@ function renderRosco(w) {
     S.lastTurn = w.turn;
     if (c.active && !w.winner && !w.tie) o += '<div class="who' + (turnFlash ? ' flash' : '') + '"><small>Es el turno de</small><b>' + h(c.name) + '</b>' + (c.place ? '<small>📍 ' + h(c.place) + '</small>' : '') + '</div>';
     o += '<h1>' + h(w.name) + '</h1><div class="muted">' + (w.winner ? '🏆 Gana ' + h(w.winner.name) + ' (' + w.winner.hits + ' ✔ · ' + w.winner.misses + ' ✘)' + (w.winner.byTime ? ', por más tiempo guardado' : '') : w.tie ? 'Empate' : '') + '</div><div style="clear:both"></div>';
-    if (w.rank) o += rankAnn(w.rank, w.rankPlayers || 0, !!(w.crowdWinner || w.winner), TR); // el ranking que está en pantalla, grande
+    if (w.rank) o += rankAnn(w.rank, w.rankPlayers || 0, !!(w.crowdWinner || w.winner), TR, w.frida ? 3 : 0); // el ranking que está en pantalla, grande (La Corona: los 3 primeros)
+    // Aviso entre turnos (Cote, 2 ene): unos segundos en pantalla; mientras tanto «Iniciar pregunta» espera
+    if (w.aviso) o += '<div class="ann" style="padding:10px 12px;border-radius:14px;margin:8px 0"><small>' + (w.aviso.kind === 'corona' ? '🎉 EN PANTALLA: ¡COMPLETÓ LA CORONA!' : '⏱ EN PANTALLA: SE ACABÓ EL TIEMPO') + '</small><b style="display:block;font-size:22px">' + h(w.aviso.name) + '</b>✔ ' + w.aviso.hits + ' · ✘ ' + w.aviso.misses + ' · ¡Felicitaciones!' + (w.aviso.next ? '<br><span class="muted">En unos segundos: turno de ' + h(w.aviso.next) + '</span>' : '') + '</div>';
+    else if (w.tercero) o += '<div class="ann" style="padding:10px 12px;border-radius:14px;margin:8px 0"><small>🥉 EN PANTALLA: EL TERCER LUGAR</small><b style="display:block;font-size:22px">' + h(w.tercero.name) + '</b>✔ ' + w.tercero.hits + ' · ✘ ' + w.tercero.misses + ' · después, el ganador</div>';
     o += '<div class="now"><small>Letra · reloj</small><b style="font-size:30px">' + h(c.active ? w.letters[c.current] : '—') + '</b> · <b id="rclock">' + clock(roscoLeft(w)) + '</b> <span class="muted">' + c.hits + ' ✔ · ' + c.misses + ' ✘</span></div>';
     var q = ((w.questions || [])[w.turn] || [])[c.current] || {};
     o += '<div class="q' + (w.runningSince && c.active ? ' live' : '') + '">' + (!c.active ? (w.tie ? (w.tie.rolling ? '<b>Sorteando el desempate…</b> Mira la pantalla.' : '<b>Hay un empate</b> entre ' + h(yJoin(w.tie.names)) + '. Primero desempata por sorteo.') : 'Juego terminado.') :
@@ -842,17 +848,19 @@ function renderRosco(w) {
     if (w.rankDue && !w.runningSince) o += '<div class="ann" style="padding:12px;border-radius:14px;margin:8px 0"><b style="font-size:20px">📊 Terminaron ' + (w.rankEvery || 2) + ' rondas.</b><br>Antes de la próxima pregunta, despliega el ranking de la ' + TR + ' en pantalla.</div>' + btn('📊 Terminaron ' + (w.rankEvery || 2) + ' rondas: despliega el ranking de la Trivia (obligatorio)', 'roscoRankOn', '', 'big warn rankdue');
     // «⬅️ Un paso atrás» a la vista, sobre los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
     o += '<div class="wkeys' + (ANIM ? '' : ' barra') + '">' + btn('⬅️ Un paso atrás', 'wheel', d('x', 'undo'), 'wback', !w.canUndo) + btn(w.onScreen ? '📺 ' + (w.frida ? 'Corona' : 'Rosko') + ' en pantalla ✓' : '📺 Poner ' + OB + ' en pantalla', 'roscoShow', '', 'big wshow' + (step === 2 && !w.onScreen ? ' wopt' : ''), !(step === 1 || (step === 2 && !w.onScreen)) || w.rankDue);
-    o += btn(w.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta', 'wheel', d('x', 'start'), 'big primary', step !== 2 || w.rankDue);
+    o += btn(w.runningSince ? '⏱ Pregunta en curso' : '▶ Iniciar pregunta', 'wheel', d('x', 'start'), 'big primary', step !== 2 || w.rankDue || !!w.aviso);
     o += '<div class="row">' + btn('✔ Correcta', 'wheel', d('x', 'hit'), 'third ok', step !== 3) + btn('✘ Incorrecta', 'wheel', d('x', 'miss'), 'third bad', step !== 3) + btn('↷ Pasa', 'wheel', d('x', 'pass'), 'third warn', step !== 3) + '</div></div>';
     o += '<div class="row">' + (w.players.length > 1 ? btn('Cambiar turno', 'wheel', d('x', 'turn')) : '') + (w.fromBank ? btn('↻ Preguntas nuevas', 'newQ') : '') + '</div>';
   } else {
-    if (w.winner) o += ann('🏆 Premio mayor · ' + (w.winner.full ? '¡Completó el rosko!' : 'Ganó ' + GN), [w.winner.name], [many(w.winner.hits, 'acierto', 'aciertos') + ' · ' + many(w.winner.misses, 'fallo', 'fallos') + (w.winner.byDraw ? ' · salió en el desempate' : '') + (w.winner.byTime ? ' · empate en correctas: ganó por más tiempo guardado' : '')]);
+    // La Corona (Cote, 2 ene: «ya no es necesario que salga para anunciar premio mayor… ya dimos los ganadores»): no al pasar a
+    // los resultados del público y al ranking; en El Rosko sigue igual
+    if (w.winner && !(w.frida && (w.crowdPodium || w.crowdWinner || w.rank))) o += ann('🏆 Premio mayor · ' + (w.winner.full ? '¡Completó el rosko!' : 'Ganó ' + GN), [w.winner.name], [many(w.winner.hits, 'acierto', 'aciertos') + ' · ' + many(w.winner.misses, 'fallo', 'fallos') + (w.winner.byDraw ? ' · salió en el desempate' : '') + (w.winner.byTime ? ' · empate en correctas: ganó por más tiempo guardado' : '')]);
     if (!w.crowdWinner && w.canUndo) o += btn('⬅️ Un paso atrás (si el ganador fue un error)', 'wheel', d('x', 'undo'), 'wback'); // ya no hay «Aceptar ganador» (Cote, 27 nov)
-    if (!w.crowdWinner) o += podAnn(w.crowdPodium, TR) + (ANIM ? btn(podLabel(w.crowdPodium), 'crowdBoth', '', 'big primary paso') : btn(podLabel(w.crowdPodium), 'wheel', d('x', 'crowdwin'), 'big primary'));
+    if (!w.crowdWinner) o += podAnn(w.crowdPodium, TR) + (ANIM ? btn(podLabel(w.crowdPodium, 1), 'crowdBoth', '', 'big primary paso') : btn(podLabel(w.crowdPodium, 1), 'wheel', d('x', 'crowdwin'), 'big primary'));
     else o += w.crowdWinner.none ? ann('🏅 ' + TR, ['Nadie sumó puntos'], ['Jugaron ' + many(w.crowdWinner.players, 'persona', 'personas')]) : ann('🏅 Premio especial · Ganó la ' + TR, [w.crowdWinner.name], [many(w.crowdWinner.score, 'punto', 'puntos') + ' · ' + many(w.crowdWinner.hits, 'acierto', 'aciertos'), 'Jugaron ' + many(w.crowdWinner.players, 'persona', 'personas')]);
   }
   if (!(w.rankDue && !w.rank) && (w.rankReady || w.rank)) o += btn(w.rank ? '🏅 Recoger ranking (está en pantalla)' : w.rankLate ? '🔒 Últimos 60 segundos: el ranking se revela al final' : '🏅 Desplegar ranking de la Trivia (top 10)', 'roscoRank', '', 'big' + (w.rank ? ' on' : ''), !w.rank && w.rankLate); // con el ranking obligatorio, un solo botón (el de arriba)
-  if (w.rank && w.winAccepted) o += rankAnn(w.rank, w.rankPlayers || 0, true, TR); // con el ganador aceptado, también al final
+  if (w.rank && w.winAccepted) o += rankAnn(w.rank, w.rankPlayers || 0, true, TR, w.frida ? 3 : 0); // con el ganador aceptado, también al final
   // Pedido de Cote (21 nov): al final, sí o sí se muestra el ganador de la Trivia antes de seguir (sin menú hasta eso)
   o += '</div>' + (w.winAccepted && !w.crowdWinner ? '' : nav('rosco', started && !w.winAccepted)) + foot();
   render(o);
@@ -1217,7 +1225,7 @@ function podAnn(pd, trivia) {
   for (var j = 0; j < pd.places.length; j++) sub.push(pd.places[j].name + ': ' + many(pd.places[j].score, 'punto', 'puntos'));
   return ann('🏅 ' + trivia, lines, [sub.join(' · ')]);
 }
-function podLabel(pd) { return !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador'; }
+function podLabel(pd, chaya) { return !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador' + (chaya ? '<small class="chaya">(tirar chaya)</small>' : ''); } // chaya: El Rosko y La Corona (Cote, 2 ene)
 // Sorteo del participante (uno a la vez, hasta 4): el que salió y confirmó sube al escenario; si es un reemplazo, entra
 // en la partida y sigue desde la pregunta en que quedó el anterior
 function sorteoDes() {

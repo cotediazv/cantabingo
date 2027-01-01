@@ -319,7 +319,7 @@ test('GC de la Lotería: la carta grande sobre el panel de participantes, las do
   assert.match(gc, /if \(c !== keep\) el\.removeChild\(c\)/);
   // el orden y los tiempos del boceto: la anterior se achica, las chiquititas corren, la nueva cae; a los 600 ms destello y
   // papel picado; a los 640 ms quedan las chiquititas nuevas
-  assert.match(gc, /lotRe\(lot\.h, 'lot-ou'\)[\s\S]*lotRe\(lot\.p, 'lot-mv'\); lotRe\(lot\.o, 'lot-by'\)[\s\S]*lotRe\(lot\.a, 'lot-in'\)[\s\S]*lotRe\(lot\.f, 'lot-on'\); lot\.papel\.forEach\(\(x\) => lotRe\(x, 'lot-ss'\)\); \}, 600\)\)[\s\S]*\}, 640\)\)/);
+  assert.match(gc, /lotRe\(lot\.h, 'lot-ou'\)[\s\S]*lotRe\(lot\.p, 'lot-mv'\); lotRe\(lot\.o, 'lot-by'\)[\s\S]*lotRe\(lot\.a, 'lot-in'\)[\s\S]*lotRe\(lot\.f, 'lot-on'\); lot\.papel\.forEach\(\(x\) => lotRe\(x, 'lot-ss'\)\);[^\n]*\}, 600\)\)[\s\S]*\}, 640\)\)/); // (2 ene: con la moneda al aterrizar)
   // las mismas curvas y tiempos del boceto
   assert.match(css, /#gc\.gc-lot \.lot-in \{ animation: lotN 1\.15s linear both; \}/);
   assert.match(css, /0% \{ transform: perspective\(160vh\) translateY\(-99\.56vh\) rotateY\(-1080deg\) rotate\(-14deg\); \}/, 'cae girando');

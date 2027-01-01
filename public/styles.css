@@ -5489,3 +5489,21 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
 .w-alts button b { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e4007c; color: #fff; display: grid; place-items: center; }
 .w-alts button.w-alt-ok { box-shadow: inset 0 0 0 3px #2e9e4f; }
 .w-alts button:disabled { opacity: .45; }
+/* Sorteo de concursantes: el nombre de cada sorteado va en su propio recuadro (i.rf-nm), sin cursiva (2 ene) */
+#rf .rf-picked .rf-nm { font-style: normal; }
+/* La Corona de Frida, control del animador (Cote, 2 ene: «Haz una lista más simple.» «El nombre en una línea, que se vean los
+   botones para seguir en la misma pantalla.» «Que salgan los tres primeros y listo nomás.»): el ranking de la Trivia, corto */
+.rank-ann.rank-ann-corta { padding: 8px 12px; }
+.rank-ann.rank-ann-corta .rank-ann-list { margin: 6px 0 2px; }
+.rank-ann.rank-ann-corta .rank-ann-list li, .rank-ann.rank-ann-corta .rank-ann-list li.top { margin: 0 0 4px; padding: 5px 10px; font-size: 1.1rem; }
+.rank-ann.rank-ann-corta .rank-ann-list b { white-space: nowrap; overflow: hidden; }
+.rank-ann.rank-ann-corta .ann-l { font-size: .85rem; }
+/* Aviso entre turnos y tercer lugar de El Rosko y La Corona en el panel (2 ene) */
+.w-aviso { display: grid; gap: 2px; padding: 8px 12px; border-radius: 10px; background: rgba(228, 0, 124, .18); border-left: 4px solid #e4007c; }
+.w-aviso small { font-weight: 800; color: #ffc400; }
+.w-aviso b { font-size: 1.4rem; }
+.w-aviso i { font-style: normal; opacity: .85; }
+/* «(tirar chaya)» bajo el botón con que se confirma o revela al ganador: solo un recordatorio para el animador (Cote, 2 ene) */
+button small.chaya { display: block; margin-top: 2px; font-size: .62em; font-weight: 700; opacity: .85; letter-spacing: .02em; }
+/* Al terminar un juego el GC pasa a la franja de la sala de juegos (#si, con su QR grande): el QR chico del juego no se duplica (2 ene) */
+body.obs.si-fin #join-qr { display: none !important; } /* (clase que pone gcSalaFin, por el Chrome antiguo) */

@@ -257,7 +257,10 @@
       const pd = st.crowdPodium;
       if (!st.crowdWinner) {
         const label = !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador';
-        if ($('#w-crowd').textContent !== label) $('#w-crowd').textContent = label;
+        // el toque que revela al gran ganador (el del premio del público; el ganador del juego sale solo): «(tirar chaya)» abajo,
+        // como recordatorio (Cote, 2 ene: «Tanto en el rosco como en la corona de Frida»)
+        const lhtml = pd && pd.next !== 2 ? `${esc(label)}<small class="chaya">(tirar chaya)</small>` : esc(label);
+        if ($('#w-crowd').innerHTML !== lhtml) $('#w-crowd').innerHTML = lhtml;
         if (pd) $('#w-crowd-res').innerHTML = window.annHtml(`🏅 ${N.trivia}`, pd.places.slice().reverse().map((x) => `${x.place}.º lugar: ${x.name}`), [pd.places.map((x) => `${x.name}: ${many(x.score, 'punto', 'puntos')}`).join(' · ')]);
       }
       const cwRoll = st.crowdWinner && !st.crowdWinner.none && st.crowdWinner.rollMs && Date.now() + (st.now ? st.now - Date.now() : 0) - st.crowdWinner.at < st.crowdWinner.rollMs;
@@ -268,7 +271,11 @@
       $('#w-after').hidden = !st.crowdWinner;
       // Pedido de Cote (21 nov): con el ganador aceptado, su nombre y su premio grandes para anunciarlo
       const wa = $('#w-accepted .w-accepted');
-      const waKey = st.winAccepted && st.winner ? `${st.winner.name}|${st.winner.hits}|${st.winner.misses}` : '';
+      // La Corona de Frida (Cote, 2 ene: «ya no es necesario que salga para anunciar premio mayor, porque ya a esa altura ya dimos los
+      // ganadores»): el cuadro «📣 Para anunciar · 🏆 Premio mayor» sale mientras se revela al ganador y se va al pasar a los
+      // resultados del público y al ranking de la Trivia. En El Rosko sigue como antes.
+      const waDone = !!st.frida && !!(st.crowdPodium || st.crowdWinner || st.rank);
+      const waKey = st.winAccepted && st.winner && !waDone ? `${st.winner.name}|${st.winner.hits}|${st.winner.misses}` : '';
       if (wa && wa.dataset.k !== waKey) { wa.dataset.k = waKey; wa.classList.toggle('w-ann', !!waKey); wa.innerHTML = waKey ? window.annHtml(`🏆 Premio mayor · ${st.winner.full ? '¡Completó el rosko!' : `Ganó ${N.game}`}`, [st.winner.name], [`${st.winner.hits} ${st.winner.hits === 1 ? 'acierto' : 'aciertos'} · ${st.winner.misses} ${st.winner.misses === 1 ? 'fallo' : 'fallos'}${st.winner.byDraw ? ' · salió en el desempate' : ''}${st.winner.byTime ? ' · empate en correctas: ganó por más tiempo guardado' : ''}${st.winner.byExtra ? ' · ganó en la pregunta extra' : ''}`]) : '✔ Ganador aceptado'; }
       // Pregunta paso a paso (pedido de Cote): solo se puede apretar el botón del paso que toca; los demás quedan
       // bloqueados en blanco y negro. 1) Poner rosko en pantalla → 2) Iniciar pregunta → 3) Correcta / Incorrecta / Pasa
@@ -293,11 +300,24 @@
       $('#w-rank').classList.toggle('on', !!st.rank);
       $('#w-rank').classList.toggle('due', !!st.rankDue); // paso obligatorio cada 2 rondas (pedido de Cote, 21 nov)
       if (st.rankDue && !st.runningSince) $('#w-question').innerHTML = `<b>📊 Terminaron ${st.rankEvery || 2} rondas.</b> Antes de la próxima pregunta, despliega el ranking de la ${N.trivia} en pantalla (botón de abajo).`;
+      // La Corona con el ranking desplegado (Cote, 2 ene: «que se vean los botones para seguir en la misma pantalla»): sin el recuadro
+      // «Pulsa Iniciar pregunta…», así «Recoger ranking» queda a la vista con la lista corta
+      $('#w-question').hidden = !!(st.frida && st.rank && !st.runningSince && !st.aviso);
       $('#w-ranklist').hidden = true; // el ranking desplegado va arriba, grande (pedido de Cote, 21 nov)
       const rk = $('#w-rankann');
       const rkKey = st.rank ? JSON.stringify([st.rank, st.rankPlayers, !!(st.crowdWinner || st.winner)]) : '';
-      if (rk.dataset.k !== rkKey) { rk.dataset.k = rkKey; rk.innerHTML = st.rank ? window.rankAnnHtml(st.rank, st.rankPlayers, !!(st.crowdWinner || st.winner), N.laTrivia) : ''; window.fitRankNames(rk); } // nombres completos: se achica la letra, no se cortan
-      $('#w-clock').disabled = step !== 2 || !!st.rankDue;
+      if (rk.dataset.k !== rkKey) { rk.dataset.k = rkKey; rk.innerHTML = st.rank ? window.rankAnnHtml(st.rank, st.rankPlayers, !!(st.crowdWinner || st.winner), N.laTrivia, st.frida ? 3 : 0) : ''; window.fitRankNames(rk); } // nombres completos: se achica la letra, no se cortan
+      $('#w-clock').disabled = step !== 2 || !!st.rankDue || !!st.aviso;
+      // Aviso entre turnos (Cote, 2 ene): «Se le acabó el tiempo a…» / «¡… completó La Corona de Frida!» unos segundos en las
+      // pantallas; mientras tanto «Iniciar pregunta» espera. Al final de La Corona, el tercer lugar antes del ganador.
+      if (st.aviso) {
+        const a = st.aviso;
+        $('#w-question').innerHTML = `<div class="w-aviso"><small>${a.kind === 'corona' ? '🎉 En pantalla: ¡completó la corona!' : '⏱ En pantalla: se acabó el tiempo'}</small><b>${esc(a.name)}</b><span>✔ ${a.hits} ${a.hits === 1 ? 'correcta' : 'correctas'} · ✘ ${a.misses} ${a.misses === 1 ? 'incorrecta' : 'incorrectas'} · ¡Felicitaciones!</span>${a.next ? `<i>En unos segundos: turno de ${esc(a.next)}</i>` : ''}</div>`;
+        $('#w-show').disabled = true;
+      } else if (st.tercero) {
+        const t = st.tercero;
+        $('#w-question').innerHTML = `<div class="w-aviso"><small>🥉 En pantalla: el tercer lugar</small><b>${esc(t.name)}</b><span>✔ ${t.hits} · ✘ ${t.misses} · después, el ganador</span></div>`;
+      }
       $('#w-undo').disabled = !st.canUndo;
       $('#w-back').disabled = !st.canUndo; // a la vista junto a los botones del paso (pedido de Cote, 27 nov): vuelve 1 paso con el tiempo pausado
       $('#w-undo').hidden = !!st.crowdWinner; // con el ganador (ya sin «Aceptar»), «Un paso atrás» sigue a mano por si fue un error
@@ -585,6 +605,7 @@
     // en pantalla, en el GC quedan el marcador y los logos y, abajo, el GC con lo que estamos jugando (Cote, 1 ene).
     // En OBS el fondo es transparente; en el tablero, el del tablero mexicano (tema-mexicana.css, #corona).
     const CR_LOGOS = { kennedy: 'logo-kennedy.png', frida: 'logo-frida.png' };
+    const CR_RING = { s: 1.2, x: 491.4, y: 30 }; // el círculo de flores: escala y esquina (tema-mexicana.css, #corona .crn-ring)
     const crFit = () => {
       const box = $('#corona'); if (!box) return;
       const k = Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -603,18 +624,21 @@
       const pi = res ? res.turn : st.turn; const p = st.players[pi] || st.players[0];
       const curLi = res ? res.li : p.active && (onGC || full) ? p.current : -1;
       const n = st.letters.length;
+      // La corona mucho más grande (Cote, 2 ene: «La corona de Frida tiene que ser mucho más grande. En el juego me refiero.»):
+      // CR_RING dice dónde va el círculo de flores (antes 781×786 en 570.7, 127.4; ahora ×1,2) y las pantallitas van sobre él
+      const K = CR_RING.s;
       const dots = st.letters.map((ch, i) => {
         const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
-        const x = 82.6 + 0.914 * (960 + 350 * Math.cos(a)); const y = 79 + 0.914 * (496 + 350 * Math.sin(a));
+        const x = CR_RING.x + K * (389.3 + 319.9 * Math.cos(a)); const y = CR_RING.y + K * (404.9 + 319.9 * Math.sin(a));
         const stt = p.status[i]; const cur = i === curLi;
         const fill = stt === 'hit' ? '#12924a' : stt === 'miss' ? '#d7202f' : '#e4007c';
-        const r = cur ? 64 : 51.2;
-        return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="${cur ? '#ffc51f' : '#fff3dc'}" stroke-width="${cur ? 7.3 : 3.7}" filter="url(#crn-s)"/>
-          <ellipse cx="${x.toFixed(1)}" cy="${(y - (cur ? 32 : 25.6)).toFixed(1)}" rx="${cur ? 39.7 : 31.7}" ry="${cur ? 16.6 : 13.3}" fill="#fff" opacity=".16"/>
-          <text x="${x.toFixed(1)}" y="${(y + (cur ? 23.7 : 18.9)).toFixed(1)}" font-family="Alfa Slab One, Georgia, serif" font-size="${cur ? 67.6 : 54}" text-anchor="middle" fill="#ffe14a" stroke="#5a0030" stroke-opacity=".5" stroke-width="1.4" paint-order="stroke">${esc(ch)}</text></g>`;
+        const r = (cur ? 64 : 51.2) * K; const f = (v) => (v * K).toFixed(1);
+        return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" stroke="${cur ? '#ffc51f' : '#fff3dc'}" stroke-width="${f(cur ? 7.3 : 3.7)}" filter="url(#crn-s)"/>
+          <ellipse cx="${x.toFixed(1)}" cy="${(y - (cur ? 32 : 25.6) * K).toFixed(1)}" rx="${f(cur ? 39.7 : 31.7)}" ry="${f(cur ? 16.6 : 13.3)}" fill="#fff" opacity=".16"/>
+          <text x="${x.toFixed(1)}" y="${(y + (cur ? 23.7 : 18.9) * K).toFixed(1)}" font-family="Alfa Slab One, Georgia, serif" font-size="${f(cur ? 67.6 : 54)}" text-anchor="middle" fill="#ffe14a" stroke="#5a0030" stroke-opacity=".5" stroke-width="1.4" paint-order="stroke">${esc(ch)}</text></g>`;
       }).join('');
       const FLAG = ['g', 'w', 'r']; // bandera de México: verde, blanco (crema) y fucsia (en vez del rojo)
-      const players = `<div class="crn-ps">${st.players.map((c, i) => `<div class="crn-p crn-${FLAG[i % 3]} ${i === (res ? res.turn : st.turn) && !st.finished ? 'crn-c' : ''}">
+      const players = `<div class="crn-ps">${st.players.map((c, i) => `<div class="crn-p crn-${FLAG[i % 3]} ${i === (res ? res.turn : st.turn) && !st.finished && !st.aviso ? 'crn-c' : ''}">
           <b data-timer="${i}" data-fmt="ms">${clockMS(c.remainingMs)}</b><div><i>${esc(c.name)}</i><span><em class="crn-o">✔ ${c.hits}</em><em class="crn-x">✘ ${c.misses}</em>${c.place ? `<small>${esc(c.place)}</small>` : ''}</span></div></div>`).join('')}</div>`;
       const logo = CR_LOGOS[document.body.dataset.venue || ''];
       const logos = `<div class="crn-logos"><img src="krb-stage.svg" alt="">${logo ? `<i></i><img src="${logo}" alt="">` : ''}</div>`;
@@ -629,20 +653,42 @@
       }
       const opts = crown && qtext ? (res ? res.options : st.crowd && st.crowd.options) : null;
       const pasa = res && res.kind === 'pass' && now - res.at >= 900; // «Pasa»: primero las alternativas y luego «PASA» grande
-      const alts = pasa ? '<div class="crn-pasa">PASA</div>' : opts && opts.length ? `<div class="crn-ta">ALTERNATIVAS</div><div class="crn-as">${opts.map((o, i) => {
+      const av = st.aviso;
+      const alts = av ? (crown ? avisoCorona(av) : '') : pasa ? '<div class="crn-pasa">PASA</div>' : opts && opts.length ? `<div class="crn-ta">ALTERNATIVAS</div><div class="crn-as">${opts.map((o, i) => {
         const ok = res && res.kind === 'hit' && res.pick === i; const no = res && res.kind === 'miss' && res.pick === i;
         return `<div class="crn-alt ${ok ? 'ok' : no ? 'no' : ''}"><b>${ok ? '✔' : no ? '✘' : 'ABCD'[i] || i + 1}</b><span>${esc(o)}</span></div>`;
       }).join('')}</div>` : '';
       const qrBox = crown || full ? `<div class="crn-qr">${qr(joinUrl())}<span>Escanea el código QR con tu celular</span></div>` : '';
-      const stage = `<div id="corona" class="${full ? 'crn-full' : 'crn-obs'}">${crown ? `<img class="crn-ring" src="img/corona-frida.webp" alt="">
+      const stage = `<div id="corona" class="${full ? 'crn-full' : 'crn-obs'}${crown ? '' : ' crn-off'}">${crown ? `<img class="crn-ring" src="img/corona-frida.webp" alt="">
         <svg class="crn-letters" viewBox="0 0 1920 1080" width="1920" height="1080"><defs><filter id="crn-s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.7" stdDeviation="3.7" flood-opacity=".55"/></filter></defs>${dots}</svg>
         <div class="crn-title">LA CORONA DE FRIDA</div>` : ''}${players}${qbox}${qrBox}${alts}${logos}</div>`;
       // En el GC, con la corona fuera de pantalla: abajo el GC con lo que estamos jugando (Cote, 1 ene: «tiene que ir siempre el GC. Abajo»)
-      const bar = !full && !crown && !st.rank ? barHTML(st) : '';
+      const bar = !full && !crown && !st.rank ? (av ? barAviso(st) : barHTML(st)) : '';
       // re-dibujo a tiempo: cuando «PASA» reemplaza a las alternativas y cuando termina el resultado
       clearTimeout(crT);
       if (res) { const left = res.at + res.ms - now; const toPasa = res.kind === 'pass' && !pasa ? res.at + 900 - now : left; crT = setTimeout(() => { if (st === curSt) onWheel(st); }, Math.max(30, Math.min(left, toPasa) + 30)); }
-      return stage + bar;
+      return stage + bar + (av && av.kind === 'corona' ? papelitos(av.at) : '');
+    };
+    // Aviso entre turnos (Cote, 2 ene): «Se le acabó el tiempo a Juanito, completó tantas positivas, tantas negativas.
+    // Felicitaciones. Y cambia a los 3 segundos» (El Rosko y La Corona); en La Corona, al completar las cinco, «¡… completó La
+    // Corona de Frida!» con papelitos. Con la corona en pantalla va a la derecha (donde van las alternativas y «PASA»); en el GC,
+    // sin la corona, en el GC de abajo.
+    const cuenta = (a) => `✔ ${a.hits} ${a.hits === 1 ? 'correcta' : 'correctas'} · ✘ ${a.misses} ${a.misses === 1 ? 'incorrecta' : 'incorrectas'}`;
+    const avisoCorona = (a) => (a.kind === 'corona'
+      ? `<div class="crn-aviso crn-aviso-full"><b>¡${esc(a.name)}</b><small>completó La Corona de Frida!</small><span>${cuenta(a)}</span><em>¡Felicitaciones!</em></div>`
+      : `<div class="crn-aviso"><small>Se le acabó el tiempo a</small><b>${esc(a.name)}</b><span>${cuenta(a)}</span><em>¡Felicitaciones!</em></div>`);
+    const barAviso = (st) => {
+      const a = st.aviso; const N = nm(st);
+      const main = a.kind === 'corona' ? `¡${a.name} completó ${N.game}!` : `Se le acabó el tiempo a ${a.name}`;
+      return `<div id="vg" class="on rk-bar rk-aviso th-${esc(document.body.dataset.venue || 'frida')}"><div class="vg-bar">
+        <div class="vg-tag"><small>${a.kind === 'corona' ? '¡Felicitaciones!' : 'Se acabó el tiempo'}</small><b>${esc(N.game)}</b></div>
+        <div class="vg-main"><b style="--n:${main.length}">${esc(main)}</b><span>${cuenta(a)} · ¡Felicitaciones!</span></div>
+        <div class="vg-side score"><small>${a.kind === 'corona' ? 'Correctas' : 'Tiempo'}</small><b>${a.kind === 'corona' ? `${a.hits} de ${st.letters.length}` : '0:00'}</b></div></div></div>`;
+    };
+    // Papelitos de celebración (no banderitas) que caen por toda la pantalla; siempre los mismos (así no se reinician al redibujar)
+    const papelitos = (seed) => {
+      const colors = ['#e4007c', '#ffb400', '#00a6a6', '#2e9e4f', '#d7263d', '#fff3dc'];
+      return `<div class="confetti crn-papel" data-at="${seed}">${Array.from({ length: 70 }, (_, i) => `<i style="left:${((i * 37) % 100).toFixed(1)}%;background:${colors[i % colors.length]};animation-delay:${((i * 13) % 20) / 10}s;animation-duration:${(2.6 + ((i * 7) % 10) / 4).toFixed(2)}s"></i>`).join('')}</div>`;
     };
     // El GC de abajo con lo que estamos jugando (El Rosko y La Corona de Frida, cuando la rueda no está en pantalla)
     const barHTML = (st) => {
@@ -711,6 +757,7 @@
           wonBy = `${key}|gone`;
           $('#pw').innerHTML = full ? `<div id="fb"><div class="fb-idle"><b><i>KRB Stage</i> Sala de juegos</b><div class="fb-idle-qr">${qr(joinUrl())}</div>
             <small>Escanea el código QR con tu celular y prepárate</small></div></div>` : '';
+          if (!full && window.gcSalaFin) window.gcSalaFin($('#pw')); // terminó todo (también la Trivia): el GC pasa a la sala de juegos (Cote, 2 ene)
         };
         if (left <= 0) { if (wonBy !== `${key}|gone`) gone(); return; }
         // La «tómbola» antes del nombre (pedido de Cote, 24 nov): redoble y los mejores pasando, cada vez más lento
@@ -744,6 +791,21 @@
           : `<div class="rosco-winlow"><span class="rosco-winlow-tag">${window.sinEmoji(`🏅 Ganó la ${nm(st).trivia}`)}</span><b style="--n:${cw.name.length}">${esc(cw.name)}</b><small>${cw.score} puntos · ¡Felicitaciones!</small></div>`;
         return;
       }
+      // La Corona de Frida (Cote, 2 ene: «tercero y luego el ganador»): primero el tercer lugar, unos segundos, y después el ganador
+      if (st.tercero && !st.winner) {
+        const full = document.body.classList.contains('full');
+        const t = st.tercero; const key = `ter|${t.at}`;
+        clearTimeout(winTimer); clearTimeout(shrinkTimer);
+        document.body.classList.remove('corona-on'); crKey = '';
+        if (wonBy === key) return;
+        wonBy = key;
+        if (sfx.aqui(full)) sfx.play('hit');
+        const sub = `${cuenta(t)} · ${clockMS(t.left)} guardados`;
+        $('#pw').innerHTML = full ? `<div class="win-screen crn-ter"><div class="win-card"><span class="win-trophy">🥉</span><span class="win-text">3.er lugar de ${esc(nm(st).game)}</span><span class="win-name" style="--n:${t.name.length}">${esc(t.name)}</span>
+              <span class="win-sub">${sub}</span></div></div>`
+          : `<div class="rosco-winlow crn-ter"><span class="rosco-winlow-tag">${window.sinEmoji(`🥉 3.er lugar · ${nm(st).game}`)}</span><b style="--n:${t.name.length}">${esc(t.name)}</b><small>${sub}</small></div>`;
+        return;
+      }
       if (st.winner) {
         // Rosko completo: se retira todo y queda solo la felicitación, en grande
         // Ganador aceptado, en OBS: la felicitación baja a un cartel al centro para dejar ver a la persona
@@ -766,13 +828,13 @@
         const key = st.winner.name + (low ? (st.winAccepted ? '|ok' : '|low') : '');
         if (low && wonBy !== key) {
           wonBy = key;
-          $('#pw').innerHTML = `<div class="rosco-winlow ${st.winAccepted ? '' : 'hold'}"><span class="rosco-winlow-tag">${window.sinEmoji(`🏆 ${st.winner.full ? 'Completó el rosko' : `Ganó ${nm(st).game}`}`)}</span><b style="--n:${st.winner.name.length}">${esc(st.winner.name)}</b>${window.placeTag(st.winner.place, 'pw-place')}<small>¡Felicitaciones!</small></div>`;
+          $('#pw').innerHTML = `<div class="rosco-winlow ${st.winAccepted ? '' : 'hold'}${st.frida ? ' crn-winlow' : ''}">${st.frida ? window.coronaMini('crn-wl') : ''}<span class="rosco-winlow-tag">${window.sinEmoji(`🏆 ${st.winner.full ? 'Completó el rosko' : `Ganó ${nm(st).game}`}`)}</span><b style="--n:${st.winner.name.length}">${esc(st.winner.name)}</b>${window.placeTag(st.winner.place, 'pw-place')}<small>¡Felicitaciones!</small></div>`;
         } else if (wonBy !== key) {
           wonBy = key;
           const colors = ['#ff4fa3', '#ff9a3d', '#ffe14d', '#3fe08f', '#35c6ff', '#9b5cff'];
           const confetti = Array.from({ length: 60 }, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${colors[i % colors.length]};animation-delay:${(Math.random() * 3).toFixed(2)}s;animation-duration:${(3 + Math.random() * 3).toFixed(2)}s"></i>`).join('');
           $('#pw').innerHTML = `<div class="win-screen"><div class="confetti">${confetti}</div>
-            <div class="win-card"><span class="win-trophy">🏆</span><span class="win-name" style="--n:${st.winner.name.length}">${esc(st.winner.name)}</span>${window.placeTag(st.winner.place, 'win-place')}
+            <div class="win-card${st.frida ? ' crn-wincard' : ''}">${st.frida ? window.coronaMini('crn-win') : '<span class="win-trophy">🏆</span>'}<span class="win-name" style="--n:${st.winner.name.length}">${esc(st.winner.name)}</span>${window.placeTag(st.winner.place, 'win-place')}
               <span class="win-text">${st.winner.full ? '¡Completaste el rosko!' : `¡Ganaste ${nm(st).game}! ${st.winner.hits} aciertos`}</span><span class="win-sub">¡Felicitaciones!</span></div></div>`;
         }
         return;
@@ -791,7 +853,7 @@
             <span class="obs-score"><b class="ok">✔ ${c.hits}</b> <b class="ko">✘ ${c.misses}</b></span></div>`).join('')}</div>
           ${onGC ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
           ${st.rank ? `<div class="obs-side obs-rankside ${onGC ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : onGC ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : st.extra ? `<div class="obs-side">${extraCard(st)}</div>` : ''}
-          ${flashCard(st)}${!onGC && !st.rank && !st.extra && !document.body.classList.contains('full') ? barHTML(st) : ''}`; // El Rosko fuera de pantalla: abajo el GC con lo que estamos jugando (Cote, 1 ene)
+          ${flashCard(st)}${!onGC && !st.rank && !st.extra && !document.body.classList.contains('full') ? (st.aviso ? barAviso(st) : barHTML(st)) : ''}`; // El Rosko fuera de pantalla: abajo el GC con lo que estamos jugando (Cote, 1 ene)
         // La pregunta a la izquierda, justo bajo el marcador (Cote, 1 ene: el lado derecho libre para el animador; tema-rosco.css)
         { const oc = $('#pw .obs-corner'); const sd = $('#pw .obs-side:not(.obs-rankside)'); if (oc && sd && innerWidth / innerHeight >= 1.5) {
           sd.style.top = `${Math.round(oc.getBoundingClientRect().bottom + innerHeight * 0.03)}px`;
@@ -808,15 +870,15 @@
       rankV.hide();
       // Sin pregunta ni respuesta en pantalla (pedido de Cote): el título crece y ocupa el espacio de arriba, con letras de
       // colores que se mueven; al iniciar la pregunta vuelve a su tamaño
-      const idle = !st.question && revealLeft(st) <= 0 && !st.extra;
+      const idle = !st.question && revealLeft(st) <= 0 && !st.extra && !st.aviso;
       const fun = [...String(st.name)].map((ch, i) => (ch === ' ' ? '<i class="sp"> </i>' : `<i style="--i:${i}">${esc(ch)}</i>`)).join('');
       $('#pw').classList.toggle('pw-idle', idle);
       // Instrucciones antes de empezar (pedido de Cote)
       const started = !!st.runningSince || st.players.some((c) => c.status.some((x) => x !== 'pending'));
       $('#pw').classList.toggle('pw-howto-on', idle && !started);
       $('#pw').innerHTML = `<h1 class="pw-title"><span class="pw-plain">${esc(st.name)}</span><span class="pw-fun" aria-hidden="true">${fun}</span>${started ? '' : '<small class="pw-howto">Elegimos 3 participantes al azar entre los inscritos</small>'}</h1>
-        <div class="pw-text">${revealCard(st, 'pw-reveal')}${st.question ? `<div class="pw-question ${qLen(st.question)}">${esc(st.question)}</div>` : st.extra ? `<div class="pw-question pw-extra ${qLen(st.extra.q)}"><small>Pregunta extra · ${esc(st.extra.name)}</small>${esc(st.extra.q)}</div>` : ''}</div>
-        <div class="wheels n${st.players.length}">${st.players.map((_, i) => `<div class="wheel-box ${i === st.turn && !st.finished ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join('')}</div>
+        <div class="pw-text">${revealCard(st, 'pw-reveal')}${st.aviso ? `<div class="pw-question pw-aviso"><small>Se le acabó el tiempo a</small><b>${esc(st.aviso.name)}</b><span>${cuenta(st.aviso)} · ¡Felicitaciones!</span></div>` : st.question ? `<div class="pw-question ${qLen(st.question)}">${esc(st.question)}</div>` : st.extra ? `<div class="pw-question pw-extra ${qLen(st.extra.q)}"><small>Pregunta extra · ${esc(st.extra.name)}</small>${esc(st.extra.q)}</div>` : ''}</div>
+        <div class="wheels n${st.players.length}">${st.players.map((_, i) => `<div class="wheel-box ${i === st.turn && !st.finished && !st.aviso ? 'on' : 'off'}">${wheelSVG(st, i)}</div>`).join('')}</div>
         ${st.rank ? `<div class="pw-rankwrap">${rankHTML(st, 'pw-rank')}</div>` : ''}`;
       window.fitOneLine($('#pw .pw-howto')); // las instrucciones en una línea (pedido de Cote)
       scheduleRevealEnd(st);

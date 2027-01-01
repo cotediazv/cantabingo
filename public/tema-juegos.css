@@ -458,3 +458,7 @@ html.t2 #gv .gv-intro.gv-k-carrera::before { display: none; }
    cuadro negro hasta el 80 % del ancho, porque mandaban el ancho del cuadro del GC, 80vw, y el de la imagen, 16vh) */
 html #gv.gv-gc .gv-intro.gv-k-carrera { width: auto; margin-left: 0; justify-self: stretch; transform: none; }
 html #gv.gv-gc .gv-intro.gv-k-carrera .gv-art { width: auto; }
+/* La gran final en el GC (Cote, 2 ene: nombres largos cortados en la franja): cada nombre en una línea, sin cortarse; la letra la
+   achica fitDuel (vote-ui.js) hasta que los dos nombres y la frase quepan */
+html.t2 #vg .vg-main > b.vg-duel { overflow: visible; }
+html.t2 #vg .vg-main > b.vg-duel .vd-n { display: inline-block; font-style: normal; white-space: nowrap; }

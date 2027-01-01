@@ -13,8 +13,10 @@ window.yJoin = (a) => { a = a || []; return a.length < 2 ? a.join('') : `${a.sli
 // Lugar donde está el concursante, bajo su nombre (pedido de Cote, 26 nov: «mostrar bajo el nombre del concursante en
 // Kennedy en qué lugar está»); en el diseño nuevo, sin el emoji
 window.placeTag = (p, cls) => { if (!p) return ''; const ic = window.sinEmoji ? window.sinEmoji('📍') : '📍'; return `<span class="c-place${cls ? ` ${cls}` : ''}">${ic ? `${ic} ` : ''}${esc(p)}</span>`; };
-window.rankAnnHtml = (rank, players, final, title = 'la Trivia del Rosko') => `<div class="panel ann rank-ann"><small>📣 En pantalla ahora</small><span class="ann-t">🏅 Ranking de ${esc(title)} · ${final ? 'resultados finales' : 'resultados parciales'}</span>
-  ${rank.length ? `<ol class="rank-ann-list">${rank.map((t, i) => `<li class="${i < 3 ? 'top' : ''}"><em>${i + 1}.º</em><b>${esc(t.name)}</b><i>${t.score} pts</i></li>`).join('')}</ol>` : '<span class="ann-l">Todavía nadie suma puntos</span>'}
+// top (La Corona de Frida; Cote, 2 ene: «Haz una lista más simple.» «El nombre en una línea, que se vean los botones para seguir en la
+// misma pantalla.» «Que salgan los tres primeros y listo nomás. En el control del animador.»): solo los primeros, en una lista corta
+window.rankAnnHtml = (rank, players, final, title = 'la Trivia del Rosko', top = 0) => `<div class="panel ann rank-ann${top ? ' rank-ann-corta' : ''}"><small>📣 En pantalla ahora</small><span class="ann-t">🏅 Ranking de ${esc(title)} · ${final ? 'resultados finales' : 'resultados parciales'}</span>
+  ${rank.length ? `<ol class="rank-ann-list">${(top ? rank.slice(0, top) : rank).map((t, i) => `<li class="${i < 3 ? 'top' : ''}"><em>${i + 1}.º</em><b>${esc(t.name)}</b><i>${t.score} pts</i></li>`).join('')}</ol>` : '<span class="ann-l">Todavía nadie suma puntos</span>'}
   <span class="ann-l">${players} ${players === 1 ? 'persona jugando' : 'personas jugando'}</span></div>`;
 window.annHtml = (title, names, lines = []) => `<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">${esc(title)}</span>${names.map((n) => `<b class="ann-n">${esc(n)}</b>`).join('')}${lines.filter(Boolean).map((l) => `<span class="ann-l">${esc(l)}</span>`).join('')}</div>`;
 // Demo del GC Master: `?como=<token>` muestra el celular de esa persona (de la sala simulada) con una memoria aparte,
@@ -296,6 +298,9 @@ window.marcaMx = (on) => {
   try { localStorage.setItem('mx', on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
   document.querySelectorAll('.g-bingo').forEach((b) => { b.textContent = window.bx('Bingo'); }); // el botón del menú de juegos
   document.querySelectorAll('.g-bingo-i').forEach((b) => { b.textContent = on ? '🌶️' : '🎱'; });
+  // las pantallas ya dibujadas se enteran (Cote, 1 ene: la invitación del GC seguía con los juegos de la sala normal y el título
+  // cortado cuando el aviso de la sala mexicana llegaba después de dibujarla): vuelven a poner sus juegos y a ajustar el título
+  try { window.dispatchEvent(new CustomEvent('mx', { detail: { on } })); } catch (e) { /* navegador sin CustomEvent */ }
 };
 // las letras de lotería llegan después de dibujar: al cargar, se vuelven a ajustar los nombres de las cartas (nunca cortados)
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (window.SALA_MX && window.LOTERIA) window.LOTERIA.ajusta(document.body); });
@@ -1035,7 +1040,8 @@ window.fitRankList = (bs, min = 14) => {
 };
 window.fitRankNames = (root) => {
   if (!root) return;
-  const run = () => root.querySelectorAll('.rank-ann-list, #an-rank ol').forEach((ol) => window.fitRankList([...ol.querySelectorAll('li > b')]));
+  // la lista corta de La Corona (2 ene): cada nombre entero en una línea, y solo se achica el que no cabe
+  const run = () => root.querySelectorAll('.rank-ann-list, #an-rank ol').forEach((ol) => { if (ol.closest('.rank-ann-corta')) ol.querySelectorAll('li > b').forEach((b) => window.fitOneLine(b, 8)); else window.fitRankList([...ol.querySelectorAll('li > b')]); });
   run(); requestAnimationFrame(run);
 };
 window.fitOneLine = (el, min = 9) => {
@@ -1043,6 +1049,19 @@ window.fitOneLine = (el, min = 9) => {
   el.style.fontSize = '';
   let fs = parseFloat(getComputedStyle(el).fontSize) || 20;
   while (el.scrollWidth > el.clientWidth + 1 && fs > min) { fs -= 1; el.style.fontSize = `${fs}px`; }
+};
+// La corona de flores del diseño aprobado de La Corona de Frida, en chico (Cote, 2 ene: «Donde dice, ¿quieres jugar la corona de
+// Frida? Tiene que aparecer una corona de Frida, pues.» «Hablo del GC, hablo de la pantalla, hablo del celular.»): el círculo de
+// flores (img/corona-frida.webp) con las letras F R I D A en pantallitas fucsia con letra amarilla, como en el juego. La usan la
+// inscripción del GC y del tablero (raffle-ui.js), el celular y el ganador. Mide lo que diga su CSS (.crn-mini).
+window.coronaMini = (cls) => {
+  let dots = '';
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / 5;
+    const x = (389.3 + 319.9 * Math.cos(a)).toFixed(1); const y = (404.9 + 319.9 * Math.sin(a)).toFixed(1);
+    dots += `<circle cx="${x}" cy="${y}" r="58" fill="#e4007c" stroke="#fff3dc" stroke-width="5"/><text x="${x}" y="${(+y + 21).toFixed(1)}" font-family="Alfa Slab One, Georgia, serif" font-size="62" text-anchor="middle" fill="#ffe14a" stroke="#5a0030" stroke-opacity=".5" stroke-width="1.6" paint-order="stroke">${'FRIDA'[i]}</text>`;
+  }
+  return `<span class="crn-mini${cls ? ` ${cls}` : ''}" aria-hidden="true"><img src="img/corona-frida.webp" alt=""><svg viewBox="0 0 781 786" preserveAspectRatio="xMidYMid meet">${dots}</svg></span>`;
 };
 // Instrucciones de El Rosko: las usan el panel (wheel-ui.js) y los celulares
 window.ROSCO_HOWTO = [
@@ -1220,7 +1239,9 @@ async function hostConsole(p) {
     $('#win-actions').hidden = !pending || rolling;
     $('#confirmwin').hidden = tied && !tieDone;
     $('#win-actions').classList.toggle('single', tied && !tieDone);
-    $('#confirmwin').textContent = '✔ Confirmar ganador';
+    // «(tirar chaya)» bajo el botón, como recordatorio para el animador (Cote, 2 ene: «debajo del botón, por entre paréntesis,
+    // tirar chaya»), en la Lotería Enchilada; el botón hace lo mismo de siempre
+    { const html = temaMx(st) ? '✔ Confirmar ganador<small class="chaya">(tirar chaya)</small>' : '✔ Confirmar ganador'; if ($('#confirmwin').innerHTML !== html) $('#confirmwin').innerHTML = html; }
     $('#tie-hint').hidden = !(tied && !st.tieWinner);
     $('#win-confirmed').hidden = !confirmed;
     // Pedido de Cote (20 nov): con el ganador aceptado, desaparece todo lo del bingo y queda solo lo que viene (el menú
@@ -1643,9 +1664,9 @@ views.jugar = async (sid) => {
             <p class="pvote-ask">¿Quieres jugar?</p><div class="pact-yesno"><button type="button" class="primary big" data-raffle="1">✅ Sí, quiero jugar</button><button type="button" class="big" data-raffle="0">🙅 No, gracias, prefiero jugar online</button></div>`
           : myName ? `<div class="pvote-win">✅ ¡Confirmado${myRole}!<small>Acércate a nuestro escenario para jugar ${gName}</small></div>`
             // Inscripción abierta (Cote, 26 dic): el botón para anotarse, como en El Festival (textos en INSC_TXT)
-            : r.signup && !iIns ? `${window.inscAsk(gName)}
+            : r.signup && !iIns ? `${r.frida ? window.coronaMini('crn-cel') : ''}${window.inscAsk(gName)}
               <p class="pvote-clock">Quedan <b class="insc-clock" data-end="${inscEnd}">${clockOf(inscEnd)}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(T.note)}</p>`
-              : iIns ? `<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`
+              : iIns ? `${r.frida && r.signup ? window.coronaMini('crn-cel') : ''}<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`
                 : iDeclined ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
                   : r.signupAt && !r.signup && (r.signups || []).length ? `<p class="pvote-ask">${esc(T.closed)}<b>Puedes jugar ${trivia} desde tu celular</b></p>`
                     : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
@@ -2074,6 +2095,12 @@ const sfx = (() => {
     },
     // Reloj: tic y tac secos y fuertes, alternados
     tick: () => { note(1500, 0, 0.05, 'square', 0.4); note(3000, 0, 0.03, 'sine', 0.2); },
+    // Lotería Enchilada, la carta que cae girando en el GC (Cote, 2 ene: «El movimiento de las cartas cuando caen deberían tener
+    // sonido… como va girando, como algo girando»; «y cuando cae, que suena como una moneda de Mario Bros»): un remolino de aire
+    // que gira mientras cae (0,6 s) y, al aterrizar, un «cling» de moneda de videojuego hecho aquí: dos notas cortas de onda
+    // cuadrada que suben (988 y 1319 Hz), la segunda más larga y con caída. Sonidos nuestros, sin audios de afuera.
+    giro: () => swirl(0.62),
+    moneda: () => { note(988, 0, 0.09, 'square', 0.15); note(1319, 0.085, 0.55, 'square', 0.15); },
     tock: () => { note(950, 0, 0.06, 'square', 0.4); note(1900, 0, 0.03, 'sine', 0.2); },
     // Reloj de la votación: tic-tac suave, tipo madera, y una campanita al terminar
     softTick: () => { note(880, 0, 0.07, 'sine', 0.22); note(1760, 0, 0.03, 'sine', 0.06); },
@@ -2111,6 +2138,19 @@ const sfx = (() => {
     const f = ctx.createBiquadFilter(); f.type = q ? 'bandpass' : 'highpass'; f.frequency.value = freq; if (q) f.Q.value = q;
     const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(dest()); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  };
+  // El remolino: ruido por un filtro que sube y baja muy rápido (como algo girando en el aire), cada vez más lento, y que se apaga
+  const swirl = (dur) => {
+    noise(0, 0.01, 0.0001, 1000, 1); // (crea el ruido base)
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 4;
+    f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2400, t + dur * 0.6); f.frequency.exponentialRampToValueAtTime(1100, t + dur);
+    const lfo = ctx.createOscillator(); lfo.frequency.setValueAtTime(11, t); lfo.frequency.linearRampToValueAtTime(5, t + dur);
+    const depth = ctx.createGain(); depth.gain.value = 650; lfo.connect(depth).connect(f.frequency);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.42, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(dest());
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
   };
   const snare = (at, vol) => { noise(at, 0.085, vol, 2200, 0.9); note(210, Math.max(0, at), 0.06, 'triangle', vol * 0.5, 150); };
   const roll = (on) => {
@@ -3183,6 +3223,7 @@ views.escenaSala = async () => {
         if (typeof stop === 'function') stop();
         stop = null;
         app.innerHTML = '';
+        document.body.classList.remove('si-fin'); // (la franja de la sala de juegos al terminar un juego, gcSalaFin)
         if (per) {
           const v = document.body.dataset.venue || 'kennedy';
           document.body.classList.add('gc-screen');

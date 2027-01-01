@@ -2,6 +2,66 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Revisión en vivo sobre la cámara (Cote, 2 ene) — VIGENTE (rama `claude/mx-inicio-corona`)
+
+1. **Inicio del GC con la sala mexicana** (Cote: «¿Y no debería ya estar así?»; «Sí, pues se supone que eso es lo que te había
+   pedido hace rato»): la franja «Te invitamos a jugar en la Sala de juegos» (`views.salaInvita`, `bingo-gc.js`) muestra los seis
+   juegos de la sala mexicana (Lotería Enchilada, El objeto más extraño, La Corona de Frida, Festival del Despecho, La Hora de la
+   Verdad, Karaoke), con papel picado, noche morada y letra de lotería, y el título entero (se achica si no cabe). Causa: la lista se
+   dibujaba una sola vez y el aviso de la sala mexicana llegaba después. Ahora `marcaMx()` avisa a las pantallas ya dibujadas (evento
+   `mx`), la invitación mira la sala abierta al dibujarse y con cada aviso, y vuelve a ajustar el título cuando cargan las letras.
+2. **Motivos en todas las pantallas**: también el sorteo y la votación del próximo juego (GC y tablero: noche morada con papel
+   picado, antes en negro) y las tarjetas del celular (noche morada, antes casi negras).
+3. **La corona en la inscripción** (Cote: «Donde dice, ¿quieres jugar la corona de Frida? Tiene que aparecer una corona de Frida,
+   pues.» «Hablo del GC, hablo de la pantalla, hablo del celular.»): la corona de flores con F R I D A en pantallitas fucsia
+   (`window.coronaMini()` en `app.js`) a la izquierda de la tarjeta de inscripción en el GC y el tablero, y arriba en el celular.
+4. **Concursantes abajo, nunca sobre las cabezas** (Cote: «Los concursantes tienen que aparecer sobre el GC.» «Ya no más sobre las
+   cabezas, pues.» «ponéis los tres, uno al lado del otro, y se van achicando a medida que son muy largos.» «Ordenado, siempre
+   ordenado.»): en el sorteo de concursantes del GC, los tres sorteados en una fila justo encima del papel picado de la tarjeta de
+   abajo (`filaFrida` en `raffle-ui.js`); en el juego, los tres en una fila abajo, a la derecha del QR chico, y con la corona fuera
+   de pantalla, justo sobre las banderitas del GC de abajo. El nombre se achica si es largo, nunca «…». (El Rosko normal sigue con
+   el marcador arriba a la izquierda: Cote no lo pidió.)
+5. **La corona mucho más grande** (Cote: «La corona de Frida tiene que ser mucho más grande. En el juego me refiero.»): 1,2 veces
+   (937×943 en el lienzo de 1920×1080, casi todo el alto); el título pasa arriba a la izquierda, la pregunta debajo y las
+   alternativas (y «PASA») a la derecha, una bajo la otra. Igual en el tablero.
+6. **Aviso al acabarse el tiempo**, en La Corona y en El Rosko (Cote: «no tiene que decir turno de Macarena Hernández
+   inmediatamente. Tiene que decir, se le acabó el tiempo a Juanito, completó tantas positivas, tantas negativas.» «Felicitaciones.
+   Y cambia a los 3 segundos»; «Eso mismo tiene que pasar en el rosco real.»): 3 s con «Se le acabó el tiempo a <nombre>», correctas,
+   incorrectas y «¡Felicitaciones!» (GC: en el GC de abajo; tablero: a la derecha de la corona o en lugar de la pregunta); mientras
+   tanto «Iniciar pregunta» espera (`w.aviso`, `AVISO_MS` en `wheel.js`). Si era el último, después sigue lo de siempre.
+7. **Completar las cinco** (Cote: «tienes que hacer una celebración, tirar papelitos… Completó la corona de Frida.» «Y luego,
+   felicitaciones… El turno de María José López.»): 4 s con papelitos y «¡<nombre> completó La Corona de Frida!» (no gana al tiro).
+8. **Tercero y luego el ganador** (Cote: «No, tercero y luego el ganador.»): al terminar, primero el tercer lugar 6 s (correctas,
+   incorrectas y tiempo guardado) y después el ganador con festejo, solos por tiempo (el ganador de La Corona nunca tuvo botón).
+9. **Control del animador, ranking corto** (Cote: «Haz una lista más simple.» «El nombre en una línea, que se vean los botones para
+   seguir en la misma pantalla.» «Que salgan los tres primeros y listo nomás.»): solo en La Corona, los 3 primeros, cada nombre en
+   una línea, sin el aviso que tapa en `/animador`; el GC y el tablero no cambian.
+10. **Corona en el ganador** (Cote: «Cuando salga el ganador de la corona, haya una corona en el GC»): sobre el nombre en la tarjeta
+    grande y a su izquierda en el cartel de abajo.
+11. **Sin «Premio mayor» al final** (Cote: «ya no es necesario que salga para anunciar premio mayor, porque ya a esa altura ya dimos
+    los ganadores»): en La Corona, el cuadro se va al pasar a los resultados del público y al ranking (El Rosko igual).
+12. **Lotería: QR fucsia** (Cote: «el QR debería ser color fucsia, man»): el recuadro del QR del GC en #e4007c (se lee: jsQR).
+13. **Lotería: sonido de la carta que cae** (Cote: «como va girando, como algo girando»; «cuando cae, que suena como una moneda de
+    Mario Bros»): un remolino mientras cae y una moneda (988 y 1319 Hz, onda cuadrada) al aterrizar, hechos con `sfx`; solo en el GC.
+14. **«(tirar chaya)»** (Cote: «debajo del botón, por entre paréntesis, tirar chaya. Tanto en el rosco como en la corona de Frida.»):
+    bajo «✔ Confirmar ganador» de la Lotería y bajo «🏆 Revelar al gran ganador» (el premio del público) de El Rosko y La Corona;
+    el ganador del juego sale solo, sin botón.
+15. **Lotería sin «cartón completo» al final** y 20. **sin la cortina de KRB Stage antes del ganador** (Cote: «Sin cartón completo
+    al final»; «que no aparezca KRB Stage encima, por favor. Nunca.»): ver `docs/gc-y-obs.md`.
+16. **Al terminar un juego, el GC pasa a la sala de juegos** (Cote: «Y al terminar un juego, tiene que mantenerse el GC y cambiar a
+    la sala de juegos.»): Lotería/bingo (15 s después de confirmar) y El Rosko/La Corona (después del ganador del público) ponen la
+    franja de la invitación en vez de dejar el GC en blanco (`window.gcSalaFin`).
+18. **Gran final de El objeto más extraño y del Festival** (Cote: «Ojo en el GC al momento de hacer el desempate entre el primero y
+    segundo»): cada nombre en una línea y la letra se achica hasta que los dos nombres y la frase quepan en la franja (`fitDuel`).
+19. **«Festival del Despecho» grande** en la pestaña fucsia del GC (Cote: «tiene que ser más grande en el GC»); el estado, más chico.
+17. **El objeto más extraño, tablero con los sorteados** (Cote: «Y ya los participantes están al lado derecho. Entonces, a este lado
+    tiene que salir el objeto más extraño o algo. No sé, po, una compilación de imágenes locas.»; aprobado para publicar: «Publica las
+    dos»): a la izquierda, un collage animado de objetos locos (láminas de la Lotería Enchilada que son objetos: la chancla, la piñata,
+    la máscara, el molcajete, el cántaro, el trompo del pastor, la calavera y la torta, y dos monitos de relleno), cada uno inclinado,
+    entra con un salto y después flota; arriba «¡Ellos participan!» y abajo «Prepárense para mostrar su objeto», enteros. La lista y el
+    QR de la derecha quedan igual. Solo en la sala mexicana (`collageHTML` en `vote-ui.js`).
+- Pruebas: `test/api/corona-frida.test.js` (avisos, 3 s, tercer lugar, paneles) y `test/api/sala-mexicana-2ene.test.js`.
+
 ## La Corona de Frida (Cote, 1 ene) — VIGENTE (rama `claude/corona-de-frida`, sin publicar)
 
 - **Nombre** (Cote, 1 ene: «Ojo que me metí al rosco y todavía se llama el rosco, po. Se llama la corona de Frida.»): el juego

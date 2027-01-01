@@ -228,7 +228,7 @@
     };
     let isDes = false; // sorteo de ¿Quién quiere ser ganador?: un participante a la vez (hasta 4)
     let PL = {}; // dónde está cada sorteado
-    const list = (names) => { $('#rf-list').classList.remove('rf-des'); $('#rf-list').innerHTML = names.map((n, i) => `<span><b>${i + 1}</b>${esc(n)}${window.placeTag(PL[n], 'rf-lplace')}</span>`).join(''); };
+    const list = (names) => { $('#rf-list').classList.remove('rf-des'); $('#rf-list').innerHTML = names.map((n, i) => `<span><b>${i + 1}</b><i class="rf-nm">${esc(n)}</i>${window.placeTag(PL[n], 'rf-lplace')}</span>`).join(''); };
     const reveal = (st, celebrate) => {
       const des = st.game === 'desafio'; const at = st.picked.indexOf(st.roll.winner);
       const kick = st.mode === 'tie' ? (st.roll.game === 'rosco' ? '🏆 ¡Ganador de El Rosko!' : window.bx('🏆 ¡Ganador del bingo!')) : des ? (at > 0 ? `🎉 Reemplazo · participante ${at + 1} de 4` : '🎉 Primer participante') : `🎉 ¡A jugar ${st.frida ? 'La Corona de Frida' : 'El Rosko'}!`; // sala mexicana: La Corona de Frida (Cote, 1 ene)
@@ -244,6 +244,7 @@
       if (!st || !$('#rf-title')) return; // la pantalla ya pasó a otro juego mientras llegaba la respuesta
       isDes = st.mode !== 'tie' && st.game === 'desafio';
       PL = st.places || {};
+      $('#rf').classList.toggle('rf-frida', st.mode !== 'tie' && !!st.frida); // La Corona: los sorteados en fila, sobre las banderitas (filaFrida)
       $('#rf-title').textContent = st.mode === 'tie' ? 'Desempate' : isDes ? '¿Quién quiere ser ganador? · Sorteo' : 'Sorteo de concursantes';
       // Inscripción desde el celular (Cote, 26 dic: como en El Festival): llamado con el reloj (el QR va en la esquina); si se inscribieron
       // más que los cupos, «Inscripciones cerradas · Sorteamos a los N que participan»; la tómbola es la de El Festival
@@ -260,7 +261,7 @@
         $('#rf-stage').dataset.i = iSig;
         const end = Date.now() + ((st.clockUntil || 0) - st.now);
         if (st.signup) {
-          $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones abiertas</span><span class="rf-name small">${isDes ? esc(gName) : `¿Quieres jugar ${esc(gName)}?`}</span>
+          $('#rf-stage').innerHTML = `<div class="rf-card rf-insc${st.frida ? ' rf-crn' : ''}">${st.frida ? window.coronaMini('crn-insc') : ''}<span class="rf-kicker">Inscripciones abiertas</span><span class="rf-name small">${isDes ? esc(gName) : `¿Quieres jugar ${esc(gName)}?`}</span>
             <span class="rf-sub">Inscríbete desde tu celular · <b class="insc-clock" data-end="${end}">${window.clockOf(end)}</b> · ${(st.signups || []).length} ${(st.signups || []).length === 1 ? 'inscrito' : 'inscritos'}</span></div>`; // el QR ya está en la esquina (sin información duplicada)
         } else if (st.overflow) {
           $('#rf-stage').innerHTML = `<div class="rf-card rf-insc"><span class="rf-kicker">Inscripciones cerradas</span><span class="rf-name small">${isDes ? (st.picked.length ? 'Sorteamos al reemplazo' : 'Sorteamos al participante') : `Sorteamos a los ${st.need} que participan`}</span><span class="rf-sub">Se inscribieron ${st.pending} personas</span></div>`;
@@ -311,7 +312,24 @@
       tick();
     };
     await poll();
-    const timer = setInterval(() => { poll(); fitSmall(); }, 700); // también cuando ya cargaron las letras (la de lotería es más ancha)
-    return () => { clearInterval(timer); clearTimeout(spin); sfx.tombola(false); document.body.classList.remove('obs', 'raffle-screen'); };
+    // La Corona de Frida en el GC (Cote, 2 ene: «Los concursantes tienen que aparecer sobre el GC… Ya no más sobre las cabezas»;
+    // «La parte superior a donde están las banderitas, ponéis los tres, uno al lado del otro, y se van achicando a medida que son
+    // muy largos»): los sorteados van en una fila pareja justo encima del papel picado de la tarjeta de abajo; cada nombre en una
+    // línea, achicado si es largo (nunca cortado). Nada arriba ni al medio de la pantalla.
+    const filaFrida = () => {
+      const rf = $('#rf'); const ls = $('#rf-list'); const card = $('#rf-stage .rf-card');
+      if (!rf || !ls) return;
+      const on = rf.classList.contains('rf-frida') && document.documentElement.classList.contains('mx') && !document.body.classList.contains('full');
+      if (!on || !card) { ls.style.top = ''; ls.style.left = ''; ls.style.width = ''; return; }
+      const r = card.getBoundingClientRect();
+      ls.style.left = `${Math.round(r.left)}px`; ls.style.width = `${Math.round(r.width)}px`;
+      ls.style.top = `${Math.round(r.top - innerHeight * 0.074 - ls.offsetHeight - innerHeight * 0.008)}px`; // sobre el papel picado (7,4 vh)
+      ls.querySelectorAll('.rf-nm').forEach((x) => window.fitOneLine(x, 10));
+    };
+    new MutationObserver(() => requestAnimationFrame(filaFrida)).observe($('#rf-stage'), { childList: true, subtree: true });
+    new MutationObserver(() => requestAnimationFrame(filaFrida)).observe($('#rf-list'), { childList: true });
+    addEventListener('resize', filaFrida);
+    const timer = setInterval(() => { poll(); fitSmall(); filaFrida(); }, 700); // también cuando ya cargaron las letras (la de lotería es más ancha)
+    return () => { clearInterval(timer); removeEventListener('resize', filaFrida); clearTimeout(spin); sfx.tombola(false); document.body.classList.remove('obs', 'raffle-screen'); };
   };
 })();

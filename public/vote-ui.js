@@ -9,7 +9,14 @@
   // Número del participante (orden en que se anotó), para que el animador pueda decir «la número 3»
   const badge = (x) => (x ? `<u class="v-no">${x}</u>` : '');
   const nm = (p) => `${badge(p.no)}${esc(p.name)}`;
-  const versus = (st) => st.final.players.map((p) => esc(p.name)).join(' <em>vs</em> ');
+  // Collage de objetos locos (El objeto más extraño, sala mexicana): láminas de la Lotería que son objetos (la chancla, la piñata,
+  // la máscara, el molcajete, el cántaro, el trompo del pastor, la calavera y la torta) y dos monitos de relleno;
+  // cada uno en su lugar, inclinado, entra con un salto y después flota (tema-mexicana.css, .oc-*)
+  const OC = [['img/loteria/35.webp', 3, 6, 17, -9], ['img/loteria/11.webp', 23, 1, 17, 6], ['img/loteria/28.webp', 43, 7, 17, -5], ['img/loteria/40.webp', 63, 0, 17, 8], ['img/loteria/relleno/tabasco.webp', 84, 10, 12, 12],
+    ['img/loteria/relleno/guitarra.webp', 1, 53, 12, -12], ['img/loteria/43.webp', 15, 48, 17, -6], ['img/loteria/47.webp', 35, 53, 17, 7], ['img/loteria/25.webp', 55, 47, 17, -8], ['img/loteria/34.webp', 75, 52, 17, 5]];
+  const collageHTML = (s) => `<div class="oc-wall">${OC.map(([src, x, y, w, r], i) => `<img class="oc-i" src="${src}" alt="" style="--x:${x}%;--y:${y}%;--w:${w}%;--r:${r}deg;--d0:${(i * 0.09).toFixed(2)}s;--d:${(0.6 + (i % 5) * 0.35).toFixed(2)}s;--t:${(2.6 + (i % 3) * 0.5).toFixed(1)}s">`).join('')}</div>
+    <b class="oc-cap">${esc(s.main)}</b><span class="oc-sub">${esc(s.sub)}</span>`;
+  const versus = (st) => st.final.players.map((p) => `<i class="vd-n">${esc(p.name)}</i>`).join(' <em>vs</em> '); // cada nombre en su recuadro (así se mide entero)
   const CELEBRATE_MS = 6000;
   // Reloj del llamado a participar: cada pantalla lo lleva con su propia hora, a partir de lo que dice el servidor
   let clockEnd = 0;
@@ -402,7 +409,17 @@
     let swap = null;
     let sceneKey = '';
     // Diseño nuevo: los nombres van siempre enteros; si con la letra nueva alguno no cabe en su línea, se achica
-    const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b, #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); };
+    // La gran final (Cote, 2 ene: «Ojo en el GC al momento de hacer el desempate entre el primero y segundo»: los nombres largos en
+    // tres líneas, uno cortado, y la frase cortada abajo): cada nombre en una línea y la letra se achica hasta que los dos nombres
+    // y la frase quepan enteros en la franja («Ordenado, siempre ordenado»)
+    const fitDuel = () => {
+      const d = $('#vg .vg-main > b.vg-duel'); if (!d) return;
+      const main = d.parentElement; d.style.fontSize = '';
+      let f = parseFloat(getComputedStyle(d).fontSize) || 40;
+      const over = () => d.scrollWidth > d.clientWidth + 1 || main.scrollHeight > main.clientHeight + 1 || Array.prototype.some.call(d.querySelectorAll('.vd-n'), (x) => x.offsetWidth > d.clientWidth + 1);
+      for (let i = 0; i < 60 && over() && f > 10; i++) { f *= 0.95; d.style.fontSize = `${f.toFixed(1)}px`; }
+    };
+    const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b:not(.vg-duel), #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); fitDuel(); };
     const snd = votoSonidos('#vg'); // los mismos sonidos del tablero (Cote, 1 ene)
     const stop = follow((st, celebrating, first) => {
       snd.paint(st, first);
@@ -415,7 +432,7 @@
         ? `<div class="vg-list"><small>Inscritos <b>${st.players.length}/${st.max}</b></small>${st.players.map((p) => `<div><p><b>${nm(p)}</b>${p.thing ? `<span>${esc(p.thing)}</span>` : ''}</p></div>`).join('')}</div>` : '';
       const html = celebrating ? '' : `${s.notes ? `<div class="vk-card">${notesHTML(st, 'vk-notes')}</div>` : ''}${s.list ? `<div class="vk-card"><ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}${s.tie ? `<div class="vk-card vk-tie"><b>${esc(s.tie.title)}</b><span>${esc(s.tie.why)}</span></div>` : ''}${roster}${s.qr || true ? `<div class="vg-qr">${qr(joinUrl())}<b>Escanea el código QR con tu celular</b></div>` : ''}
         <div class="vg-bar">
-          <div class="vg-tag"><small>${esc(title(st))}</small><b>${tagText(st, s)}</b></div>
+          <div class="vg-tag${st.variante === 'despecho' ? ' vg-tag-desp' : ''}"><small>${esc(title(st))}</small><b>${tagText(st, s)}</b></div>
           <div class="vg-main ${s.featured ? 'featured' : ''}">${s.duel ? `<b class="vg-duel" ${n(st.final.players.map((p) => `${p.name}...`).join(' vs '))}>${versus(st)}</b>` : `<b ${n(s.no ? `${s.main}...` : s.main)}>${badge(s.no)}${esc(s.main)}</b>`}${s.sub ? `<span ${n(s.sub)}>${esc(s.sub)}</span>` : ''}</div>
           ${s.notes ? '<div class="vg-side"><small>Notas</small><b>8 s</b></div>' : s.clock ? `<div class="vg-side score"><small>${esc(s.clock)}</small><b class="v-clock">${clockText()}</b></div>` : s.score != null ? `<div class="vg-side score"><small>Nota</small><b>${note(s.score, s.dec)}</b></div>` : `<div class="vg-side"><small ${n(s.side[0])}>${esc(s.side[0])}</small><b ${n(s.side[1])}>${esc(s.side[1])}</b></div>`}
         </div>`;
@@ -446,9 +463,13 @@
       sceneKey = key;
       const side = st.phase === 'voting' ? st.players.map((p) => `<div class="${(st.open && st.open.id === p.id) || (st.onstage && st.onstage.id === p.id) ? 'on' : p.done ? 'done' : ''}"><em>${p.done ? '✔' : st.open && st.open.id === p.id ? '🗳️' : st.onstage && st.onstage.id === p.id ? '🎤' : '·'}</em><p><b ${n(p.name)}>${nm(p)}</b>${p.thing ? `<span>${esc(p.thing)}</span>` : ''}</p></div>`).join('')
         : [...st.places].reverse().map((p) => `<div><em>${p.place}</em><p><b ${n(p.name)}>${esc(p.name)}</b><span>Nota ${note(p.score, p.dec)}${p.thing ? ` · ${esc(p.thing)}` : ''}</span></p></div>`).join('');
+      // El objeto más extraño en la sala mexicana, ya sorteados (Cote, 2 ene: «Y ya los participantes están al lado derecho. Entonces,
+      // a este lado tiene que salir el objeto más extraño o algo. No sé, po, una compilación de imágenes locas.»): en vez de repetir
+      // los nombres, un collage animado de objetos locos (láminas de la Lotería Enchilada y monitos nuestros) y la frase abajo
+      const collage = !celebrating && !isK(st) && st.phase === 'voting' && !!s.list && !st.open && !st.onstage && document.documentElement.classList.contains('mx');
       box.innerHTML = `${celebrating ? winHTML(st) : ''}
         <header class="vf-top"><b>${esc(title(st))}</b><span>${tagText(st, s)}</span></header>
-        <section class="vf-main ${s.featured ? 'featured' : ''}">${st.signup ? `<small>¿Quieres participar?</small><b class="v-clock vf-clock">${clockText()}</b><span style="--n:28">Inscríbete desde tu celular</span>`
+        <section class="vf-main ${s.featured ? 'featured' : ''}${collage ? ' vf-collage' : ''}">${collage ? collageHTML(s) : st.signup ? `<small>¿Quieres participar?</small><b class="v-clock vf-clock">${clockText()}</b><span style="--n:28">Inscríbete desde tu celular</span>`
     : `${s.sub ? `<small ${n(s.sub)}>${esc(s.sub)}</small>` : ''}
           ${s.duel ? `<b class="vg-duel" ${n(st.final.players.map((p) => `${p.name}...`).join(' vs '))}>${versus(st)}</b>` : `<b ${n(s.no ? `${s.main}...` : s.main)}>${badge(s.no)}${esc(s.main)}</b>`}
           ${s.list ? `<ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : s.notes ? notesHTML(st, 'vk-notes big') : s.clock ? `<i class="v-clock">${clockText()}</i>` : s.score != null ? `<i>${s.tag === 'Ganó' ? 'Puntaje' : 'Nota'} ${note(s.score, s.dec)}</i>` : s.side ? `<span ${n(s.side[1])}>${esc(s.side[1])}</span>` : ''}${s.tie ? `<div class="vf-tie"><div class="t">${esc(s.tie.title)}</div><div class="w">${esc(s.tie.why)}</div></div>` : ''}`}</section>

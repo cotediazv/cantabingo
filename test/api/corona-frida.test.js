@@ -142,8 +142,68 @@ test('empate en correctas: gana quien guardó más tiempo; si empatan también e
 test('GC abajo con lo que estamos jugando cuando la rueda no está en pantalla (El Rosko y La Corona)', () => {
   const wu = read('public/wheel-ui.js');
   // El Rosko: en el GC, sin la rueda en pantalla, va el zócalo de abajo
-  assert.match(wu, /\$\{flashCard\(st\)\}\$\{!onGC && !st\.rank && !st\.extra && !document\.body\.classList\.contains\('full'\) \? barHTML\(st\) : ''\}/);
+  assert.match(wu, /\$\{flashCard\(st\)\}\$\{!onGC && !st\.rank && !st\.extra && !document\.body\.classList\.contains\('full'\) \? \(st\.aviso \? barAviso\(st\) : barHTML\(st\)\) : ''\}/); // (2 ene: con el aviso de tiempo, el aviso)
   // La Corona: lo mismo (con el marcador y los logos)
-  assert.match(wu, /const bar = !full && !crown && !st\.rank \? barHTML\(st\) : '';/);
+  assert.match(wu, /const bar = !full && !crown && !st\.rank \? \(av \? barAviso\(st\) : barHTML\(st\)\) : '';/);
   assert.match(wu, /<small>Estamos jugando<\/small><b>\$\{esc\(N\.game\)\}<\/b>/);
+});
+
+// ---------- Pedidos de Cote del 2 ene ----------
+// Aviso al acabarse el tiempo (La Corona y El Rosko: «Se le acabó el tiempo a Juanito… Felicitaciones. Y cambia a los 3
+// segundos»), celebración al completar La Corona («tirar papelitos… Completó la corona de Frida») y, al final, el tercer lugar
+// antes del ganador («tercero y luego el ganador»). Con tiempos cortos para no esperar.
+test('avisos entre turnos: se acabó el tiempo (El Rosko y La Corona), completó la corona, y el tercer lugar antes del ganador', async () => {
+  const s2 = await startServer({ env: { ROSKO_MIN_SECONDS: '1', ROSKO_AVISO_MS: '700', CORONA_FULL_MS: '900', CORONA_TERCERO_MS: '800', CORONA_RESULT_MS: '100' } });
+  try {
+    const a2 = (id, action, b = {}) => s2.admin.call('POST', `/api/wheels/${id}/act`, { action, ...b });
+    // El Rosko normal: se acaba el reloj de ANA → 0,7 s de aviso, con el reloj de BETO detenido, y después sigue BETO
+    let { id } = await s2.admin.post('/api/wheels', { players: ['ana', 'beto'], seconds: 1 });
+    await a2(id, 'start'); await sleep(1300);
+    let w = await s2.admin.get(`/api/wheels/${id}`);
+    assert.equal(w.aviso.kind, 'tiempo'); assert.equal(w.aviso.name, 'ANA'); assert.equal(w.aviso.hits, 0); assert.equal(w.aviso.next, 'BETO');
+    assert.equal(w.runningSince, null);
+    let r = await a2(id, 'start'); assert.equal(r.status, 400); assert.match(r.body.error, /se le acabó el tiempo a ANA/);
+    await sleep(800);
+    w = await s2.admin.get(`/api/wheels/${id}`); assert.equal(w.aviso, null); assert.equal(w.players[w.turn].name, 'BETO');
+    r = await a2(id, 'start'); assert.equal(r.status, 200); assert.ok(r.body.runningSince);
+    await s2.admin.del(`/api/wheels/${id}`);
+
+    // La Corona: ANA completa las cinco → «¡ANA completó La Corona de Frida!» 0,9 s (no gana al tiro; el reloj de BETO espera)
+    ({ id } = await s2.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto', 'cata'], seconds: 1 }));
+    await a2(id, 'start');
+    for (let k = 0; k < 5; k++) r = await a2(id, 'hit');
+    assert.equal(r.body.aviso.kind, 'corona'); assert.equal(r.body.aviso.name, 'ANA'); assert.equal(r.body.aviso.hits, 5); assert.equal(r.body.aviso.next, 'BETO');
+    assert.equal(r.body.winner, null);
+    assert.equal((await a2(id, 'start')).status, 400);
+    await sleep(1000);
+    // BETO: se le acaba el tiempo → aviso; después CATA
+    assert.equal((await a2(id, 'start')).status, 200); await sleep(1300);
+    w = await s2.admin.get(`/api/wheels/${id}`); assert.equal(w.aviso.kind, 'tiempo'); assert.equal(w.aviso.name, 'BETO');
+    await sleep(800);
+    // CATA falla las cinco → termina: primero el tercer lugar (BETO: 0 correctas y sin tiempo guardado), el ganador todavía no
+    assert.equal((await a2(id, 'start')).status, 200);
+    for (let k = 0; k < 5; k++) r = await a2(id, 'miss');
+    assert.equal(r.body.winner, null); assert.equal(r.body.tercero.name, 'BETO');
+    assert.equal(r.body.winAccepted, false);
+    await sleep(1000);
+    w = await s2.admin.get(`/api/wheels/${id}`);
+    assert.equal(w.tercero, null); assert.equal(w.winner.name, 'ANA'); assert.equal(w.winAccepted, true); // y se celebra (festejo)
+    await s2.admin.del(`/api/wheels/${id}`);
+  } finally { await s2.stop(); }
+});
+
+test('pantallas y paneles de los avisos, el tercer lugar, la corona del ganador, la inscripción y el control del animador (2 ene)', () => {
+  const wu = read('public/wheel-ui.js'); const app = read('public/app.js'); const cc = read('public/cc.html'); const rf = read('public/raffle-ui.js'); const css = read('public/tema-mexicana.css');
+  assert.match(wu, /Se le acabó el tiempo a/); assert.match(wu, /completó La Corona de Frida!/); assert.match(wu, /papelitos\(av\.at\)/);
+  assert.match(wu, /3\.er lugar de \$\{esc\(nm\(st\)\.game\)\}/);
+  assert.match(wu, /st\.frida \? window\.coronaMini\('crn-win'\)/); assert.match(wu, /window\.coronaMini\('crn-wl'\)/);
+  assert.match(rf, /st\.frida \? window\.coronaMini\('crn-insc'\)/); assert.match(app, /r\.frida \? window\.coronaMini\('crn-cel'\)/);
+  assert.match(app, /img\/corona-frida\.webp/);
+  assert.match(rf, /filaFrida/); assert.match(css, /#rf\.rf-frida \.rf-picked/);
+  assert.match(css, /#corona \.crn-ring \{ left: 491\.4px; top: 30px; width: 937\.2px; height: 943\.2px; \}/);
+  assert.match(css, /#corona \.crn-ps \{ left: 212px; top: auto; bottom: 40px;/);
+  assert.match(wu, /N\.laTrivia, st\.frida \? 3 : 0\)/); assert.match(cc, /TR, w\.frida \? 3 : 0\)/);
+  assert.match(wu, /const waDone = !!st\.frida && !!\(st\.crowdPodium \|\| st\.crowdWinner \|\| st\.rank\)/);
+  assert.match(cc, /if \(w\.winner && !\(w\.frida && \(w\.crowdPodium \|\| w\.crowdWinner \|\| w\.rank\)\)\)/);
+  assert.match(read('public/animador-ui.js'), /\.rank-ann:not\(\.rank-ann-corta\)/);
 });

@@ -8,7 +8,7 @@ const DESPECHO = require('../../public/despecho-canciones.js');
 const VERDAD = require('../../questions-verdad.js');
 
 let srv;
-before(async () => { srv = await startServer(); });
+before(async () => { srv = await startServer({ env: { CORONA_FULL_MS: '0', CORONA_TERCERO_MS: '0', ROSKO_AVISO_MS: '0' } }); }); // los avisos entre turnos y el tercer lugar (2 ene) se prueban en corona-frida.test.js
 after(async () => { await srv.stop(); });
 
 const openMx = async (tematica = 'mexicana') => {
