@@ -761,7 +761,7 @@ views.ronda = function () {
 // seguir con los que hay; si nadie se inscribe, el botón verde reabre la inscripción (Cote, 1 ene: «todos los juegos eran con
 // inscripción voluntaria. No por sorteo así a cualquiera»; antes, el sorteo entre todos los conectados). Lo mismo que raffle-ui.js.
 var INSC_HOWTO = {
-  rosco: ['Inscripciones desde el celular: 60 segundos.', '3 participantes. Si se inscriben más, sorteo entre los inscritos.', 'Si se inscriben menos, jugamos con los que hay.', 'Si nadie se inscribe, reabrimos la inscripción.'],
+  rosco: ['Inscripciones desde el celular: 60 segundos.', '3 participantes. Si se inscriben más, sorteo entre los inscritos.', 'Si se inscriben menos, jugamos con los que hay (mínimo 2).', 'Si nadie se inscribe, reabrimos la inscripción.'],
   desafio: ['Inscripciones desde el celular: 60 segundos.', 'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.', 'Si pierde, el reemplazo sale de los inscritos que quedan.', 'Si nadie se inscribe, reabrimos la inscripción.']
 };
 // Devuelve { main, alt, list, howto, reopen } (main vacío mientras gira la tómbola; reopen: el botón verde es reabrir)
@@ -812,13 +812,16 @@ views.sorteoctl = function (arg) {
         var GN = r.frida ? 'La Corona de Frida' : 'El Rosko'; // sala mexicana (Cote, 1 ene: «Se llama la corona de Frida»)
         var bt = r.batch && !rollingR && r.batch.names.length && picked.indexOf(r.batch.names[r.batch.names.length - 1]) >= 0 && r.batch.names[r.batch.names.length - 1] === lastP ? r.batch : null;
         // entraron menos inscritos que cupos: el botón verde carga El Rosko con los que hay y reabrir queda abajo (Cote, 26 dic)
-        var cargaBt = !full && bt && allOk && ip.reopen;
+        var cargaBt = !full && bt && allOk && ip.reopen && picked.length >= 2; // (con 1 no se carga: mínimo 2, Cote, 2 ene)
         if (cargaBt) ip.alt = btn('📲 Reabrir inscripciones', 'inscOn', '', 'big');
         // Si faltan concursantes: los tres botones (Cote, 1 ene: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con
         // QR.» «Comenzar el juego así nomás»): con la inscripción cerrada y menos de 3 entre los que salieron y los inscritos que quedan
         var tbR = !full && !rollingR && !r.signup && !!r.signupAt && !r.roscoEnJuego && picked.length + ip.pend.length < 3;
         var toR = tbR ? { fam: 'rosco', hay: picked.length, total: 3, quedan: ip.pend.length, aS: ip.pend.length ? 'raffleDraw' : 'inscOn', dS: '', aC: ip.pend.length ? 'tresRosco' : 'loadRosco', dC: '',
-          no: !picked.length && !ip.pend.length ? 'Comenzar el juego con los que hay: todavía no hay nadie.' : !ip.pend.length && !allOk ? 'Comenzar el juego con los que hay: falta que confirmen en su celular.' : '' } : null;
+          no: !picked.length && !ip.pend.length ? 'Comenzar el juego con los que hay: todavía no hay nadie.' : picked.length + ip.pend.length < 2 ? 'Comenzar el juego con los que hay: se necesitan al menos 2 participantes.' : !ip.pend.length && !allOk ? 'Comenzar el juego con los que hay: falta que confirmen en su celular.' : '',
+          titulo: picked.length + ip.pend.length === 1 ? 'Falta al menos 1 persona más para empezar (hay 1)' : '' } : null; // mínimo 2 (Cote, 2 ene: «Sí, a los dos»)
+        // con 1 y sin los tres botones (entró con el QR sin abrir la inscripción): el verde reabre y queda el QR del animador
+        var falR = !toR && !full && !rollingR && !r.signup && !r.roscoEnJuego && picked.length === 1 && !ip.pend.length;
         if (dRoll) setTimeout(load, r.drawRoll.at + r.drawRoll.ms - (new Date().getTime() + offset) + 300);
         // (Cote, 27 dic: «lo primero que tiene que aparecer es la lista de las personas que van a jugar. En primer lugar.»): ya
         // sorteados, «Concursantes elegidos» va arriba de todo; antes del sorteo, donde estaba
@@ -829,11 +832,11 @@ views.sorteoctl = function (arg) {
           (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : bt ? ann((bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos') + ' · ' + GN, bt.names, ['Que se acerquen a nuestro escenario']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para ' + GN, [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
-          (r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') : toR ? tresVerde(toR) + tresBarra(toR) : cargaBt ? btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', 'big primary paso') : !full && ip.main ? ip.main :
+          (r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') : toR ? tresVerde(toR) + tresBarra(toR) : falR ? btn('📲 Reabrir inscripciones', 'inscOn', '', 'big primary paso') + tresBarra({ fam: 'rosco', hay: 1, total: 3, sinSorteo: true, titulo: 'Falta al menos 1 persona más para empezar (hay 1)', nota: 'Se necesitan al menos 2 participantes: reabre las inscripciones con el botón verde o que alguien entre con el QR; apenas haya 2, se sigue' }) : cargaBt ? btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', 'big primary paso') : !full && ip.main ? ip.main :
             btn(rollingR ? '🎲 Sorteando en pantalla…' : allOk ? '✔ Cargar ' + GN + ' con los 3' : '⏳ Esperando que confirmen en su celular', rollingR ? 'none' : 'loadRosco', '', 'big primary paso', rollingR || !allOk)) +
-          (!full && !rollingR && !r.roscoEnJuego && ip.alt && !toR ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
+          (!full && !rollingR && !r.roscoEnJuego && ip.alt && !toR && !falR ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
           (picked.length ? '' : eleg);
-        if (picked.length && !full && !bt && !r.roscoEnJuego && !toR) o += btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', '', !allOk); // con un rosko en juego no se carga otro encima (Cote, 27 dic)
+        if (picked.length >= 2 && !full && !bt && !r.roscoEnJuego && !toR) o += btn('✔ Cargar ' + GN + ' con ' + picked.length, 'loadRosco', '', '', !allOk); // con un rosko en juego no se carga otro encima (Cote, 27 dic)
         o += btn('Empezar de nuevo', 'raffleReset', '') + '</div>';
         o += '<div class="panel"><b>▸ ' + p.connected.length + ' conectados ahora · ' + p.names.length + ' en la lista</b></div>';
         o += nav('rosco', false) + foot();

@@ -1140,7 +1140,7 @@ window.INSC_HOWTO = (des) => (des ? [
 ] : [
   'Inscripciones desde el celular: 60 segundos.',
   '3 participantes. Si se inscriben más, sorteo entre los inscritos.',
-  'Si se inscriben menos, jugamos con los que hay.',
+  'Si se inscriben menos, jugamos con los que hay (mínimo 2).',
   'Si nadie se inscribe, reabrimos la inscripción.',
 ]);
 const BINGO_HOWTO = [

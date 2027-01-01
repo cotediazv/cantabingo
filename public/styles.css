@@ -5667,3 +5667,5 @@ button.paso.tres-go:disabled { background: #4a4752; border-color: #4a4752; color
 /* Tobalaba: el botón «⭐ Show» sí va en el panel del animador (Cote, 31 dic: «un botón que diga show… que no sea automático»;
    clase anim-show en el body, la pone paintGameNav cuando la sala es de Tobalaba). Los otros locales, sin cambios */
 body.anim.anim-show .act-nav a[href="#/showctl"] { display: inline-flex !important; }
+/* El Rosko y La Corona (mínimo 2, 2 ene): «▶ Comenzar el juego con los que hay» deshabilitado, gris también en la plataforma */
+#rf-draw[data-tb]:disabled { background: #4a4752; border-color: #4a4752; color: rgba(255, 255, 255, .6); }

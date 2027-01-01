@@ -121,7 +121,7 @@
       } else if (canMore && !r.signupAt && !picked.length) { // al empezar: abrir inscripciones
         $('#rf-draw').textContent = '📲 Abrir inscripciones'; $('#rf-draw').disabled = false;
         $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
-      } else if (canMore && !des && bt && picked.every((n) => cf[n] === 'ok')) { // entraron menos inscritos que cupos: se sigue con los que hay
+      } else if (canMore && !des && bt && picked.length >= 2 && picked.every((n) => cf[n] === 'ok')) { // (con 1 no: mínimo 2, Cote, 2 ene) // entraron menos inscritos que cupos: se sigue con los que hay
         $('#rf-draw').textContent = `✔ Cargar ${G.name} con ${picked.length}`; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = '1';
         alt = { t: '📲 Reabrir inscripciones', signup: '1' }; // faltan participantes: se reabre y quedan los que ya están (Cote, 26 dic)
       } else if (canMore) { // nadie se inscribió (o ya salieron todos los inscritos): el paso que sigue es reabrir la inscripción
@@ -140,13 +140,24 @@
       if (tbOn) {
         const TB = window.tresBotones;
         const no = des ? `Comenzar el juego con los que hay: ${G.name} se juega con un participante a la vez; primero tiene que entrar uno (Nuevo sorteo o QR).`
-          : !picked.length && !pend.length ? 'Comenzar el juego con los que hay: todavía no hay nadie.' : !pend.length && !allOk ? 'Comenzar el juego con los que hay: falta que confirmen en su celular.' : '';
+          : !picked.length && !pend.length ? 'Comenzar el juego con los que hay: todavía no hay nadie.' : picked.length + pend.length < 2 ? 'Comenzar el juego con los que hay: se necesitan al menos 2 participantes.' // mínimo 2 (Cote, 2 ene: «Sí, a los dos»)
+            : !pend.length && !allOk ? 'Comenzar el juego con los que hay: falta que confirmen en su celular.' : '';
         const o = { fam: des ? 'desafio' : 'rosco', hay: picked.length, total: des ? 1 : G.n, quedan: pend.length, attrSorteo: `data-tbs="${pend.length ? 'draw' : 'signup'}"`, comenzarNo: no,
-          ...(des ? { titulo: picked.length ? `Falta el participante que sigue (${G.role(picked.length)})` : 'Falta el primer participante' } : {}) };
+          ...(des ? { titulo: picked.length ? `Falta el participante que sigue (${G.role(picked.length)})` : 'Falta el primer participante' } : picked.length + pend.length === 1 ? { titulo: 'Falta al menos 1 persona más para empezar (hay 1)' } : {}) };
         const k = JSON.stringify(o);
         if ($('#rf-tres').dataset.k !== k) { $('#rf-tres').dataset.k = k; $('#rf-tres').innerHTML = TB.barra(o); TB.sync(true); }
         $('#rf-draw').textContent = TB.TXT.comenzar; $('#rf-draw').disabled = !!no;
         $('#rf-draw').dataset.tb = pend.length ? 'drawload' : 'load'; $('#rf-draw').dataset.signup = ''; $('#rf-draw').dataset.load = '';
+        alt = null;
+      } else if (!des && canMore && !r.signup && !r.roscoEnJuego && picked.length === 1 && !pend.length && window.tresBotones) {
+        // Mínimo 2 (Cote, 2 ene: «Sí, a los dos»), sin los tres botones (p. ej. entró 1 con el QR sin abrir la inscripción): el
+        // verde reabre las inscripciones y, debajo, solo el QR del animador (como en El Festival y La Hora de la Verdad)
+        const TB = window.tresBotones;
+        const o = { fam: 'rosco', hay: 1, total: G.n, sinSorteo: true, titulo: 'Falta al menos 1 persona más para empezar (hay 1)', nota: 'Se necesitan al menos 2 participantes: reabre las inscripciones con el botón verde o que alguien entre con el QR; apenas haya 2, se sigue' };
+        const k = JSON.stringify(o);
+        if ($('#rf-tres').dataset.k !== k) { $('#rf-tres').dataset.k = k; $('#rf-tres').innerHTML = TB.barra(o); TB.sync(true); }
+        $('#rf-draw').textContent = '📲 Reabrir inscripciones'; $('#rf-draw').disabled = false;
+        $('#rf-draw').dataset.signup = '1'; $('#rf-draw').dataset.load = '';
         alt = null;
       } else if ($('#rf-tres').dataset.k) { $('#rf-tres').dataset.k = ''; $('#rf-tres').innerHTML = ''; }
       $('#rf-alt').hidden = !alt;
@@ -167,7 +178,7 @@
       }
       // Mientras gira la tómbola en pantalla no se puede volver a sortear (simulación del 26 nov: el botón quedaba activo y daba error)
       if (rolling) { $('#rf-draw').disabled = true; $('#rf-draw').textContent = '🎲 Sorteando en pantalla…'; }
-      $('#rf-create').hidden = full || !picked.length || des || tbOn; // ¿Quién quiere ser ganador? necesita a los 2 (con los tres botones, el verde ya carga)
+      $('#rf-create').hidden = full || picked.length < 2 || des || tbOn; // (con 1 no se carga: mínimo 2, Cote, 2 ene) // ¿Quién quiere ser ganador? necesita a los 2 (con los tres botones, el verde ya carga)
       $('#rf-create').textContent = `✔ Cargar ${G.name} con ${picked.length}`;
       $('#rf-create').disabled = !allOk;
       // Con un rosko en juego, el sorteo no carga otro encima (Cote, 27 dic: «la idea es que no se vuelva a trabar»)

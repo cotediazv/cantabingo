@@ -67,7 +67,7 @@ test('la corona: un minuto por participante, cuatro alternativas en los celulare
   assert.ok(w.crowd.options.includes(q.a));
   for (const o of w.crowd.options) assert.ok(norm(o).startsWith('F') || norm(o).includes('F'), o);
   await srv.admin.del(`/api/wheels/${id}`);
-  ({ id } = await srv.admin.post('/api/wheels', { players: ['ana'] }));
+  ({ id } = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'] }));
   w = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(w.seconds, 120);
   w = await act(id, 'start');
@@ -109,7 +109,7 @@ test('la alternativa elegida: verde si es correcta, roja si no; la respuesta no 
   assert.equal(w.result.pick, -1);
   // El Rosko normal: la respuesta se sigue revelando como siempre y no hay «result»
   await srv.admin.del(`/api/wheels/${id}`);
-  const n = await srv.admin.post('/api/wheels', { players: ['ana'], letters: 'ABCDE' });
+  const n = await srv.admin.post('/api/wheels', { players: ['ana', 'beto'], letters: 'ABCDE' });
   await act(n.id, 'start'); w = await act(n.id, 'hit');
   assert.ok(w.reveal && w.reveal.answer);
   assert.equal(w.result, undefined);

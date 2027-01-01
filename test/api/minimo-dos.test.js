@@ -136,3 +136,58 @@ test('Paneles (plataforma, /animador y /cc): con 1, los tres botones con «Comen
   assert.match(cc, /else if \(st\.players\.length < 2\) o \+= btn\('📲 Reabrir inscripciones', 'vote', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\) \+ tresBarra\(/);
   assert.match(cc, /else if \(st\.players\.length < 2\) o \+= btn\('📲 Reabrir inscripciones', 'vd', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\) \+ tresBarra\(\{ fam: 'verdad'/);
 });
+
+// El Rosko y La Corona de Frida (Cote, 2 ene, a «El Rosko y La Corona todavía parten con una persona. ¿Les ponemos el mismo
+// mínimo de dos?»: «Sí, a los dos»)
+for (const [juego, tematica] of [['El Rosko', ''], ['La Corona de Frida', 'mexicana']]) {
+  test(`${juego}: con 1 inscrito no se carga (409) y no se borra; reabriendo las inscripciones y con 2, se carga`, async () => {
+    const { sid, P } = await sala(tematica);
+    const conns = []; for (const p of Object.values(P)) { const c = srv.sse(`/api/sessions/${sid}/events?token=${p.token}`); await c.next(); conns.push(c); } // conectados (entran al sorteo)
+    for (const w of (await srv.ok('GET', '/api/wheel-current')).wheels || []) await srv.admin.del(`/api/wheels/${w.id}`);
+    await srv.admin.post('/api/raffle/open', { game: 'rosco' });
+    await srv.admin.post('/api/raffle/reset');
+    await srv.admin.post('/api/raffle/signup', { on: true });
+    await srv.ok('POST', '/api/raffle/join', { sid, token: P.ANA.token });
+    await srv.admin.post('/api/raffle/signup', { on: false });
+    await srv.admin.post('/api/raffle/draw');
+    let r = await srv.ok('GET', '/api/raffle');
+    assert.deepEqual(r.picked, ['ANA PRUEBA']);
+    const frida = tematica ? { frida: true } : {};
+    const c1 = await srv.admin.call('POST', '/api/wheels', { name: 'El Rosko', players: r.picked, ...frida }); // «Cargar» con 1
+    assert.equal(c1.status, 409, 'con 1 no se carga');
+    assert.match(c1.body.error, /Se necesitan al menos 2 participantes: falta al menos 1 persona más \(hay 1\)/);
+    assert.equal((await srv.admin.call('POST', '/api/wheels', { players: [], ...frida })).status, 409, 'ni sin nadie (antes entraba «Concursante»)');
+    assert.equal(((await srv.ok('GET', '/api/wheel-current')).wheels || []).length, 0);
+    r = await srv.ok('GET', '/api/raffle');
+    assert.deepEqual(r.picked, ['ANA PRUEBA'], 'no se borra: queda elegida, solo no avanza');
+    await srv.admin.post('/api/raffle/signup', { on: true }); // «📲 Reabrir inscripciones»
+    await srv.ok('POST', '/api/raffle/join', { sid, token: P.BETO.token });
+    await srv.admin.post('/api/raffle/signup', { on: false });
+    await srv.admin.post('/api/raffle/draw');
+    r = await srv.ok('GET', '/api/raffle');
+    await sleep((r.drawRoll ? r.drawRoll.ms : 0) + 100);
+    r = await srv.ok('GET', '/api/raffle');
+    assert.equal(r.picked.length, 2);
+    const w = await srv.admin.post('/api/wheels', { name: 'El Rosko', players: r.picked, ...frida });
+    const st = await srv.admin.post(`/api/wheels/${w.id}/act`, { action: 'start' });
+    assert.ok(st.runningSince, 'con 2 se carga y parte');
+    await srv.admin.post('/api/juego/salir', {});
+    for (const x of (await srv.ok('GET', '/api/wheel-current')).wheels || []) await srv.admin.del(`/api/wheels/${x.id}`);
+    for (const c of conns) await c.close();
+  });
+}
+
+test('El Rosko y La Corona, paneles (plataforma, /animador y /cc): con 1, «Comenzar» gris y «Falta al menos 1 persona más»; sin los tres botones, el verde reabre y queda el QR; nunca «Cargar… con 1»', () => {
+  const ui = read('public/raffle-ui.js'); const cc = read('public/cc.html');
+  for (const [f, t] of [['raffle-ui.js', ui], ['cc.html', cc]]) {
+    assert.match(t, /Comenzar el juego con los que hay: se necesitan al menos 2 participantes\./, f);
+    assert.match(t, /Falta al menos 1 persona más para empezar \(hay 1\)/, f);
+    assert.match(t, /fam: 'rosco', hay: 1, total: (G\.n|3), sinSorteo: true/, `${f}: sin los tres botones, solo el QR (el verde reabre)`);
+  }
+  assert.match(ui, /\$\('#rf-create'\)\.hidden = full \|\| picked\.length < 2 \|\| des \|\| tbOn;/, '«Cargar El Rosko con 1» ya no aparece');
+  assert.match(ui, /canMore && !des && bt && picked\.length >= 2 && picked\.every/);
+  assert.match(cc, /var cargaBt = !full && bt && allOk && ip\.reopen && picked\.length >= 2;/);
+  assert.match(cc, /if \(picked\.length >= 2 && !full && !bt && !r\.roscoEnJuego && !toR\) o \+= btn\(/);
+  assert.match(read('public/app.js'), /'Si se inscriben menos, jugamos con los que hay \(mínimo 2\)\.'/);
+  assert.match(read('wheel.js'), /if \(players\.length < MIN_JUGADORES\) return fail\(res, 409, minDos\(players\.length\)\);/);
+});
