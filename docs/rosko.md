@@ -2,6 +2,25 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Mínimo 2 participantes en El Rosko y La Corona de Frida (Cote, 2 ene) — VIGENTE (rama `claude/minimo-dos-rosko`, sin publicar)
+
+- Se le preguntó a Cote: «El Rosko y La Corona todavía parten con una persona. ¿Les ponemos el mismo mínimo de dos?». Respondió:
+  **«Sí, a los dos»**. Es la misma regla de El Festival, el Despecho, El objeto y La Hora de la Verdad (Cote, 2 ene: «si es
+  multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no se puede avanzar nomás»).
+- **Servidor:** `POST /api/wheels` con menos de 2 concursantes responde **409** «Se necesitan al menos 2 participantes: falta al
+  menos 1 persona más (hay 1)…» (antes, sin nadie, entraba «Concursante»); «Iniciar pregunta» (`start`) en un rosko guardado con
+  1, lo mismo (`MIN_JUGADORES`, `minDos` en `wheel.js`). El sorteo no se borra: la persona elegida sigue elegida.
+- **Panel** (plataforma, `/animador` y `/cc`), con 1 entre los elegidos y los inscritos que quedan, con la inscripción ya hecha:
+  los tres botones con «⚠️ Falta al menos 1 persona más para empezar (hay 1)» y el verde «▶ Comenzar el juego con los que hay»
+  **gris**, con «se necesitan al menos 2 participantes». Si no salen los tres botones (p. ej. entró 1 con el QR sin abrir la
+  inscripción): el verde es **«📲 Reabrir inscripciones»** y debajo el recuadro con solo «📱 Inscribir a alguien con QR». Ya no
+  aparece «✔ Cargar El Rosko con 1». Apenas hay 2, se carga como siempre.
+- Con el rosko cargado nadie sale (los concursantes quedan fijos), así que no puede quedar 1 a mitad del juego. No hay «terminar
+  sin ganador».
+- Instrucciones de la inscripción: «Si se inscriben menos, jugamos con los que hay (mínimo 2).»
+- Sala simulada: ya se inscriben siempre al menos 4 personas virtuales (`simInsc` en `raffle.js`).
+- Prueba: `test/api/minimo-dos.test.js` (El Rosko y La Corona).
+
 ## El QR del animador con el juego ya cargado (3.ª revisión, 2 ene) — VIGENTE (rama `claude/minimo-dos`, sin publicar)
 
 - La tercera revisión (Duet, sobre `main` 6325b94f) encontró en La Corona y El Rosko que, con el juego ya cargado y los 3 ya

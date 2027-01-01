@@ -70,6 +70,9 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   const freshPlayers = (w) => w.setup.players.map((name) => ({
     name, status: Array.from(w.letters, () => 'pending'), current: 0, remainingMs: w.seconds * 1000,
   }));
+  // Mínimo 2 participantes en El Rosko y La Corona de Frida (Cote, 2 ene: «Sí, a los dos»)
+  const MIN_JUGADORES = 2;
+  const minDos = (n) => `Se necesitan al menos ${MIN_JUGADORES} participantes: falta al menos ${MIN_JUGADORES - n} ${MIN_JUGADORES - n === 1 ? 'persona' : 'personas'} más (hay ${n}). Reabre las inscripciones o usa la llave del QR`;
   const active = (c) => c.remainingMs > 0 && c.status.some(OPEN);
   const liveRemaining = (w, i) => {
     const c = w.players[i];
@@ -394,6 +397,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         crown(w);
         return null;
       case 'start':
+        if (w.players.length < MIN_JUGADORES) return { status: 409, error: minDos(w.players.length) }; // mínimo 2 (Cote, 2 ene: «Sí, a los dos»)
         if (avisoOn(w)) return `Espera un momento: se está mostrando ${w.aviso.kind === 'corona' ? `que ${w.aviso.name} completó La Corona de Frida` : `que se le acabó el tiempo a ${w.aviso.name}`}`;
         if (rankDue(w)) return 'Terminaron 2 rondas: primero despliega el ranking de la Trivia en pantalla';
         run(w); if (w.runningSince) { w.ready = false; w.onScreen = true; w.rankShow = false; w.turnPlayed = true; } return null; // «Iniciar pregunta»: el rosko vuelve al GC
@@ -565,7 +569,9 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const letters = [...new Set([...(frida ? FRIDA.LETTERS : str(b.letters, 40, LETTERS)).toUpperCase()].filter((ch) => /\p{L}/u.test(ch)))];
     if (letters.length < 5) return fail(res, 400, 'El rosko necesita al menos 5 letras');
     const players = (Array.isArray(b.players) ? b.players : []).map((x) => str(x, 50).toLocaleUpperCase('es')).filter(Boolean).slice(0, 4);
-    if (!players.length) players.push('Concursante');
+    // Mínimo 2 participantes (Cote, 2 ene, a «El Rosko y La Corona todavía parten con una persona. ¿Les ponemos el mismo mínimo
+    // de dos?»: «Sí, a los dos»; como en El Festival: «si es multijugador, no puede ser monojugador»): con menos de 2 no se carga
+    if (players.length < MIN_JUGADORES) return fail(res, 409, minDos(players.length));
     // Preguntas: del banco (por defecto) o escritas por el moderador, una por letra { q, a }
     const bank = frida ? { cats: ['f', 'mx'], levels: ['f'] } : b.source === 'own' ? null : { cats: keep(b.cats, ['g', 'm', 'a'], ['g', 'm', 'a']), levels: keep(b.levels, ['f', 'm'], ['f', 'm']) };
     const questions = bank ? pickQuestions(letters, players.length, bank.cats, bank.levels, frida) : players.map((_, pi) => letters.map((ch) => {
@@ -630,7 +636,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       }
     }
     rankSeen(w);
-    if (error) return fail(res, 400, error);
+    if (error) return fail(res, error.status || 400, error.error || error); // { status: 409, error } para el mínimo de 2
     // Confeti en el GC cuando aparece el ganador de El Rosko o el de la Trivia (pedido de Cote, 23 nov)
     const cw = (w.crowd || {}).winner;
     termina(w); // La Corona: terminó la partida → primero el tercer lugar (después del aviso, si hay)

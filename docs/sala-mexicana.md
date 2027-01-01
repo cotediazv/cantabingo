@@ -14,6 +14,9 @@
   gris, con «se necesitan al menos 2 participantes». Si alguien entró con el QR sin abrir la inscripción: el verde «📲 Reabrir
   inscripciones» y el recuadro con el QR. El servidor responde 409 a `present`; los cupos van de 2 a 10 (antes de 1). Durante el juego nadie sale (solo se quita gente en
   la inscripción), así que no puede quedar 1 a medio juego.
+- **La Corona de Frida** (Cote, 2 ene, a «El Rosko y La Corona todavía parten con una persona. ¿Les ponemos el mismo mínimo de
+  dos?»: «Sí, a los dos»): con 1 no se carga (409) y el panel muestra los tres botones con «Comenzar» gris y «Falta al menos 1
+  persona más para empezar (hay 1)», como El Rosko. Ver `docs/rosko.md` («Mínimo 2 participantes en El Rosko y La Corona»).
 - Prueba: `test/api/minimo-dos.test.js` y `test/api/sala-mexicana.test.js`.
 
 ## Revisión 2, etapa por etapa (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)

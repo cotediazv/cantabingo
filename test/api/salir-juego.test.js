@@ -24,7 +24,7 @@ const roskos = async () => (await srv.ok('GET', '/api/wheel-current')).wheels;
 
 test('no se puede cargar un rosko nuevo encima de uno en juego, y el sorteo no lo ofrece', async () => {
   await roscoEnJuego();
-  const r = await srv.admin.call('POST', '/api/wheels', { players: ['carla'], letters: 'ABCDE' });
+  const r = await srv.admin.call('POST', '/api/wheels', { players: ['carla', 'dani'], letters: 'ABCDE' });
   assert.equal(r.status, 409);
   assert.match(r.body.error, /El Rosko ya está en juego/);
   assert.equal((await roskos()).length, 1); // sigue el mismo, no hay uno nuevo
@@ -35,11 +35,11 @@ test('no se puede cargar un rosko nuevo encima de uno en juego, y el sorteo no l
   const cc = await (await fetch(`${srv.url}/cc`)).text();
   assert.ok(cc.includes("(r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') :"));
   assert.ok(cc.includes("var GN = r.frida ? 'La Corona de Frida' : 'El Rosko';")); // «Volver a El Rosko en juego» (sala mexicana: La Corona de Frida, 1 ene)
-  assert.ok(cc.includes('if (picked.length && !full && !bt && !r.roscoEnJuego && !toR)')); // (con los tres botones, el verde ya carga; Cote, 1 ene)
+  assert.ok(cc.includes('if (picked.length >= 2 && !full && !bt && !r.roscoEnJuego && !toR)')); // (con los tres botones, el verde ya carga; Cote, 1 ene)
   // terminado (aquí: borrado), se puede cargar otro
   await srv.admin.post('/api/juego/salir', {});
   assert.equal((await srv.ok('GET', '/api/raffle')).roscoEnJuego, false);
-  assert.equal((await srv.admin.call('POST', '/api/wheels', { players: ['carla'], letters: 'ABCDE' })).status, 200);
+  assert.equal((await srv.admin.call('POST', '/api/wheels', { players: ['carla', 'dani'], letters: 'ABCDE' })).status, 200);
   await srv.admin.post('/api/juego/salir', {});
   for (const w of await roskos()) await srv.admin.del(`/api/wheels/${w.id}`);
 });
@@ -124,8 +124,8 @@ test('el aviso «¿Seguro que quieres salir del juego?» está en el panel, en l
 
 test('un doble toque en «Cargar El Rosko» deja un solo rosko: el nuevo borra los anteriores sin empezar (consejo KRB)', async () => {
   for (const w of await roskos()) await srv.admin.del(`/api/wheels/${w.id}`);
-  const a = await srv.admin.post('/api/wheels', { players: ['carla'], letters: 'ABCDE' });
-  const b = await srv.admin.post('/api/wheels', { players: ['carla'], letters: 'ABCDE' });
+  const a = await srv.admin.post('/api/wheels', { players: ['carla', 'dani'], letters: 'ABCDE' });
+  const b = await srv.admin.post('/api/wheels', { players: ['carla', 'dani'], letters: 'ABCDE' });
   assert.deepEqual((await roskos()).map((w) => w.id), [b.id]);
   assert.notEqual(a.id, b.id);
   const ui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
