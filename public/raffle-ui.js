@@ -245,8 +245,8 @@
       return {
         paint(st) {
           const on = st.mode !== 'tie' && !!st.signup && !!st.clockUntil;
-          if (!sfx.aqui()) { was = on; return; }
-          if (was !== null && on && !was) play('abre');
+          if (!sfx.aqui(document.body.classList.contains('full'))) { was = on; return; }
+          if (on && (was === false || (was === null && st.signupAt && st.now - st.signupAt < 4000))) play('abre'); // (al abrirlas, la pantalla recién pasa al sorteo: cuenta si se abrieron hace un momento)
           if (!on && end) { const early = end - Date.now() > 700; end = 0; clearTimeout(t); if (early) play('cierra'); }
           if (on) { const e = Date.now() + (st.clockUntil - st.now); if (!end || Math.abs(e - end) > 1500) { end = e; total = Math.max(5500, st.clockMs || 60000); loop(); } }
           was = on;

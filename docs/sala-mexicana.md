@@ -33,8 +33,9 @@ en la franja; arriba y al medio, libre. Lo arreglado (prueba: `test/api/revision
   (antes quedaba trabado pidiendo 2 participantes).
 - **KRB Kids nunca tapa**: si en ninguna parte cabe sin tapar textos, imágenes o QR, esa vez no sale (prueba de nuevo en 30 s); si
   mientras está a la vista algo queda debajo (la pantalla cambió), se va al tiro; en la sala mexicana, bajo el papel picado.
-- **Nada bajo el QR de la esquina** (tablero de La Corona): el ganador y la tabla final de la Trivia dejan libre el ancho del QR a
-  los dos lados (antes el QR se montaba sobre la esquina del cuadro). En el QR grande de la Lotería los logos no tocaban el cuadro
+- **Nada bajo el QR de la esquina** (tablero de La Corona): el cuadro del ganador deja libre el ancho del QR a los dos lados (el
+  nombre se achica si hace falta) y la tabla final de la Trivia se corre a la izquierda del QR, entre el papel picado y los logos
+  de abajo, con el título en una línea (antes el QR se montaba sobre la esquina del cuadro). En el QR grande de la Lotería los logos no tocaban el cuadro
   (medido a 1920x1080 y 1280x720); con la cartelera sin show no hay cuadro.
 - **Motivos mexicanos donde seguía negro**: el ganador de El objeto, el Despecho y La Hora de la Verdad en el tablero, las
   tarjetas del GC sobre la franja (los elegidos del sorteo, las 5 notas, el empate), la cortina al cargar un juego (franjas en

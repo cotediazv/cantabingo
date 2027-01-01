@@ -39,7 +39,7 @@ test('1 y 10. Las 500 Millas: la tómbola de pilotos con los nombres enteros y s
   const cu = read('public/carrera-ui.js');
   assert.match(cu, /const crRolling = \(st\) => !!\(st && st\.drawRoll && st\.drawRoll\.picks && st\.drawRoll\.picks\.length && snow\(\) < st\.drawRoll\.at \+ st\.drawRoll\.ms\);/);
   assert.match(cu, /<p class="cr-rc-name">\$\{crRolling\(st\) \? '<span class="cr-sortea">Sorteando…<\/span>'/, 'las tarjetas no dicen quién salió mientras gira la tómbola');
-  assert.equal((cu.match(/const key = `\$\{crRolling\(st\) \? 'roll:' : ''\}/g) || []).length, 2, 'tablero y GC rehacen las tarjetas al terminar');
+  assert.equal((cu.match(/const key = `(\$\{podGc \? 'pod:' : ''\})?\$\{crRolling\(st\) \? 'roll:' : ''\}/g) || []).length, 2, 'tablero y GC rehacen las tarjetas al terminar');
   assert.match(cu, /if \(!full && window\.fitOneLine\) window\.fitOneLine\(li, 10\);/, 'en el GC los nombres de la tómbola se achican');
   assert.match(cu, /const ordenLarga = \(st\) => \(st && st\.race > \(st\.first \|\| 1\) \? 'en el orden de llegada' : 'en el orden de la clasificación'\);/);
   assert.doesNotMatch(cu, /'¡Parrilla! Largan en el orden de la clasificación'|'<b>🚦<\/b> Parrilla · largan en el orden de la clasificación'/, 'ya no fijo en «clasificación»');
@@ -133,7 +133,7 @@ test('13, 14, 15, 16, 17 y 18. Diseño: el aviso de KRB Kids nunca tapa, nada ba
   assert.match(app, /if \(content\(el\)\.some\(\(c\) => c\.k > 1 &&/, 'y si la pantalla cambia y queda algo debajo, se va');
   const mx = read('public/tema-mexicana.css');
   assert.match(mx, /html\.mx\.t2 body\.full #pw \.win-card \{ max-width: calc\(100vw - 56vh\);/);
-  assert.match(mx, /html\.mx\.t2 body\.full \.pw-rankwrap \.pw-rank \{ max-width: calc\(100vw - 56vh\);/);
+  assert.match(mx, /html\.mx\.t2 body\.full \.pw-rankwrap \{ box-sizing: border-box; padding: 6\.6vh 28vh 8\.4vh 3vh; \}/);
   for (const sel of ['html.mx.t2 #vf .bwin {', 'html.mx.t2 #vg .vk-card {', 'html.mx.t2 #capa .cp-cur i, html.mx.t2 #capa .cp-cur i:nth-child(n) {', 'html.mx.t2 #kf .kf-now {', 'html.mx.t2 body.full .pw-rankwrap {', 'html.mx.t2 #gv .gv-art {']) assert.ok(mx.includes(sel), `fondo mexicano: ${sel}`);
   assert.match(mx, /html\.mx\.t2 #fb \.bwin-title \{ display: block; max-width: 100%; white-space: nowrap; font-size: min\(30vh, 13\.6vw\); text-align: center; \}/);
   assert.match(read('public/vote-ui.js'), /<small>Notas en pantalla<\/small><b class="v-notas"/);
@@ -149,7 +149,7 @@ test('20. Sonidos nuevos (hechos con sfx, en el tablero y el GC una vez cada uno
   const vu = read('public/vote-ui.js');
   assert.match(vu, /const x = now\.insc && !was\.insc \? 'abre' : now\.sube && now\.sube !== was\.sube \? 'entrada' : now\.res && !was\.res \? 'resultados' : '';/, 'abrir inscripciones, Iniciar participante y «Ya vienen los resultados»');
   const rf = read('public/raffle-ui.js');
-  assert.match(rf, /if \(was !== null && on && !was\) play\('abre'\);/, 'La Corona y El Rosko: abrir inscripciones');
+  assert.match(rf, /if \(on && \(was === false \|\| \(was === null && st\.signupAt && st\.now - st\.signupAt < 4000\)\)\) play\('abre'\);/, 'La Corona y El Rosko: abrir inscripciones (también si la pantalla recién pasó al sorteo)');
   assert.match(rf, /if \(!on && end\) \{ const early = end - Date\.now\(\) > 700; end = 0; clearTimeout\(t\); if \(early\) play\('cierra'\); \}/, 'cerrarlas antes');
   assert.match(rf, /if \(left <= 0\) \{ end = 0; play\('alarm'\); return; \}/, 'y su reloj, con las bocinas al agotarse');
   assert.match(read('public/verdad-ui.js'), /if \(now\.insc && was && !was\.insc\) play\('abre'\);/);
