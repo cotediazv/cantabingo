@@ -43,7 +43,11 @@ test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
   // y con la trivia de carreras del público en vez de los desafíos (Cote por Duet, 27 dic: «Aprobado»)
   const DES0 = gpsSim.slice(gpsSim.indexOf('    // Los desafíos del público (Grand Prix sin tap)'), gpsSim.indexOf("    if (stage === 'carrera' && cr && cr.team) {"));
   const simV3 = simV2.replace(simV2.slice(simV2.indexOf('    // La trivia de carreras del público (Cote, 26 dic; en vivo desde el 27 dic)'), simV2.indexOf("    if (stage === 'carrera' && cr && cr.team) {")), () => DES0);
-  assert.equal(simV3, gpsSim, 'simulador.js es el de /gps (más la inscripción, sin el turbo a pedido y con la trivia)');
+  // y en El Festival y El objeto se inscriben siempre al menos 2 personas virtuales (mínimo 2 participantes; Cote, 2 ene)
+  const MIN2 = [['        // se inscribe más o menos 1 de cada 12 (con 120 personas, unas 10; si son más que los cupos, hay sorteo), y siempre al\n        // menos 2: con 1 solo el concurso no avanza (Cote, 2 ene: «si es multijugador, no puede ser monojugador»)\n        for (const [k, b] of m.bots.entries()) {\n          if (!once(`join:${v.gen}:${b.token}`) || !(k < 2 || chance(0.08))) continue;',
+    '        // se inscribe más o menos 1 de cada 12 (con 120 personas, unas 10; si son más que los cupos, hay sorteo)\n        for (const b of m.bots) {\n          if (!once(`join:${v.gen}:${b.token}`) || !chance(0.08)) continue;']];
+  const simV4 = MIN2.reduce((t, [x, y]) => { assert.ok(t.includes(x), 'simulador.js: al menos 2 inscritos'); return t.replace(x, () => y); }, simV3);
+  assert.equal(simV4, gpsSim, 'simulador.js es el de /gps (más la inscripción, sin el turbo a pedido, con la trivia y con al menos 2 inscritos en El Festival y El objeto)');
   const idx = lee('public/index.html');
   assert.match(idx, /<link rel="stylesheet" href="styles\.css">\n {2}<link rel="stylesheet" href="gp\.css">\n {2}<link rel="stylesheet" href="gp-vivo\.css">/, 'las hojas del Grand Prix nuevo');
   assert.match(idx, /<script src="gp-trivia\.js"><\/script>\n {2}<script src="gp-publico\.js"><\/script>\n {2}<script src="carrera-ui\.js"><\/script>/, 'la trivia del público (desde el 27 dic, en vez de los desafíos) y el público de las tribunas antes de carrera-ui.js');
