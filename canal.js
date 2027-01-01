@@ -237,12 +237,12 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
 
   // Control GC del canal (Cote por Duet, 31 dic: «un control GC para esta pantalla… poner un GC, información… un flyer»,
   // «con la estética de KRB Stage… con un logo de KRB Stage, con Mercado Kennedy»): encima del video, sin cortarlo
-  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' } });
+  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false });
   const gcDe = (local) => {
     const c = st(); c.gc ||= {};
     const g = c.gc[local] ||= GC_VACIO();
     const v = GC_VACIO();
-    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer } };
+    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer }, juego: !!g.juego };
   };
   const txt = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
   app.post('/api/canal/gc', requireAdmin, (req, res) => {
@@ -257,6 +257,11 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
       if (url && !/^\/canal-flyer\/[\w.-]+$/.test(url)) return fail(res, 400, 'Flyer inválido');
       g.flyer = { on: b.flyer.on !== undefined ? !!b.flyer.on && !!url : g.flyer.on && !!url, url };
     }
+    // GC de los juegos encima de la cámara (Cote, 31 dic: «poner en la transmisión… de la señal de TV… el GC de los juegos,
+    // y yo poder prender la cámara y poder hacer un rosco con la cámara del teléfono en cualquier lado»): el mismo GC de OBS
+    // El GC de los juegos ocupa la franja de abajo y el lado derecho (QR): al ponerlo se sacan el GC, la información y el
+    // flyer del canal, para que no se tapen (los logos se esconden solos en la pantalla, porque el GC del juego ya los trae)
+    if (b.juego !== undefined) { g.juego = !!b.juego; if (g.juego) { g.gc.on = false; g.texto.on = false; g.flyer.on = false; } }
     if (g.gc.on && !g.gc.titulo) g.gc.on = false;
     if (g.texto.on && !g.texto.texto) g.texto.on = false;
     st().gc[local] = g; save(); aviso();
