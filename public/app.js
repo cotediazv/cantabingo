@@ -470,11 +470,13 @@ window.lotSonido = (() => {
   let visto = null;
   return (st) => {
     if (!st || st.tematica !== 'mexicana' || typeof sfx === 'undefined') return;
-    const now = { round: st.round, n: (st.drawn || []).length, win: !!st.celebrate };
+    const now = { round: st.round, n: (st.drawn || []).length, win: !!st.celebrate, ok: !!st.winConfirmed };
     const was = visto; visto = now;
     if (!was || was.round !== now.round || !sfx.aqui()) return;
     const full = document.body.classList.contains('full');
     if (now.win && !was.win) { sfx.played.push('win'); sfx.play('win'); return; }
+    // el animador confirma al ganador (tira la chaya): «ta-dá» en el tablero y el GC (revisión 2, 2 ene: no sonaba nada)
+    if (now.ok && !was.ok) { sfx.played.push('tada'); sfx.play('tada'); return; }
     if (full && now.n > was.n && !now.win) { sfx.played.push('moneda'); sfx.play('moneda'); }
   };
 })();
@@ -1153,11 +1155,12 @@ async function hostConsole(p) {
   let st = null;
   let manual = false;
   let spoken = -1;
+  let shownWon = -1;
   app.innerHTML = `
     <div id="host-bingo"><p class="back"><a href="#/">← Inicio</a></p>
       <div class="panel"><h1 id="title"></h1><div id="meta" class="muted"></div><div id="pats" style="margin-top:10px"></div>
         <div class="row" style="margin-top:10px"><button id="chfig" hidden>🔄 Cambiar la figura</button></div></div>
-      ${window.readAloud('Bingo', BINGO_HOWTO)}
+      <span id="bingo-howto" hidden></span>
       <div class="cols">
         <div class="panel">
           <div id="draws"></div>
@@ -1195,6 +1198,9 @@ async function hostConsole(p) {
     </div>`;
   const render = () => {
     $('#title').textContent = bingoName(st.name, st.theme, st.tematica);
+    // «📢 Instrucciones» recién con el estado de la sala: antes salía «Instrucciones · Bingo» en la Lotería Enchilada hasta que
+    // llegaba el estado (y el aviso del animador alcanzaba a tomarlo así; revisión 2, 2 ene)
+    if ($('#bingo-howto')) $('#bingo-howto').outerHTML = window.readAloud(temaMx(st) ? window.LOTERIA.NOMBRE : 'Bingo', BINGO_HOWTO);
     const mins = Math.max(0, Math.round((st.expires - Date.now()) / 60000));
     $('#meta').textContent = `Ronda ${st.round} · ${st.players} participantes · ${st.players * st.cardsPerPlayer} de ${st.totalCards} cartones repartidos · quedan ${Math.floor(mins / 60)} h ${mins % 60} min`;
     $('#pats').innerHTML = patternsInline(st.patterns, st); // figura de la ronda, a la vista del animador
@@ -1206,7 +1212,6 @@ async function hostConsole(p) {
       if (!$('#draws .draws-mx')) {
         $('#draws').innerHTML = '<div class="draws-mx"><div class="dm-now"></div><div class="dm-side"><small>Anterior</small><div class="dm-prev"></div><div class="dm-qr"></div></div></div><p class="dm-ann"></p>';
         $('#draws .dm-qr').appendChild($('#bigqr'));
-        const sm = $('#host-bingo .howto summary'); if (sm) sm.textContent = `📢 Instrucciones · ${window.LOTERIA.NOMBRE}`;
       }
       $('#draws .dm-now').innerHTML = ballHTML(st, st.drawn.at(-1), 'dm-big');
       $('#draws .dm-prev').innerHTML = ballHTML(st, st.drawn.at(-2), 'prev');
@@ -1226,7 +1231,7 @@ async function hostConsole(p) {
     const publico = !!(st.publico && st.publico.due);
     $('#gen').dataset.publico = publico ? '1' : '';
     $('#publico-hint').hidden = !publico;
-    $('#gen').textContent = st.winConfirmed ? 'Sorteo terminado' : publico ? '🚶 Anda al público' : 'Generar un número';
+    $('#gen').textContent = st.winConfirmed ? 'Sorteo terminado' : publico ? '🚶 Anda al público' : temaMx(st) ? '🃏 Sacar carta' : 'Generar un número'; // la Lotería saca cartas, no números (revisión 2, 2 ene)
     $('#gen').classList.toggle('paso', !st.winConfirmed); // con el ganador confirmado ya no es el paso que sigue
     $('#auto').textContent = st.auto.on ? '⏸ Detener automático' : '▶ Modo automático';
     $('#auto').classList.toggle('on', st.auto.on);
@@ -1239,6 +1244,10 @@ async function hostConsole(p) {
     const won = results.filter((r) => r.validated).length;
     $('#results-panel').hidden = !results.length;
     $('#results-panel').classList.toggle('won', won > 0);
+    // Con un ganador nuevo, el aviso «¡HAY UN GANADOR!» sube a la vista: en el celular del animador quedaba debajo del botón verde
+    // fijo de abajo (revisión 2, 2 ene)
+    if (won > 0 && won > shownWon && !st.winConfirmed) setTimeout(() => { const rp = $('#results-panel'); if (rp && !rp.hidden) rp.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+    shownWon = won;
     $('#results-title').textContent = won ? (won === 1 ? '🏆 ¡HAY UN GANADOR!' : `🏆 ¡HAY ${won} GANADORES!`) : 'Hay cartones por completar';
     // Ganadores en grande; debajo, quienes ya completaron la figura pero aún no marcan su cartón
     $('#results').innerHTML = `<div class="win-names">${results.filter((r) => r.validated).map((r) => `<span><b>${esc(r.name)}</b><small>Cartón #${p.startNumber + r.cardNo - 1}${r.place ? ` · 📍 ${esc(r.place)}` : ''}</small></span>`).join('')}</div>
@@ -2133,6 +2142,15 @@ const sfx = (() => {
     softTick: () => { note(880, 0, 0.07, 'sine', 0.22); note(1760, 0, 0.03, 'sine', 0.06); },
     softTock: () => { note(660, 0, 0.08, 'sine', 0.22); note(1320, 0, 0.03, 'sine', 0.06); },
     chime: () => { note(1047, 0, 0.5, 'sine', 0.22); note(1319, 0.14, 0.6, 'sine', 0.2); note(1568, 0.28, 0.9, 'sine', 0.18); },
+    // Revisión 2 de la sala mexicana (2 ene: momentos que quedaban sin sonido), hechos aquí con osciladores, sin audios de afuera:
+    // «abre»: se abren las inscripciones (cuatro notas brillantes que suben, do-mi-sol-do, como un llamado)
+    abre: () => { [523, 659, 784, 1047].forEach((f, i) => { note(f, i * 0.09, i === 3 ? 0.7 : 0.16, 'triangle', 0.26); note(f * 2, i * 0.09, i === 3 ? 0.45 : 0.1, 'sine', 0.08); }); },
+    // «cierra»: se cierran las inscripciones (tres notas que bajan y un golpe suave, como una puerta que se cierra)
+    cierra: () => { [1047, 784, 523].forEach((f, i) => note(f, i * 0.11, 0.22, 'triangle', 0.24)); note(196, 0.34, 0.35, 'sine', 0.35, 150); },
+    // «entrada»: sube un participante al escenario («Iniciar participante»): un «ta-dán» corto de bronces
+    entrada: () => { note(392, 0, 0.13, 'sawtooth', 0.13); note(392, 0, 0.13, 'square', 0.05); [523, 659, 784].forEach((f) => { note(f, 0.16, 0.75, 'sawtooth', 0.11); note(f * 2, 0.16, 0.5, 'sine', 0.05); }); },
+    // «resultados»: ya vienen los resultados / se despliega el ranking: tres golpes de timbal que suben y una nota larga arriba
+    resultados: () => { [98, 123, 147].forEach((f, i) => { note(f, i * 0.16, 0.3, 'triangle', 0.4, f * 0.8); noise(i * 0.16, 0.12, 0.12, 300, 1.2); }); note(784, 0.5, 0.9, 'triangle', 0.2); note(1175, 0.5, 0.8, 'sine', 0.1); },
     // Se acabó el tiempo: tres bocinazos de aire comprimido, el último más largo
     alarm: () => { horn(0, 0.45); horn(0.62, 0.45); horn(1.24, 1.1); },
     // Redoble de tambores (concurso de karaoke): golpes cada vez más rápidos y fuertes, y un platillo al final
@@ -3452,10 +3470,21 @@ setTimeout(syncVenueMark, 700);
     if (!document.body.classList.contains('full') || /^#\/kids/.test(location.hash)) return;
     let el = document.getElementById('kids-ad');
     if (!el) { el = document.createElement('div'); el.id = 'kids-ad'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<span class="ka-balloons">🎈🎈</span><b>${word}</b><small>Juegos para niños dentro de la plataforma</small>`; document.body.appendChild(el); }
-    place(el);
+    // «Sin tapar nada» (revisión 2, 2 ene: el aviso tapaba la pregunta de La Corona y el nombre del ganador): si en ninguna parte
+    // cabe sin tapar textos, imágenes ni QR, esta vez no sale (se vuelve a probar en 30 s); y si mientras está a la vista la
+    // pantalla cambia y algo queda debajo, se va al tiro
+    const b = place(el);
+    if (!b || b.fuerte > 0) { clearTimeout(retry); retry = setTimeout(show, 30000); return; }
     el.classList.add('on');
-    setTimeout(() => el.classList.remove('on'), SHOW_MS);
+    clearInterval(watch);
+    const t0 = Date.now();
+    watch = setInterval(() => {
+      if (!el.classList.contains('on') || Date.now() - t0 > SHOW_MS) { clearInterval(watch); el.classList.remove('on'); return; }
+      const r = el.getBoundingClientRect();
+      if (content(el).some((c) => c.k > 1 && Math.min(r.right, c.r) - Math.max(r.left, c.l) > 8 && Math.min(r.bottom, c.b) - Math.max(r.top, c.t) > 8)) { clearInterval(watch); el.classList.remove('on'); }
+    }, 700);
   };
+  let retry = null; let watch = null;
   // Pedido de Cote: el aviso va en un lugar libre de la pantalla, sin tapar nada. Se buscan en toda la pantalla los
   // espacios sin textos, imágenes, QR, videos ni recuadros; si no hay espacio para el aviso ancho, se prueba en columna
   // (para los costados) y más chico. Si en ninguna parte cabe sin tapar, va donde tape menos.
@@ -3481,9 +3510,9 @@ setTimeout(syncVenueMark, 700);
     return out;
   };
   const place = (el) => {
-    const W = window.innerWidth; const H = window.innerHeight; const mx = W * 0.015; const my = H * 0.02;
+    const W = window.innerWidth; const H = window.innerHeight; const mx = W * 0.015; const my = H * (document.documentElement.classList.contains('mx') ? 0.075 : 0.02); // (sala mexicana: bajo el papel picado de arriba)
     const rects = content(el);
-    const hitAt = (x, y, w, h) => { let hit = 0; for (const r of rects) { const ix = Math.min(x + w, r.r) - Math.max(x, r.l); const iy = Math.min(y + h, r.b) - Math.max(y, r.t); if (ix > 0 && iy > 0) hit += ix * iy * r.k; } return hit; };
+    const hitAt = (x, y, w, h, solo) => { let hit = 0; for (const r of rects) { if (solo && r.k <= 1) continue; const ix = Math.min(x + w, r.r) - Math.max(x, r.l); const iy = Math.min(y + h, r.b) - Math.max(y, r.t); if (ix > 0 && iy > 0) hit += ix * iy * r.k; } return hit; };
     let best = null;
     for (const v of [['ka-tall', 1], ['ka-tall', 0.8], ['ka-tall', 0.62], ['ka-tall', 0.5]]) { // siempre centrado con la imagen (pedido de Cote)
       el.classList.toggle('ka-tall', v[0] === 'ka-tall'); el.style.setProperty('--ka-s', v[1]);
@@ -3501,10 +3530,12 @@ setTimeout(syncVenueMark, 700);
       }
       if (best && best.hit === 0) break; // cabe sin tapar nada: listo
     }
-    if (!best) return;
+    if (!best) return null;
     el.classList.toggle('ka-tall', best.v[0] === 'ka-tall'); el.style.setProperty('--ka-s', best.v[1]);
     el.style.left = `${Math.round(best.x)}px`; el.style.top = `${Math.round(best.y)}px`; el.style.bottom = 'auto';
     el.classList.toggle('ka-top', best.y < H / 3);
+    best.fuerte = hitAt(best.x, best.y, el.offsetWidth * best.v[1], el.offsetHeight * best.v[1], true); // lo que taparía de textos, imágenes y QR
+    return best;
   };
   setTimeout(() => { show(); setInterval(show, EVERY_MS); }, 60000); // el primero al minuto de abrir la pantalla
 })();

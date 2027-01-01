@@ -1284,7 +1284,7 @@
       introShown = k;
       var sl = GI.slides(SHORT[VENUE], !!g.mexicana)[k]; if (!sl) return; // sala mexicana (31 dic): sus juegos
       var o = '<div class="abs gv-head" style="top:4rem"><div class="g-sub" style="color:#ffc400;text-transform:uppercase">' + tv('📢 ', '') + 'Antes de votar · ' + (k + 1) + ' de ' + GI.slides(SHORT[VENUE], !!g.mexicana).length + '</div><b class="big fit" style="display:block;font-size:' + tv('5.4', '6.6') + 'rem">' + tv(sl.icon + ' ', '') + h(sl.title) + '</b></div>' +
-        '<div class="abs gi-art" style="top:16rem"><div style="width:36rem;margin:0 auto">' + GI.art(sl.key) + '</div></div><div class="abs" id="pvlines" style="top:41rem;bottom:32rem;text-align:left;overflow:hidden"><ul class="rows">';
+        '<div class="abs gi-art" style="top:16rem"><div style="width:36rem;margin:0 auto">' + GI.art(sl.art || sl.key) + '</div></div><div class="abs" id="pvlines" style="top:41rem;bottom:32rem;text-align:left;overflow:hidden"><ul class="rows">';
       for (var i = 0; i < sl.lines.length; i++) o += '<li style="white-space:normal;font-size:3em">' + h(sl.lines[i]) + '</li>'; // en «em»: se achica junto con el recuadro si no cabe
       o += '</ul></div>' + qrFoot();
       view.innerHTML = o;

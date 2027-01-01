@@ -2,6 +2,58 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Revisión 2, etapa por etapa (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
+
+Una segunda revisión jugó todo con `main` 34c916f2 (la sala mexicana, El Rosko y Las 500 Millas, en el tablero, el GC sobre la
+cámara, el celular del animador y el del público) y encontró 20 puntos. Regla de Cote para el GC (1 ene): «ya no más sobre las
+cabezas… si tengo una cámara mostrando personas, no le podéis poner un nombre encima»: en el GC, nombres y ganadores van abajo,
+en la franja; arriba y al medio, libre. Lo arreglado (prueba: `test/api/revision-2.test.js`; capturas antes y después):
+- **Ganadores en la franja del GC**, nunca la tarjeta grande al centro: la Lotería (directo al cartel de abajo, «¡Lotería! ·
+  Ganador», con el nombre entero; `bingo-gc.js`), El objeto y el Festival del Despecho (la franja «Ganó» con el 1.º; `vote-ui.js`,
+  solo con `html.mx`) y La Corona (el cartel de abajo con la corona junto al nombre; `wheel-ui.js`). El confeti del GC cae igual
+  por toda la pantalla; el tablero sigue con el ganador en grande. El Rosko normal no cambia (no se pidió).
+- **Nombres enteros en el GC**: los inscritos en columnas ya no pisan el número de la columna de al lado (cada columna con su
+  parte del ancho y el nombre que no cabe se achica; `tema-juegos.css`, `fitGC`); la tómbola de pilotos de Las 500 Millas, ver
+  `docs/gran-premio.md`. La gran final de El objeto con dos nombres largos (votación abierta y cerrada) se midió entera a 1920x1080
+  y 1280x720; el ganador largo, ahora en la franja, se achica hasta caber.
+- **«Canta y Gana» también en el QR grande del tablero** (antes «Tarde de juegos» en el tablero y «Canta y Gana» en el GC;
+  `window.salaLot` en `bingo-gc.js`, lo usa `board-full.js`). `pv.html` no muestra el nombre en ese cartel.
+- **La Hora de la Verdad: el QR en el GC** durante la inscripción (y en la pregunta y el ganador), como en El objeto y el
+  Festival; no mientras la fila de nombres de la votación va sobre la franja.
+- **«Por votación» con los dibujos propios**: la Lotería con su cartón T A C O, las fichas y una lámina que cae («¡Lotería!»);
+  La Corona con su corona de flores y F R I D A en pantallitas fucsia (antes un bingo de 5x5 con «N 42» y un rosko de la A a la
+  M). `art` en las láminas de `gameintro.js` (tablero, GC, celular y `pv.html`).
+- **Panel de la Lotería**: «📢 Instrucciones · Lotería Enchilada» desde el primer momento (antes, hasta que llegaba el estado,
+  «Instrucciones · Bingo», y el aviso del animador alcanzaba a tomarlo así); el botón verde dice **«🃏 Sacar carta»** (antes
+  «Generar un número»; también en `/cc`); con un ganador nuevo, «¡HAY UN GANADOR!» sube a la vista (quedaba bajo el botón fijo).
+- **Números del sorteo fijos** (El objeto y el Despecho): cada uno queda con el número con que salió en la tómbola, que es también
+  el orden en que pasa al escenario, y ya no cambia (antes salía 1, 2, 3 en la tómbola y después cada uno tenía el número de su
+  inscripción entre los que quedaron). Ver `docs/festival-objeto.md`.
+- **El Festival del Despecho (y El objeto) con 1 inscrito termina bien**: tras su votación, «🏆 Dar a conocer al ganador» y gana
+  (antes quedaba trabado pidiendo 2 participantes).
+- **KRB Kids nunca tapa**: si en ninguna parte cabe sin tapar textos, imágenes o QR, esa vez no sale (prueba de nuevo en 30 s); si
+  mientras está a la vista algo queda debajo (la pantalla cambió), se va al tiro; en la sala mexicana, bajo el papel picado.
+- **Nada bajo el QR de la esquina** (tablero de La Corona): el cuadro del ganador deja libre el ancho del QR a los dos lados (el
+  nombre se achica si hace falta) y la tabla final de la Trivia se corre a la izquierda del QR, entre el papel picado y los logos
+  de abajo, con el título en una línea (antes el QR se montaba sobre la esquina del cuadro). En el QR grande de la Lotería los logos no tocaban el cuadro
+  (medido a 1920x1080 y 1280x720); con la cartelera sin show no hay cuadro.
+- **Motivos mexicanos donde seguía negro**: el ganador de El objeto, el Despecho y La Hora de la Verdad en el tablero, las
+  tarjetas del GC sobre la franja (los elegidos del sorteo, las 5 notas, el empate), la cortina al cargar un juego (franjas en
+  noche morada y fucsia, con la misma transparencia), el karaoke del tablero, la tabla de la Trivia de La Corona y el recuadro
+  del dibujo antes de votar.
+- **«¡LOTERÍA!» al centro en el tablero** (con la letra de lotería no cabía y se corría a la derecha; `min(30vh, 13.6vw)`).
+- **Las notas del público en el GC**: «Notas en pantalla ⏱ 0:08» que baja hasta 0 (antes «NOTAS 8 S», que parecía una nota);
+  el servidor manda `sampleUntil`.
+- **La Lotería en un celular de 360x740 entera**, sin bajar (las casillas se medían sin contar los 48 px de abajo).
+- **Sonidos nuevos** (hechos con `sfx`, en el tablero y en el GC una vez cada uno, nada con `?mudo=1`): «abre» al abrir las
+  inscripciones (El objeto, el Despecho, La Corona, El Rosko, La Hora de la Verdad y Las 500 Millas); en La Corona y El Rosko el
+  reloj suave de la inscripción, las bocinas al agotarse y «cierra» si el animador la cierra antes (Las 500 Millas, «cierra» al
+  cerrarla); «entrada» al «Iniciar participante»; «resultados» (timbales) con «Ya vienen los resultados» y al desplegar el ranking
+  de la Trivia; el tic-tac de los 30 s de la votación del juego con la campanita al final; «ta-dá» al confirmar el ganador de la
+  Lotería. No se tocó el sonido de la llegada ni del podio de Las 500 Millas.
+- **Preguntas para Cote** (se eligió lo mínimo): con el número fijo del sorteo, el orden del escenario pasa a ser el de la
+  tómbola; con 1 inscrito, gana sin otra votación; el aviso de KRB Kids se salta cuando no hay lugar libre.
+
 ## Revisión de la noche, etapa por etapa (Cote, 2 ene) — VIGENTE (rama `claude/revision-noche`, sin publicar)
 
 Cote: «Una vez que se publique todo, debes hacer una revision, etapa por etapa tanto en el tablero, como en el gc, celular del

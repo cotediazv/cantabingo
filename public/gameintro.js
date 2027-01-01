@@ -11,7 +11,7 @@
   function slides(venueShort, mx) {
     if (mx) {
       var all = slides(venueShort);
-      return [all[0], { key: 'bingo', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero el cartón lleno'] }, all[4],
+      return [all[0], { key: 'bingo', art: 'loteria', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero el cartón lleno'] }, all[4],
         { key: 'roskofrida', icon: '🌺', title: 'La Corona de Frida', lines: ['Te inscribes desde el celular y sorteamos 3 concursantes', 'Una pregunta por cada letra de F-R-I-D-A, sobre Frida Kahlo y lo más conocido de México', 'Gana quien acierta más. Tú juegas la Trivia desde el celular'] },
         { key: 'despecho', icon: '💔', title: 'Festival del Despecho', lines: ['Concurso de karaoke de canciones de despecho: te inscribes desde el celular con tu canción', 'Cantas y el público pone nota del 1 al 10', 'Gana el mejor promedio'] },
         { key: 'verdad', icon: '🔥', title: 'La Hora de la Verdad', lines: ['Te inscribes desde el celular y sorteamos 3 que suben', 'El animador le hace una pregunta picante a cada uno', 'Al final votas en el celular a quién le crees más: el más votado gana el premio'] } /* Cote, 1 ene */, all[7]];
@@ -39,9 +39,39 @@
     }
     return o;
   }
+  // Lotería Enchilada y La Corona de Frida con su propio dibujo (revisión 2, 2 ene: en «Por votación» la Lotería salía con un
+  // cartón de bingo de 5x5 y «N 42», y La Corona con un rosko de la A a la M): el cartón de 4x4 con T A C O y una lámina que
+  // cae; la corona de flores con F R I D A en pantallitas fucsia y el minuto de cada participante
+  var TACO = [['T', '#e4007c'], ['A', '#00a6a6'], ['C', '#f39200'], ['O', '#2e9e4f']];
+  function artLoteria() {
+    var o = '';
+    for (var c = 0; c < 4; c++) o += '<rect x="' + (14 + c * 27) + '" y="8" width="24" height="18" fill="' + TACO[c][1] + '"/><text x="' + (26 + c * 27) + '" y="22" text-anchor="middle" font-size="14" fill="#ffffff">' + TACO[c][0] + '</text>';
+    for (var r = 0; r < 4; r++) {
+      for (var k = 0; k < 4; k++) {
+        var x = 14 + k * 27; var y = 30 + r * 27; var on = (r * 4 + k) % 3 === 0;
+        o += '<rect x="' + x + '" y="' + y + '" width="24" height="24" rx="3" fill="#fff3dc" stroke="#e0742a" stroke-width="1.4" stroke-dasharray="3 2"/>';
+        if (on) o += '<circle class="gi-mark" style="animation-delay:' + ((r + k) * 0.4).toFixed(1) + 's" cx="' + (x + 12) + '" cy="' + (y + 12) + '" r="7" fill="#7a4a1c" stroke="#3d2410" stroke-width="1.5"/>';
+      }
+    }
+    return o + '<g class="gi-bounce"><g transform="rotate(8 172 70)"><rect x="142" y="18" width="62" height="88" rx="6" fill="#ffffff" stroke="#e4007c" stroke-width="3"/>' +
+      '<image href="/img/loteria/21.webp" xlink:href="/img/loteria/21.webp" x="145" y="21" width="56" height="82" preserveAspectRatio="xMidYMid slice"/></g></g>' +
+      '<text x="170" y="132" text-anchor="middle" font-size="16" fill="#ffb400">¡Lotería!</text>';
+  }
+  function artCorona() {
+    var o = '<image href="/img/corona-frida.webp" xlink:href="/img/corona-frida.webp" x="50" y="6" width="120" height="121"/>';
+    var L = ['F', 'R', 'I', 'D', 'A'];
+    for (var i = 0; i < 5; i++) {
+      var a = -Math.PI / 2 + (2 * Math.PI * i) / 5; var cx = 110 + Math.cos(a) * 49; var cy = 68 + Math.sin(a) * 49;
+      o += '<circle' + (i === 2 ? ' class="gi-pulse"' : '') + ' cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="12" fill="' + (i < 2 ? '#2e9e4f' : '#e4007c') + '" stroke="' + (i === 2 ? '#ffe14a' : '#fff3dc') + '" stroke-width="' + (i === 2 ? 3 : 2) + '"/>' +
+        '<text x="' + cx.toFixed(1) + '" y="' + (cy + 5).toFixed(1) + '" text-anchor="middle" font-size="14" fill="#ffe14a">' + L[i] + '</text>';
+    }
+    return o + '<text x="110" y="64" text-anchor="middle" font-size="11" fill="#ffd76a">quedan</text><text x="110" y="84" text-anchor="middle" font-size="20" fill="#ffffff">1:00</text>';
+  }
   function art(key) {
-    if (key === 'roskofrida') key = 'rosco'; // sala mexicana: el dibujo de El Rosko y el de El Festival
-    if (key === 'despecho') key = 'festival';
+    var svg0 = '<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" font-family="Fredoka, Arial, sans-serif" font-weight="700">';
+    if (key === 'loteria') return svg0 + artLoteria() + '</svg>';
+    if (key === 'roskofrida') return svg0 + artCorona() + '</svg>';
+    if (key === 'despecho') key = 'festival'; // el Festival del Despecho: el dibujo de El Festival
     var s = '<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" font-family="Fredoka, Arial, sans-serif" font-weight="700">';
     if (key === 'reglas') {
       s += '<rect x="22" y="6" width="74" height="128" rx="13" fill="#1b1838" stroke="#ffffff" stroke-width="3"/><rect x="48" y="12" width="22" height="4" rx="2" fill="#ffffff" opacity=".5"/>' +

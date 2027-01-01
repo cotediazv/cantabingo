@@ -2,6 +2,16 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Números del sorteo fijos y concurso con 1 inscrito (revisión 2, 2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
+
+- **El número de cada participante es el de la tómbola y no cambia**: al sortear, los participantes quedan en el orden en que
+  salieron (primero los de la llave del animador) con su número fijo (`p.no` en `vote.js`); ese es también el orden en que pasan
+  al escenario. Si sale alguien, los demás conservan su número. Sin sorteo, el número sigue siendo el orden de inscripción.
+- **Con 1 inscrito el concurso termina**: cuando ya participó, el panel (y `/cc`) muestra «Participó solo 1: gana el concurso.» y
+  «🏆 Dar a conocer al ganador»; `results` lo deja de ganador (fase `winner`, con festejo y luces), sin lugares ni gran final.
+- En la sala mexicana el ganador va en la franja del GC (no la tarjeta grande); las notas del público, con «Notas en pantalla ⏱
+  0:08»; sonidos «abre», «entrada» y «resultados». Detalle en `docs/sala-mexicana.md` («Revisión 2»).
+
 ## Un tequilazo para el público (Cote, 1 ene; rama `claude/trago-votantes`, sin publicar) — VIGENTE
 
 - Palabras de Cote: «siempre que hayan juegos con votación del público y que requieran varias votaciones, entre todas las personas que participen de todas las votaciones, al final hacemos un sorteo entre todo el público y le regalamos un trago. un tequilazo, no sé.»

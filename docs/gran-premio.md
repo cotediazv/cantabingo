@@ -2,6 +2,19 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: revisión 2 (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
+
+- **La tómbola de pilotos en el GC con los 5 nombres enteros** (se achican, `fitOneLine`) y **las tarjetas de los equipos dicen
+  «Sorteando…»** mientras gira (antes ya mostraban a los pilotos antes de que salieran); al terminar, la escena se rehace con los
+  nombres (`crRolling` en la llave del tablero y del GC).
+- **«Largan en el orden de llegada»** desde la 2.ª carrera (antes el aviso de la parrilla decía «orden de la clasificación» en
+  todas; `ordenLarga`). El servidor ya lo decía bien al largar.
+- **El empate del público se anuncia**: en la línea de aviso del tablero y del GC, «¡Empate en el primer lugar del público! N
+  personas con X puntos: corren el desempate», y en el panel «📣 Para anunciar» con los nombres.
+- **Con 0 puntos el celular no dice «1.º del público»**.
+- «abre»/«cierra» (sonidos de `sfx`) al abrir y cerrar la inscripción de pilotos. No se tocó el sonido de la llegada ni del podio.
+- Resumen fijo (`gp-simulacion.vivos.json`) puesto al día: `carrera-ui.js` cambió a propósito.
+
 ## Las 500 Millas: sin el sorteo entre todos los de la sala (1 ene, Cote; rama `claude/500-sin-sorteo-sala`) — VIGENTE
 
 - Palabras de Cote sobre Las 500 Millas: «Saca ese sorteo». Es el botón «🎲 Sortear entre todos los de la sala» que aparecía cuando se inscribían menos de 2 personas (lo mismo que ya se hizo en El Rosko y ¿Quién quiere ser ganador?: «todos los juegos eran con inscripción voluntaria. No por sorteo así a cualquiera»; `docs/rosko.md`).

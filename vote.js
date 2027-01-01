@@ -43,7 +43,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
   const by = (id) => v().players.find((p) => p.id === id);
   const count = (p) => Object.keys(p.votes).length;
   const avg = (p) => { const n = Object.values(p.votes); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : 0; };
-  const no = (p) => v().players.indexOf(p) + 1; // número del participante: el orden en que se anotó
+  const no = (p) => p.no || v().players.indexOf(p) + 1; // número del participante: el orden en que se anotó (o en que salió en el sorteo, fijo)
   const round1 = (x) => Math.round(x * 10) / 10;
   const round2 = (x) => Math.round(x * 100) / 100;
   // Pedido de Cote: el resultado es la nota promedio con un decimal; si dos empatan con un decimal, se muestra el segundo
@@ -78,6 +78,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       signup: s.phase === 'voting' && !!s.signup, clockUntil: s.signup ? s.signupUntil || 0 : s.phase === 'voting' && s.open ? s.openUntil || 0 : s.phase === 'final' && s.final && s.final.open ? s.final.until || 0 : 0, clockMs: s.signup ? signupMs() : openMs(), max: cap(), room: karaoke() ? 1 : Math.max(0, cap() - s.players.length),
       // El Festival: 5 notas al azar del último que cantó, con el nombre de quien la puso (sin el promedio), durante 8 s
       sample: sampleOn(s) ? s.sample.notes : null,
+      sampleUntil: sampleOn(s) ? s.sample.at + SAMPLE_MS : 0, // hasta cuándo siguen las notas en pantalla (el reloj del GC; revisión 2, 2 ene)
       // El Festival: si se inscribieron más que los cupos, hay que sortear; drawn = los elegidos por sorteo
       overflow: s.phase === 'voting' && s.players.length > cap(), // también en El objeto más extraño (pedido de Cote, 23 nov: «si llegan más inscripciones, hacemos un sorteo rápido y se muestran en pantalla las 5 personas sorteadas»)
       drawn: s.drawnAt && !s.players.some((p) => p.done) && !s.open ? s.players.map((p) => p.name) : null,
@@ -233,7 +234,11 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       // Tómbola en pantalla que va sacando a los sorteados de a uno, rápido, con redoble (pedido de Cote, 24 nov)
       const picks = pool.slice(0, n).map((p) => p.name);
       s.drawRoll = { at: Date.now(), ms: picks.length * DRAW_STEP_MS + 900, pool: pool.map((p) => p.name), picks };
-      s.players = s.players.filter((p) => keep.has(p.id));
+      // El número de cada uno es el orden en que salió en la tómbola y ya no cambia (revisión 2, 2 ene: salía 1, 2, 3 en la
+      // tómbola y después cada uno quedaba con otro número, el de su inscripción entre los que quedaron): primero los de la
+      // llave, después los sorteados en el orden en que salieron, que es también el orden en que pasan al escenario
+      s.players = fixed.concat(pool.slice(0, n)).filter((p) => keep.has(p.id));
+      s.players.forEach((p, i) => { p.no = i + 1; });
       s.signup = false;
       s.drawnAt = Date.now();
       require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', s.drawRoll.ms); // luces
@@ -295,9 +300,18 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     results: (s) => {
       if (s.phase !== 'voting') return null;
       if (s.open) return 'Primero cierra la votación en curso';
-      if (s.players.length < 2) return 'Se necesitan al menos 2 participantes';
+      if (!s.players.length) return 'Se necesitan al menos 2 participantes';
       const pending = s.players.filter((p) => !p.done);
       if (pending.length) return `Falta la votación de ${pending.map((p) => p.name).join(', ')}`;
+      // Con un solo participante (se inscribió uno y ya participó), el concurso termina con él de ganador, sin lugares ni gran
+      // final (revisión 2, 2 ene: el Festival del Despecho con 1 inscrito quedaba trabado al final, pidiendo 2 participantes)
+      if (s.players.length === 1) {
+        const solo = s.players[0];
+        Object.assign(s, { rank: [solo.id], revealed: 0, phase: 'winner', winner: solo.id, tie: null, winAt: Date.now(), final: { ids: [solo.id], votes: {}, open: false, closed: true } });
+        festejo('final');
+        require('./momentos.js').emit(karaoke() ? 'festival_ganador' : 'objeto_ganador'); require('./momentos.js').emitLater('premio_entrega', 9000); // luces
+        return null;
+      }
       // Orden: mejor promedio; si empatan, quien recibió más votos; si siguen iguales, al azar
       const luck = Object.fromEntries(s.players.map((p) => [p.id, crypto.randomInt(1e9)]));
       s.rank = [...s.players].sort((a, b) => avg(b) - avg(a) || count(b) - count(a) || luck[a.id] - luck[b.id]).map((p) => p.id);

@@ -48,6 +48,9 @@
 
 ## Aviso de KRB Kids
 
+- **Nunca tapa nada** (revisión 2, 2 ene: tapaba la pregunta de La Corona y el nombre del ganador): si en ninguna parte cabe sin
+  tapar textos, imágenes ni QR, esa vez no sale y se vuelve a probar en 30 s; si mientras está a la vista algo queda debajo, se va
+  al tiro (`#kids-ad` en `app.js`). En la sala mexicana, bajo el papel picado de arriba.
 - **Aviso de KRB Kids** en las pantallas del local (body.full; no en GC ni celulares): cada 15 min durante 12 s, «KRB Kids · Juegos para niños dentro de la plataforma», siempre centrado con la imagen (globos arriba, texto abajo) y en un lugar libre de la pantalla, sin tapar textos, QR ni videos; si no cabe, más chico (`#kids-ad` y `place()` en `app.js`).
 
 ## Conejos de KRB en las pantallas de los juegos (27 dic)

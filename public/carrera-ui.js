@@ -1600,7 +1600,19 @@
   // La tómbola del sorteo de pilotos entre los anotados: la misma capa, los mismos textos y el mismo ritmo que la de El Festival
   // (voteRoll en vote-ui.js, con sus estilos #vroll de styles.css; Cote, 24 nov: «que vaya sacando a los sorteados de a uno, pero rápido»)
   let crRollAt = 0;
+  // Mientras gira la tómbola de los pilotos, las tarjetas de los equipos no dicen todavía quién salió (revisión 2, 2 ene: en el GC
+  // ya mostraban los nombres antes del sorteo); al terminar, la llave de la escena cambia y las tarjetas se rehacen con los nombres
+  const crRolling = (st) => !!(st && st.drawRoll && st.drawRoll.picks && st.drawRoll.picks.length && snow() < st.drawRoll.at + st.drawRoll.ms);
+  // Abrir y cerrar las inscripciones de pilotos con sonido, en el tablero y en el GC (revisión 2, 2 ene: quedaban en silencio);
+  // con los sonidos de sfx (no los de la carrera: la llegada y el podio no se tocan), nada con ?mudo=1
+  let crInscVisto = null;
+  const crInsc = (st) => {
+    const on = !!(st && st.phase === 'lobby' && st.insc && st.insc.open); const was = crInscVisto; crInscVisto = on;
+    if (was === null || on === was || typeof sfx === 'undefined' || /[?&]mudo=1/.test(location.search) || !sfx.aqui(document.body.classList.contains('full'))) return;
+    const x = on ? 'abre' : 'cierra'; sfx.played.push(x); sfx.play(x);
+  };
   const crRoll = (st) => {
+    crInsc(st);
     const r = st && st.drawRoll; if (!r || crRollAt === r.at || !r.picks || !r.picks.length) return;
     const left = r.ms - (st.now - r.at); if (left < 400) return;
     crRollAt = r.at;
@@ -1615,7 +1627,8 @@
     const lis = el.querySelectorAll('li');
     const spin = setInterval(() => {
       const t = Date.now() - t0; const k = Math.min(r.picks.length, Math.floor(t / step));
-      lis.forEach((li, i) => { if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; } } else if (i === k) { li.className = 'spin'; li.textContent = r.pool[Math.floor(Math.random() * r.pool.length)]; } });
+      // los nombres enteros: en el GC van los 5 en una fila abajo y se achican si no caben (revisión 2, 2 ene: salían cortados)
+      lis.forEach((li, i) => { if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; if (!full && window.fitOneLine) window.fitOneLine(li, 10); } } else if (i === k) { li.className = 'spin'; li.textContent = r.pool[Math.floor(Math.random() * r.pool.length)]; if (!full && window.fitOneLine) window.fitOneLine(li, 10); } });
       if (t >= r.ms) { clearInterval(spin); if (snd) { sfx.tombola(false); sfx.play('win'); } el.classList.add('vr-out'); document.body.classList.remove('vroll-on'); setTimeout(() => el.remove(), 450); }
     }, 70);
   };
@@ -1694,7 +1707,7 @@
     else if (rk && !h.out && (st.phase === 'result' || st.phase === 'done')) { const o = st.last && st.last.order[rk - 1]; body = `<p class="cr-pool"><b>${won ? '¡Ganó!' : `${rk}.º lugar`}</b>${o && o.pts ? `<span>+${nf(o.pts)} puntos</span>` : ''}</p>`; }
     return `<div class="cr-rc${lastModo === 'gp' ? ' gp' : ''}${runL && !h.out ? ' stv' : ''} ${h.out ? 'out' : ''} ${last ? 'last' : ''} ${won ? 'won' : ''} ${h.turbo ? 'turbo' : ''}" style="--c:${h.color}" data-card="${h.horse}">
       <div class="cr-rc-top"><b>${esc(h.hname)}</b>${pp ? `<i class="cr-lapc">${gpsParrGap(st, h)}</i><i class="cr-pos">${h.lar}.º</i>` : ''}${!h.out && run ? `<i class="cr-lapc" data-lapc="${h.horse}">${carLap(st, h)}</i>` : ''}${!h.out && run && (rk || gpPrev(st)) ? `<i class="cr-pos" data-pos="${h.horse}">${rk ? `${rk}.º` : ''}</i>` : ''}${pp ? '' : tag}</div>
-      <p class="cr-rc-name">${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}</p>${body}${gc5 && won ? gpAutoImg(h, 'cr-wcar', 'frente') : ''}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
+      <p class="cr-rc-name">${crRolling(st) ? '<span class="cr-sortea">Sorteando…</span>' : `${esc(h.name)}${small ? '' : window.placeTag(h.place, 'cr-place')}`}</p>${body}${gc5 && won ? gpAutoImg(h, 'cr-wcar', 'frente') : ''}${run && !h.out ? `<em class="cr-star ${h.starBy ? 'on' : ''}" data-star="${h.horse}">${h.starBy ? `<small>⭐ Estrella por</small><b>${esc(h.starBy)}</b>` : ''}</em>` : ''}</div>`;
   };
   // Durante la carrera, solo se cambian los números y las barritas (sin rearmar las tarjetas)
   // El nombre del caballo va entero en una línea: si no cabe, se achica la letra (nunca se corta)
@@ -2276,7 +2289,13 @@
   const doneHTML = (st, sm) => (st.reveal === 'podio' ? podioHTML(st, sm) : st.reveal === 'tb' && st.tb ? tbHTML(st, sm) : sm ? '' : finalHTML(st));
   // El panel lee más seguido mientras corre la carrera o el desempate
   const quick = (st) => st && (st.phase === 'race' || st.reveal === 'tb' || !!(st.clas && st.clas.live)); // también en la clasificación: el conteo de toques en vivo
-  const sayOf = (st) => (gpV() && st.phase === 'bets' && st.gp && st.gp.clas && st.gp.clas.order ? '¡Parrilla! Largan en el orden de la clasificación' /* /gps (consejo, 22 dic): la parrilla con su aviso también en el GC */ : st.phase === 'race' && st.run ? (st.run.say ? gpTxt(st.run.say.text) : '') : st.phase === 'bets' && st.clas && !st.clas.done ? (st.clas.live ? `¡Clasificación! Los pilotos tocan: quedan ${cqLeft(st.clas)} s` : '¡Clasificación en segundos! 1 minuto: el piloto que más toca larga primero') : st.phase === 'bets' && st.clas && st.clas.fin && snow() - st.clas.fin < GP_POLE_MS && st.clas.order && st.clas.order.length ? `¡Pole para ${((st.horses || []).find((x) => x.horse === st.clas.order[0]) || {}).hname || ''}! Larga primero` : st.phase === 'bets' && st.clas ? '¡Lista la grilla! Así largan, en dos filas' : st.phase === 'bets' ? (st.race > 1 && st.last && st.last.out != null ? gpTxt(`¡${((st.last.order || []).find((o) => o.horse === st.last.out) || {}).hname || 'Un equipo'} quedó fuera! Su gente ya tiene equipo nuevo: mira tu celular`) : st.race > 1 ? '¡Largan en el orden en que llegaron!' : st.betsOpen ? '¡Cada uno ya tiene su equipo: mira tu celular!' : '¡Ya largan!') : '');
+  // Desde la 2.ª carrera largan en el orden en que llegaron, no en el de la clasificación (revisión 2, 2 ene: el aviso de la parrilla
+  // decía «orden de la clasificación» también en las carreras siguientes; el servidor ya lo decía bien al largar)
+  const ordenLarga = (st) => (st && st.race > (st.first || 1) ? 'en el orden de llegada' : 'en el orden de la clasificación');
+  // El empate del público se anuncia en la pantalla (revisión 2, 2 ene: pasaba directo al desempate sin decirlo): en la línea de aviso
+  // del tablero y del GC mientras los empatados suben al escenario
+  const dspSay = (st) => `¡Empate en el primer lugar del público! ${nf(st.dsp.tied)} personas con ${nf(st.dsp.pts)} ${st.dsp.pts === 1 ? 'punto' : 'puntos'}: corren el desempate`;
+  const sayOf = (st) => (st.dsp && st.phase === 'lobby' ? dspSay(st) : gpV() && st.phase === 'bets' && st.gp && st.gp.clas && st.gp.clas.order ? `¡Parrilla! Largan ${ordenLarga(st)}` /* /gps (consejo, 22 dic): la parrilla con su aviso también en el GC */ : st.phase === 'race' && st.run ? (st.run.say ? gpTxt(st.run.say.text) : '') : st.phase === 'bets' && st.clas && !st.clas.done ? (st.clas.live ? `¡Clasificación! Los pilotos tocan: quedan ${cqLeft(st.clas)} s` : '¡Clasificación en segundos! 1 minuto: el piloto que más toca larga primero') : st.phase === 'bets' && st.clas && st.clas.fin && snow() - st.clas.fin < GP_POLE_MS && st.clas.order && st.clas.order.length ? `¡Pole para ${((st.horses || []).find((x) => x.horse === st.clas.order[0]) || {}).hname || ''}! Larga primero` : st.phase === 'bets' && st.clas ? '¡Lista la grilla! Así largan, en dos filas' : st.phase === 'bets' ? (st.race > 1 && st.last && st.last.out != null ? gpTxt(`¡${((st.last.order || []).find((o) => o.horse === st.last.out) || {}).hname || 'Un equipo'} quedó fuera! Su gente ya tiene equipo nuevo: mira tu celular`) : st.race > 1 ? '¡Largan en el orden en que llegaron!' : st.betsOpen ? '¡Cada uno ya tiene su equipo: mira tu celular!' : '¡Ya largan!') : '');
 
   // ---------- Sonidos de El Gran Premio ----------
   // Todo se arma en el navegador (WebAudio), sin archivos. Suena solo en el tablero con «Activar sonido» (nunca con ?mudo=1
@@ -2801,7 +2820,7 @@
       const gpt = !over && gpTabOn(st);
       box.classList.toggle('gpt-on', gpt); document.body.classList.toggle('gpt-on', gpt); // el logo del local no se monta sobre la franja
       const html = gpt ? gpTabHTML(st) : `${head}<div class="cr-mid">${how}${cards}${over}</div><div class="cr-ft"><p class="cr-say" data-say data-t="${esc(sayOf(st))}">${sayHTML(st, sayOf(st))}</p>${lobby ? '' : qrBox()}</div>`;
-      const key = `${inscOn(st) ? `i${st.insc.open}${st.insc.n}` : ''}${gpt ? `gpt${st.phase === 'race' ? gpTabOrder(st).length : gpTabOrder(st).map((h) => h.horse).join('')}${left != null}${st.betsOpen}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${over}`;
+      const key = `${crRolling(st) ? 'roll:' : ''}${inscOn(st) ? `i${st.insc.open}${st.insc.n}` : ''}${gpt ? `gpt${st.phase === 'race' ? gpTabOrder(st).length : gpTabOrder(st).map((h) => h.horse).join('')}${left != null}${st.betsOpen}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${over}`;
       if (gpt) {
         if (key !== shell) { shell = key; inf.innerHTML = html; inf._gpOrd = null; fitAll(inf); }
         gpTabPatch(inf, st);
@@ -2958,7 +2977,7 @@
       // El reloj y la cuenta de inscritos se cambian en su lugar, sin rehacer la escena (Cote, 27 dic: «Al abrir las inscripciones, el GC
       // se carga y se vuelve a cerrar. Se prende y se apaga»: con el reloj y la cuenta en la llave, la escena se rehacía cada segundo y
       // con cada inscrito, y su entrada animada partía de nuevo desde invisible)
-      const key = `${podGc ? 'pod:' : ''}${inscOn(st) ? `i${st.insc.open}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner.replace(/(<span data-cr(?:clock|insc)>)[^<]*/g, '$1')}:${gpS}:${st.pista}:${poleH ? 'pole' : ''}`;
+      const key = `${podGc ? 'pod:' : ''}${crRolling(st) ? 'roll:' : ''}${inscOn(st) ? `i${st.insc.open}` : ''}${st.phase}:${st.race}:${left != null}:${st.horses.map((h) => `${h.name}${h.out}${h.turbo}${st.run && st.run.last === h.horse}${st.phase === 'bets' || st.phase === 'lobby' ? `${h.nb}${h.lar || ''}` : ''}`).join()}:${st.clas ? `${st.clas.done}${st.clas.order.join('')}` : ''}:${banner.replace(/(<span data-cr(?:clock|insc)>)[^<]*/g, '$1')}:${gpS}:${st.pista}:${poleH ? 'pole' : ''}`;
       { // en vivo (consejo, 26 dic: «N apoyando» tapaba el logo del local y el aviso tocaba el de KRB): la fila de arriba deja libre el ancho de los logos, con aire
         const vm = document.getElementById('venue-mark'); const vw = vm && vm.getClientRects().length ? Math.round(vm.getBoundingClientRect().width) : 0; const v = `${vw}px`;
         if (!window.__gps && box.style.getPropertyValue('--crg-vmw') !== v) { box.style.setProperty('--crg-vmw', v); shell = ''; }
@@ -3046,7 +3065,8 @@
       const list = (extra) => `<div class="cr-plist">${st.horses.map((h) => `<p class="${h.out ? 'out' : ''}" style="--c:${h.color}"><b>${esc(h.hname)}</b><span>${st.dsp ? '' : esc(h.name)}${h.place ? ` · 📍 ${esc(h.place)}` : ''}</span>${extra(h)}</p>`).join('')}</div>`;
       if (st.dsp && st.phase === 'lobby') { // el desempate del público de Las 500 Millas (Cote, 27 dic): los empatados suben al escenario
         step = '<button class="primary big paso" data-cr="open">▶ Abrir el desempate</button>';
-        body = window.readAloud('Desempate del público', dspHow(st)) + dspList(st);
+        // «📣 Para anunciar» el empate (revisión 2, 2 ene: no se anunciaba)
+        body = window.annHtml('🤝 ¡Empate en el primer lugar del público!', st.dsp.names || [], [`${nf(st.dsp.tied)} personas con ${nf(st.dsp.pts)} ${st.dsp.pts === 1 ? 'punto' : 'puntos'}`, 'Que suban a nuestro escenario con su celular: corren el desempate']) + window.readAloud('Desempate del público', dspHow(st)) + dspList(st);
       } else if (st.phase === 'lobby') {
         const vols = Array.isArray(st.vols) ? st.vols : [];
         const wait = st.horses.filter((h) => !h.ok).length;
@@ -4424,12 +4444,12 @@
   // la franja de abajo de la tele y el GC: el desafío en juego, su resultado o el relato
   const gpDesStrip = (st) => {
     const g = gpF(st); const d = g.des; const r = g.desR; const now = snow();
-    if (gpV() && st.phase === 'race' && g.fase === 'carrera' && st.run && st.run.start && now < st.run.start) return '<b>🚦</b> Parrilla · largan en el orden de la clasificación'; // /gps (consejo, 22 dic): en la cuenta, el aviso de la parrilla (no el del desafío)
+    if (gpV() && st.phase === 'race' && g.fase === 'carrera' && st.run && st.run.start && now < st.run.start) return `<b>🚦</b> Parrilla · largan ${ordenLarga(st)}`; // /gps (consejo, 22 dic): en la cuenta, el aviso de la parrilla (no el del desafío)
     // (consejo, 27 dic) con una pregunta cada 30 s la siguiente se anuncia mucho antes: el resultado de la anterior va primero sus 6 s
     if (d && now < d.at + d.dur + 500 && !(r && now - r.at < 6000 && now < d.at)) return now < d.at ? `<b>🎮</b> ¡En tu celular! Pregunta ${d.n}: <em>${esc(d.nombre || '')}</em>` : `<b>🎮</b> Pregunta ${d.n}: <em>${esc(d.nombre || '')}</em> · ¡responde en tu celular!`;
     if (r && now - r.at < 6000) { const best = Object.keys(r.val || {}).map((k) => ({ h: Number(k), v: r.val[k] })).sort((a, b) => b.v - a.v)[0]; const hh = best && st.horses.find((x) => x.horse === best.h); return hh ? `<b>🔋</b> ${esc(r.nombre || '')}: ganó ${gpTeamC(hh)} · +${r.car && r.car[best.h] != null ? r.car[best.h] : Math.round((best.v / 100) * 25 * (r.raw ? 3 : 1))} % de batería` : ''; } // (27 dic) lo que cargó de verdad (1/3 = 33 %), no el 25 % de los desafíos de antes
     if (g.fase === 'clas') return '<b>⏱</b> Vuelta lanzada: el más rápido larga primero';
-    if (gpV() && (g.fase === 'parrilla' || (st.phase === 'bets' && g.clas && g.clas.order) || (st.phase === 'race' && g.fase === 'carrera' && st.run && st.run.start && snow() < st.run.start))) return '<b>🚦</b> Parrilla · largan en el orden de la clasificación'; // (consejo, 22 dic: en la parrilla quedaba el aviso de la clasificación)
+    if (gpV() && (g.fase === 'parrilla' || (st.phase === 'bets' && g.clas && g.clas.order) || (st.phase === 'race' && g.fase === 'carrera' && st.run && st.run.start && snow() < st.run.start))) return `<b>🚦</b> Parrilla · largan ${ordenLarga(st)}`; // (consejo, 22 dic: en la parrilla quedaba el aviso de la clasificación)
     if (gpUltima(st)) return '<b>🏁</b> ¡Última vuelta! ¡Mira la pantalla!';
     return '';
   };
@@ -4524,7 +4544,7 @@
       const wallet = llega || rider || st.dsp || (me.rider && st.phase === 'done')
         ? '' // los pilotos no suman puntos (Cote, 13 dic: «simplemente van pasando etapas»)
         : st.phase === 'done' && st.reveal === 'publico' && me.played && !me.best ? '' // al final lo dice «Terminaste con…» (sin repetir)
-          : `<p class="pcr-wallet"><b>${nf(me.pts)}</b><span>puntos${me.pos && me.of > 1 ? ` · eres ${me.pos}.º del público (de ${nf(me.of)})` : ''}</span></p>`; // «del público»: no se confunde con el lugar del equipo (consejo, 21 dic)
+          : `<p class="pcr-wallet"><b>${nf(me.pts)}</b><span>puntos${me.pos && me.of > 1 && me.pts > 0 ? ` · eres ${me.pos}.º del público (de ${nf(me.of)})` : ''}</span></p>`; /* con 0 puntos no dice «1.º del público» (revisión 2, 2 ene) */ // «del público»: no se confunde con el lugar del equipo (consejo, 21 dic)
       const team = me.team != null ? st.horses.find((h) => h.horse === me.team) : null;
       const cheer = team || (fan != null ? st.horses.find((h) => h.horse === fan) : null);
       const next = st.phase === 'result' ? (st.race + 1 === st.races ? 'la final' : `la carrera ${st.race + 1}`) : '';

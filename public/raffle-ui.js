@@ -226,6 +226,34 @@
       const colors = ['#ff4fa3', '#ff9a3d', '#ffe14d', '#3fe08f', '#35c6ff', '#9b5cff'];
       return `<div class="confetti">${Array.from({ length: 50 }, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;background:${colors[i % colors.length]};animation-delay:${(Math.random() * 2).toFixed(2)}s;animation-duration:${(3 + Math.random() * 3).toFixed(2)}s"></i>`).join('')}</div>`;
     };
+    // Sonidos de la inscripción de La Corona, El Rosko y ¿Quién quiere ser ganador? (revisión 2, 2 ene: quedaban en silencio): «abre»
+    // al abrir las inscripciones; mientras están abiertas, el mismo reloj suave de El objeto y el Festival (cada vez más rápido);
+    // al agotarse, las bocinas; si el animador las cierra antes, «cierra». En el tablero y en el GC (sfx.aqui), una vez cada uno,
+    // nada con ?mudo=1. El primer estado (pantalla recién abierta) no toca «abre».
+    const inscSnd = (() => {
+      let was = null; let end = 0; let total = 60000; let t = null; let flip = false;
+      const play = (x) => { sfx.played.push(x); sfx.play(x); };
+      const loop = () => {
+        clearTimeout(t); t = null;
+        if (!end || !$('#rf-title')) return;
+        const left = end - Date.now();
+        if (left <= 0) { end = 0; play('alarm'); return; }
+        sfx.ticks++; sfx.play(flip ? 'softTock' : 'softTick'); flip = !flip;
+        const rate = left <= 5000 ? 5 : 1 + 4 * Math.min(1, Math.max(0, (total - left) / (total - 5000)));
+        t = setTimeout(loop, Math.min(1000 / rate, left + 30));
+      };
+      return {
+        paint(st) {
+          const on = st.mode !== 'tie' && !!st.signup && !!st.clockUntil;
+          if (!sfx.aqui(document.body.classList.contains('full'))) { was = on; return; }
+          if (on && (was === false || (was === null && st.signupAt && st.now - st.signupAt < 4000))) play('abre'); // (al abrirlas, la pantalla recién pasa al sorteo: cuenta si se abrieron hace un momento)
+          if (!on && end) { const early = end - Date.now() > 700; end = 0; clearTimeout(t); if (early) play('cierra'); }
+          if (on) { const e = Date.now() + (st.clockUntil - st.now); if (!end || Math.abs(e - end) > 1500) { end = e; total = Math.max(5500, st.clockMs || 60000); loop(); } }
+          was = on;
+        },
+        stop() { end = 0; clearTimeout(t); },
+      };
+    })();
     let isDes = false; // sorteo de ¿Quién quiere ser ganador?: un participante a la vez (hasta 4)
     let PL = {}; // dónde está cada sorteado
     const list = (names) => { $('#rf-list').classList.remove('rf-des'); $('#rf-list').innerHTML = names.map((n, i) => `<span><b>${i + 1}</b><i class="rf-nm">${esc(n)}</i>${window.placeTag(PL[n], 'rf-lplace')}</span>`).join(''); };
@@ -242,6 +270,7 @@
     const poll = async () => {
       const st = await api('GET', '/api/raffle').catch(() => null);
       if (!st || !$('#rf-title')) return; // la pantalla ya pasó a otro juego mientras llegaba la respuesta
+      inscSnd.paint(st);
       isDes = st.mode !== 'tie' && st.game === 'desafio';
       PL = st.places || {};
       $('#rf').classList.toggle('rf-frida', st.mode !== 'tie' && !!st.frida); // La Corona: los sorteados en fila, sobre las banderitas (filaFrida)
@@ -330,6 +359,6 @@
     new MutationObserver(() => requestAnimationFrame(filaFrida)).observe($('#rf-list'), { childList: true });
     addEventListener('resize', filaFrida);
     const timer = setInterval(() => { poll(); fitSmall(); filaFrida(); }, 700); // también cuando ya cargaron las letras (la de lotería es más ancha)
-    return () => { clearInterval(timer); removeEventListener('resize', filaFrida); clearTimeout(spin); sfx.tombola(false); document.body.classList.remove('obs', 'raffle-screen'); };
+    return () => { clearInterval(timer); removeEventListener('resize', filaFrida); clearTimeout(spin); sfx.tombola(false); inscSnd.stop(); document.body.classList.remove('obs', 'raffle-screen'); };
   };
 })();
