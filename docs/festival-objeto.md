@@ -2,13 +2,30 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
-## Números del sorteo fijos y concurso con 1 inscrito (revisión 2, 2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
+## Mínimo 2 participantes (Cote, 2 ene) — VIGENTE (rama `claude/minimo-dos`, sin publicar)
+
+- Palabras de Cote: «no tiene sentido hacer una competencia con una sola persona cuando es una competencia de varias
+  personas»; «O sea, si es multijugador, no puede ser monojugador»; «Para eso tenemos las instancias de volver a abrir las
+  inscripciones, o inscribir con el QR directo del animador para que entre. Una persona. Pero si el juego está con una sola
+  persona y es multijugador, falta personas. No es que no se pueda jugar, sino que no se puede avanzar nomás.»
+- **El Festival, el Festival del Despecho y El objeto más extraño** con menos de 2 participantes **no avanzan**: el juego no
+  se borra ni se cancela. El panel (y `/animador` y `/cc`) dice «Se necesitan al menos 2 participantes» y «Falta al menos 1
+  persona más para empezar (hay 1)» («para seguir» si ya participó alguien), y el botón verde (`paso`) es **«📲 Reabrir
+  inscripciones»**; no aparece «Iniciar participante» ni «Pasar a los resultados». En El Festival y El objeto también puede
+  entrar alguien con la llave del QR del animador. Apenas hay 2, se sigue.
+- El servidor responde **409** «Se necesitan al menos 2 participantes: falta al menos 1 persona más (hay 1)…» a `present`,
+  `open` (salvo la votación ya abierta) y `results` (`faltan()` en `vote.js`); el repaso tampoco sube solo al siguiente.
+- **Si durante el juego queda 1** (el otro salió antes de su turno): no gana solo; el panel muestra lo mismo y, con otra persona
+  inscrita, el concurso sigue donde iba.
+- Sala simulada: de las personas virtuales se inscriben siempre al menos 2 (`simulador.js`, `simulador-mx.js`).
+- Prueba: `test/api/minimo-dos.test.js` (y el punto 12 de `test/api/revision-2.test.js`).
+
+## Números del sorteo fijos (revisión 2, 2 ene) — VIGENTE
 
 - **El número de cada participante es el de la tómbola y no cambia**: al sortear, los participantes quedan en el orden en que
   salieron (primero los de la llave del animador) con su número fijo (`p.no` en `vote.js`); ese es también el orden en que pasan
   al escenario. Si sale alguien, los demás conservan su número. Sin sorteo, el número sigue siendo el orden de inscripción.
-- **Con 1 inscrito el concurso termina**: cuando ya participó, el panel (y `/cc`) muestra «Participó solo 1: gana el concurso.» y
-  «🏆 Dar a conocer al ganador»; `results` lo deja de ganador (fase `winner`, con festejo y luces), sin lugares ni gran final.
+- (Con 1 inscrito: ver «Mínimo 2 participantes», arriba; lo de la revisión 2 quedó en «Historia».)
 - En la sala mexicana el ganador va en la franja del GC (no la tarjeta grande); las notas del público, con «Notas en pantalla ⏱
   0:08»; sonidos «abre», «entrada» y «resultados». Detalle en `docs/sala-mexicana.md` («Revisión 2»).
 
@@ -58,3 +75,10 @@
 - **Actividad:** Votación "El objeto más extraño" y **El Festival de <local>** (concurso de karaoke: modo `karaoke` de la votación, se elige en el panel antes de anotar; instrucciones en pantalla «Elegimos X personas para cantar. Las canciones serán cortas en pro del tiempo»; inscripción desde el celular de 1 minuto con canción y artista; si se inscriben más que los cupos, se sortean; nota del 1 al 10 durante 8 s tras cada canción; 5 notas al azar juntas, con el nombre (sin apellido) de quien la puso, 8 s en pantalla, sin el promedio; lugares desde el último; los 2 finalistas con redoble de tambores y se muestran el puntaje del 2.º y del ganador; el resultado es la nota promedio con un decimal y, si dos empatan a un decimal, con dos decimales; listas de participantes con un nombre por línea)
   - Servidor: `vote.js`
   - Interfaz: `public/vote-ui.js`
+
+## Historia
+
+- Revisión 2 (2 ene, reemplazado el mismo día por «Mínimo 2 participantes», arriba): **con 1 inscrito el concurso
+  terminaba**: cuando ya participó, el panel (y `/cc`) mostraba «Participó solo 1: gana el concurso.» y «🏆 Dar a conocer al
+  ganador»; `results` lo dejaba de ganador (fase `winner`, con festejo y luces), sin lugares ni gran final. Cote dijo que no:
+  «si es multijugador, no puede ser monojugador».

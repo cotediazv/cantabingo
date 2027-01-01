@@ -35,8 +35,10 @@ test('modo evento: nombre del evento y todos los juegos', async () => {
   await srv.admin.post('/api/vote/host', { action: 'signup', on: true });
   const ana = await srv.join(sid, 'ANA', 'PRUEBA');
   assert.equal((await srv.call('POST', '/api/vote/join', { sid, token: ana.token, song: 'Gracias a la vida', artist: 'Violeta Parra' })).status, 200);
+  const beto = await srv.join(sid, 'BETO', 'PRUEBA'); // mínimo 2 participantes (Cote, 2 ene)
+  assert.equal((await srv.call('POST', '/api/vote/join', { sid, token: beto.token, song: 'Te recuerdo Amanda', artist: 'Víctor Jara' })).status, 200);
   const host = await srv.admin.get('/api/vote/host');
-  assert.equal(host.players.length, 1);
+  assert.equal(host.players.length, 2);
   await srv.admin.post('/api/vote/host', { action: 'signup', on: false });
   await srv.admin.post('/api/vote/host', { action: 'present', id: host.players[0].id });
   assert.equal((await srv.ok('GET', '/api/carton')).title, 'El Festival de Colada Continua');

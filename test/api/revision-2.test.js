@@ -105,7 +105,9 @@ test('11. El objeto y el Despecho: el número de cada uno es el orden en que sal
   await srv.admin.post('/api/vote/host', { action: 'reset' });
 });
 
-test('12. Festival del Despecho con 1 inscrito: termina con ese participante de ganador', async () => {
+test('12. Festival del Despecho con 1 inscrito: ya no gana solo (mínimo 2; Cote, 2 ene); no avanza hasta que haya 2', async () => {
+  // Reemplaza lo de la revisión 2 («Participó solo 1: gana el concurso»). Cote, 2 ene: «no tiene sentido hacer una competencia
+  // con una sola persona cuando es una competencia de varias personas»; «si es multijugador, no puede ser monojugador».
   const { sid, people } = await salaMx();
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'despecho' });
@@ -114,17 +116,17 @@ test('12. Festival del Despecho con 1 inscrito: termina con ese participante de 
   await srv.admin.post('/api/vote/host', { action: 'signup', on: false });
   let v = await srv.admin.get('/api/vote/host');
   const id = v.players[0].id;
-  await srv.admin.post('/api/vote/host', { action: 'open', id });
-  for (const g of people.slice(4)) await srv.ok('POST', '/api/vote/cast', { sid, token: g.token, value: 8, id });
-  await srv.admin.post('/api/vote/host', { action: 'close' });
-  v = await srv.admin.post('/api/vote/host', { action: 'results' });
-  assert.equal(v.phase, 'winner', 'no queda trabado pidiendo 2 participantes');
-  assert.equal(v.winner.name, 'MARÍA JOSÉ GONZÁLEZ VALENZUELA');
-  assert.equal(v.winner.score, 8);
-  assert.match(read('public/vote-ui.js'), /st\.players\.length === 1 && st\.players\[0\]\.done\) step = '<p class="muted">Participó solo 1: gana el concurso\.<\/p><button class="primary big paso" data-act="results">🏆 Dar a conocer al ganador<\/button>'/);
-  assert.match(read('public/cc.html'), /st\.players\.length === 1 && st\.players\[0\]\.done\) o \+= '<p class="muted">Participó solo 1: gana el concurso\.<\/p>' \+ btn\('🏆 Dar a conocer al ganador'/);
+  for (const action of ['present', 'open', 'results']) {
+    const r = await srv.admin.call('POST', '/api/vote/host', { action, id });
+    assert.equal(r.status, 409, `${action}: con 1 inscrito no parte`);
+    assert.match(r.body.error, /Se necesitan al menos 2 participantes/);
+  }
+  v = await srv.admin.get('/api/vote/host');
+  assert.deepEqual([v.phase, v.players.length, v.open, v.onstage], ['voting', 1, null, null], 'no se borra: queda inscrito, solo no avanza');
+  assert.doesNotMatch(read('public/vote-ui.js'), /Participó solo 1/);
+  assert.doesNotMatch(read('public/cc.html'), /Participó solo 1/);
   assert.equal((await srv.admin.call('POST', '/api/vote/host', { action: 'reset' })).status, 200);
-  assert.equal((await srv.admin.call('POST', '/api/vote/host', { action: 'results' })).status, 400, 'sin nadie inscrito, sigue sin poder');
+  assert.equal((await srv.admin.call('POST', '/api/vote/host', { action: 'results' })).status, 409, 'sin nadie inscrito, sigue sin poder');
 });
 
 test('13, 14, 15, 16, 17 y 18. Diseño: el aviso de KRB Kids nunca tapa, nada bajo el QR de la esquina, fondos mexicanos, «¡LOTERÍA!» al centro, el reloj de las notas y la Lotería entera en el celular', () => {

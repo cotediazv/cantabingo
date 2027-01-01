@@ -67,6 +67,7 @@ test('El objeto más extraño: inscripción, notas, lugares, gran final y ganado
 test('la votación de cada participante se cierra sola al terminar el tiempo', async () => {
   await host('reset');
   let st = await host('add', { name: 'uno' });
+  st = await host('add', { name: 'dos' }); // mínimo 2 participantes (Cote, 2 ene)
   st = await host('open', { id: st.players[0].id });
   await sleep(1500 + 1000 + 600);
   st = await srv.admin.get('/api/vote/host');

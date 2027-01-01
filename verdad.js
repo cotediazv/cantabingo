@@ -12,14 +12,16 @@
 //      le cree. Sin reloj (la cierra el animador, como El Festival). Las personas del escenario no votan.
 //   4) La más votada gana el premio: festejo y «📣 Para anunciar». Empate arriba: el animador vuelve a abrir la votación,
 //      ahora solo entre las empatadas.
-// Con menos inscritos que cupos se juega con los que hay (una pregunta por persona); con una sola persona, la votación
-// tiene un solo nombre y gana al cerrarla (queda para que Cote decida otra regla).
+// Con menos inscritos que cupos se juega con los que hay (una pregunta por persona), pero nunca con 1 sola: es un juego de
+// varias personas (Cote, 2 ene: «si es multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no se
+// puede avanzar nomás»). Con 1 inscrita no parte: el animador reabre la inscripción y, apenas hay 2, sigue.
 const crypto = require('crypto');
 const { BANK, NAME } = require('./questions-verdad.js');
 
 const SIGNUP_MS = 90000; // la inscripción dura 90 segundos, como en El Festival
 const MAX = 3; // cupos por omisión: «Si son tres personas, y son tres preguntas» (Cote, 1 ene; se cambia en el panel)
 const DRAW_STEP_MS = 1300; // la tómbola: uno cada 1,3 s (como El Festival)
+const MIN_JUGADORES = 2; // mínimo 2 personas para partir (Cote, 2 ene)
 const FORMA = 2; // forma de los datos: 2 = una pregunta por persona y una sola votación al final (1 ene)
 
 module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, findPlayer, notify = () => {}, festejo = () => {}, venue = () => 'frida' }) {
@@ -136,7 +138,7 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     },
     max: (s, b) => {
       const n = Math.round(Number(b.max));
-      if (!(n >= 1 && n <= 10)) return 'Los cupos van de 1 a 10';
+      if (!(n >= MIN_JUGADORES && n <= 10)) return `Los cupos van de ${MIN_JUGADORES} a 10`; // mínimo 2 (Cote, 2 ene; antes desde 1)
       if (s.phase !== 'insc') return 'El juego ya empezó';
       s.max = n;
       return null;
@@ -166,6 +168,7 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
       if (s.phase !== 'insc') return 'El juego ya empezó';
       if (s.players.length > s.max) return `Se inscribieron ${s.players.length}: primero sortea a ${s.max === 1 ? 'la persona que sube' : `los ${s.max} que suben`}`;
       if (!s.players.length) return 'Nadie se inscribió todavía';
+      if (s.players.length < MIN_JUGADORES) return { status: 409, error: `Se necesitan al menos ${MIN_JUGADORES} participantes: falta al menos 1 persona más (hay 1). Reabre la inscripción` }; // mínimo 2 (Cote, 2 ene)
       s.phase = 'juego'; s.signup = false; s.vote = null;
       ask(s, s.players[0]);
       return null;
@@ -224,7 +227,7 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     if (!run) return fail(res, 400, 'Acción no válida');
     if (roscoBusy() && b.action !== 'reset') return fail(res, 409, 'El Rosko está en juego: termina esa partida o elige otro juego para cerrarla');
     const error = run(g(), b);
-    if (error) return fail(res, 400, error);
+    if (error) return fail(res, error.status || 400, error.error || error); // { status: 409, error } para el mínimo de 2
     if (b.action !== 'max' && b.action !== 'remove') setStage('verdad'); // cualquier paso del juego lo pone en pantalla
     changed();
     return res.json(pub(true));

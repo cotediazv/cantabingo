@@ -2,6 +2,18 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Mínimo 2 participantes (Cote, 2 ene) — VIGENTE (rama `claude/minimo-dos`, sin publicar)
+
+- Cote: «no tiene sentido hacer una competencia con una sola persona cuando es una competencia de varias personas»; «O sea,
+  si es multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no se puede avanzar nomás».
+- **Festival del Despecho y El objeto más extraño**: con 1 inscrito no avanzan (ni suben al escenario ni pasan a los
+  resultados); ya no gana solo. Ver `docs/festival-objeto.md` («Mínimo 2 participantes»).
+- **La Hora de la Verdad**: con 1 inscrita no parte: el panel (y `/animador` y `/cc`) dice «Se necesitan al menos 2
+  participantes» y «Falta al menos 1 persona más para empezar (hay 1)», con el botón verde «📲 Reabrir inscripciones»; el
+  servidor responde 409 a `present`; los cupos van de 2 a 10 (antes de 1). Durante el juego nadie sale (solo se quita gente en
+  la inscripción), así que no puede quedar 1 a medio juego.
+- Prueba: `test/api/minimo-dos.test.js` y `test/api/sala-mexicana.test.js`.
+
 ## Revisión 2, etapa por etapa (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
 
 Una segunda revisión jugó todo con `main` 34c916f2 (la sala mexicana, El Rosko y Las 500 Millas, en el tablero, el GC sobre la
@@ -29,8 +41,7 @@ en la franja; arriba y al medio, libre. Lo arreglado (prueba: `test/api/revision
 - **Números del sorteo fijos** (El objeto y el Despecho): cada uno queda con el número con que salió en la tómbola, que es también
   el orden en que pasa al escenario, y ya no cambia (antes salía 1, 2, 3 en la tómbola y después cada uno tenía el número de su
   inscripción entre los que quedaron). Ver `docs/festival-objeto.md`.
-- **El Festival del Despecho (y El objeto) con 1 inscrito termina bien**: tras su votación, «🏆 Dar a conocer al ganador» y gana
-  (antes quedaba trabado pidiendo 2 participantes).
+- *(El punto 12, «con 1 inscrito gana», se cambió: ver «Mínimo 2 participantes», arriba, y «Historia».)*
 - **KRB Kids nunca tapa**: si en ninguna parte cabe sin tapar textos, imágenes o QR, esa vez no sale (prueba de nuevo en 30 s); si
   mientras está a la vista algo queda debajo (la pantalla cambió), se va al tiro; en la sala mexicana, bajo el papel picado.
 - **Nada bajo el QR de la esquina** (tablero de La Corona): el cuadro del ganador deja libre el ancho del QR a los dos lados (el
@@ -52,7 +63,7 @@ en la franja; arriba y al medio, libre. Lo arreglado (prueba: `test/api/revision
   de la Trivia; el tic-tac de los 30 s de la votación del juego con la campanita al final; «ta-dá» al confirmar el ganador de la
   Lotería. No se tocó el sonido de la llegada ni del podio de Las 500 Millas.
 - **Preguntas para Cote** (se eligió lo mínimo): con el número fijo del sorteo, el orden del escenario pasa a ser el de la
-  tómbola; con 1 inscrito, gana sin otra votación; el aviso de KRB Kids se salta cuando no hay lugar libre.
+  tómbola; con 1 inscrito, no avanza (mínimo 2, Cote, 2 ene; en la revisión 2 ganaba sin otra votación); el aviso de KRB Kids se salta cuando no hay lugar libre.
 
 ## Revisión de la noche, etapa por etapa (Cote, 2 ene) — VIGENTE (rama `claude/revision-noche`, sin publicar)
 
@@ -314,8 +325,8 @@ juegos de la sala mexicana, El Rosko y Las 500 Millas. Solo arreglos, coherencia
 - **Empate arriba**: el animador vuelve a abrir la votación, como antes, pero **solo entre los empatados**
   («🗳️ Votar de nuevo entre <nombres>»; si nadie votó, entre todos). Se repite hasta que haya una más votada.
 - **Menos inscritos que cupos**: se juega con los que hay, una pregunta por persona (el panel avisa «Se inscribieron 2 de 3» y
-  el botón dice «🎤 Seguir con los 2: pregunta para <nombre>»; queda «📲 Reabrir inscripciones»). **Con una sola persona**, la
-  votación tiene un solo nombre y gana al cerrarla. *(Duda para Cote: qué hacer con menos de tres.)* Nadie inscrito: no parte.
+  el botón dice «🎤 Seguir con los 2: pregunta para <nombre>»; queda «📲 Reabrir inscripciones»). **Con una sola persona no
+  parte** (mínimo 2; ver «Mínimo 2 participantes», arriba). Nadie inscrito: no parte.
 - Pantallas: en el **tablero** la pregunta grande con el nombre; en la votación, «¿A quién le crees más?» y los nombres uno bajo
   otro con su lugar; al final, 6 s el ganador a pantalla completa y después «¡Gana el premio!» con los votos de cada una. En el
   **GC de OBS** todo va abajo: la franja con el nombre y la pregunta; en la votación, los nombres en fila **justo sobre la
@@ -336,7 +347,7 @@ juegos de la sala mexicana, El Rosko y Las 500 Millas. Solo arreglos, coherencia
   (`among`, `tie`, `result`; el conteo `rows`/`total` solo en el panel).
 - Pruebas: `test/api/sala-mexicana.test.js` (suben 3 con sorteo, una pregunta por persona y en orden, no hay cuarta, una sola
   votación con los tres nombres, los del escenario no votan, gana la más votada; empate entre dos y entre tres; con dos y con
-  una persona).
+  una persona, que no parte hasta que haya 2).
 
 ### Lo de siempre
 
@@ -404,6 +415,11 @@ normal queda igual (capturas antes y después sin diferencias, salvo la direcci�
 - Lo único que choca es el final de `public/styles.css` (las dos ramas agregan CSS al final): se dejan los dos bloques.
 
 ## Historia
+
+- Revisión 2 (2 ene; reemplazado el mismo día por «Mínimo 2 participantes», arriba): el Festival del Despecho (y El objeto)
+  con 1 inscrito terminaba con esa persona de ganadora («Participó solo 1: gana el concurso» y «🏆 Dar a conocer al ganador»;
+  antes de eso quedaba trabado pidiendo 2). Y en La Hora de la Verdad, con una sola persona, la votación tenía un solo nombre y
+  ganaba al cerrarla (los cupos iban de 1 a 10). Cote: «si es multijugador, no puede ser monojugador».
 
 - Hasta el 1 ene, La Hora de la Verdad (31 dic; reemplazado por «Una pregunta por persona y, al final, una sola votación»,
   arriba): subía 1 persona por omisión; el animador le hacía **2 o 3 preguntas** y el público votaba «**Le creo**» o «**No le

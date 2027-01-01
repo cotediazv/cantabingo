@@ -26,8 +26,8 @@ module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
     // Festival del Despecho: inscripción con una canción de la lista
     const v = db.vote;
     if (stage === 'voto' && v && v.variante === 'despecho' && v.phase === 'voting' && v.signup) {
-      for (const b of bots) {
-        if (!once(`desp:${v.gen}:${b.token}`) || !chance(0.08)) continue;
+      for (const [k, b] of bots.entries()) { // siempre al menos 2 (mínimo de 2 participantes; Cote, 2 ene)
+        if (!once(`desp:${v.gen}:${b.token}`) || !(k < 2 || chance(0.08))) continue;
         later(delay(b, 3, 30), () => post('/api/vote/join', { sid, token: b.token, ...ejemplo() }));
       }
     }

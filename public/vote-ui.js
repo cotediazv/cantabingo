@@ -121,17 +121,20 @@
         else if (st.signup) step = `<div class="vc-signup on barra-abajo"><p><b>📲 Inscripciones abiertas · <span class="v-clock">${clockText()}</span> · ${st.players.length} ${st.players.length === 1 ? 'inscrito' : 'inscritos'}</b></p><button data-act="signup">Cerrar</button></div>`; // cuántos van, como en La Hora de la Verdad y El Rosko (revisión de la noche)
         else if (!st.players.length) step = '<button class="primary big paso" data-act="signup" data-on="1">📲 Abrir inscripciones</button>';
         else if (st.overflow) step = `<button class="primary big paso" data-act="draw">🎲 Sortear los ${st.max} que ${isK(st) ? 'cantan' : 'participan'} (se inscribieron ${st.players.length})</button>`;
+        // Mínimo 2 participantes (Cote, 2 ene: «no tiene sentido hacer una competencia con una sola persona cuando es una
+        // competencia de varias personas»; «No es que no se pueda jugar, sino que no se puede avanzar nomás»): con 1 no se
+        // sube a nadie ni se pasa a los resultados; el botón verde reabre las inscripciones (o entra alguien con la llave del
+        // QR de abajo, en El Festival y El objeto) y, apenas hay 2, se sigue. Vale también si durante el juego queda 1.
+        else if (st.players.length < 2) step = `<div class="vc-now vc-falta"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para ${voted ? 'seguir' : 'empezar'} (hay 1)</b><span>${st.variante === 'despecho' ? 'Reabre las inscripciones: apenas haya 2, se sigue.' : 'Reabre las inscripciones o que alguien entre con la llave del QR de abajo: apenas haya 2, se sigue.'}</span></div><button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>`;
         else if (next && isK(st)) step = `${st.onstage && st.onstage.id === next.id ? who(next, '🎤 En el escenario') : soon(voted ? 'Ya viene el siguiente participante' : 'Primer participante')}<button class="primary big paso" data-act="open" data-id="${next.id}">🎤 Iniciar participante</button>`; // un solo botón: parte la canción y la votación
         else if (next && st.onstage && st.onstage.id === next.id) step = `${who(next, isK(st) ? '🎤 En el escenario' : '🗳️ Presentando su objeto')}<button class="primary big paso" data-act="open" data-id="${next.id}">🗳️ Iniciar votación</button>`;
         else if (next) step = `${soon(voted ? 'Ya viene el siguiente participante' : 'Primer participante')}<button class="primary big paso" data-act="present" data-id="${next.id}">🎤 Iniciar participante</button>`;
-        else if (st.players.length >= 2) step = '<button class="primary big paso" data-act="results">🏁 Pasar a los resultados</button>';
-        else if (st.players.length === 1 && st.players[0].done) step = '<p class="muted">Participó solo 1: gana el concurso.</p><button class="primary big paso" data-act="results">🏆 Dar a conocer al ganador</button>'; // (revisión 2, 2 ene: con 1 inscrito se trababa)
-        else step = '<p class="muted">Se necesitan al menos 2 participantes.</p><button class="big" data-act="signup" data-on="1">📲 Abrir inscripciones otra vez</button>';
+        else step = '<button class="primary big paso" data-act="results">🏁 Pasar a los resultados</button>'; // (con 1 solo ya no gana solo: mínimo 2, Cote, 2 ene)
         html = `${want && st.mode !== want ? `<div class="vc-read"><small>Hay un concurso de «${esc(st.title)}» en curso</small><button class="primary big paso" data-paso="1" data-act="reset">Empezar ${want === 'karaoke' ? esc(fest(st)) : 'El objeto más extraño'} (borra el anterior)</button></div>` : ''}
           ${!st.signup && !st.players.length ? `<label class="f vc-max ${isK(st) ? 'ask' : ''}">${isK(st) ? '¿Cuántos participantes van a cantar?' : 'Cupos (máximo de participantes)'}<input type="number" id="vc-max" min="2" max="30" value="${st.max}"></label>` : ''}
           ${st.sample ? `<div class="vc-read"><small>Notas al azar en pantalla (sin el promedio)</small>${notesHTML(st, 'vc-notes')}</div>` : ''}
           <div class="vc-step">${step}</div>
-          ${st.players.length && !voted && !st.signup ? '<button class="vc-again" data-act="signup" data-on="1">Abrir inscripciones otra vez</button>' : ''}
+          ${st.players.length >= 2 && !voted && !st.signup ? '<button class="vc-again" data-act="signup" data-on="1">Abrir inscripciones otra vez</button>' : ''}
           ${rolling ? '<div class="vc-read"><small>🎲 Sorteando en pantalla…</small><span>Los sorteados aparecen aquí cuando termina la tómbola</span></div>' : ''}
           ${st.players.length && !rolling ? `<div class="vc-list vc-mini">${st.players.map((p) => {
     const on = st.open && st.open.id === p.id;

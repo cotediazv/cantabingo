@@ -1,0 +1,105 @@
+// Mínimo 2 participantes en los juegos de varias personas (Cote, 2 ene): «no tiene sentido hacer una competencia con una sola
+// persona cuando es una competencia de varias personas»; «O sea, si es multijugador, no puede ser monojugador»; «No es que no
+// se pueda jugar, sino que no se puede avanzar nomás». Con 1 inscrito, El Festival, el Festival del Despecho, El objeto más
+// extraño y La Hora de la Verdad no parten (409) y el juego no se borra: el animador reabre las inscripciones y, apenas hay 2,
+// se sigue. Si durante el juego queda 1, tampoco se declara ganador solo.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { startServer, sleep, ROOT } = require('../helpers');
+
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+let srv = null;
+before(async () => { srv = await startServer({ env: { VOTE_OPEN_MS: '1500' } }); });
+after(async () => { await srv.stop(); });
+
+const host = (action, b = {}) => srv.admin.post('/api/vote/host', { action, ...b });
+const call = (action, b = {}) => srv.admin.call('POST', '/api/vote/host', { action, ...b });
+const sala = async (tematica) => {
+  const cur = await srv.ok('GET', '/api/current').catch(() => null);
+  for (const s of (cur && cur.sessions) || []) await srv.admin.post(`/api/sessions/${s.id}/host/close`).catch(() => {});
+  const project = await srv.admin.post('/api/projects', { name: 'Prueba', theme: 'frida', count: 30 });
+  const { id } = await srv.admin.post(`/api/projects/${project.id}/session`, { theme: 'frida', ...(tematica ? { tematica } : {}) });
+  const P = {};
+  for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) P[n] = await srv.join(id, n, 'PRUEBA');
+  return { sid: id, P };
+};
+const inscribe = (sid, p, karaoke) => srv.ok('POST', '/api/vote/join', karaoke ? { sid, token: p.token, song: 'Te quiero tanto', artist: 'Ana Gabriel' } : { sid, token: p.token, thing: 'Un zapato' });
+const no409 = async (action, b) => { const r = await call(action, b); assert.equal(r.status, 409, `${action}: con 1 no avanza`); assert.match(r.body.error, /Se necesitan al menos 2 participantes: falta al menos 1 persona más \(hay 1\)/); };
+
+for (const [juego, tematica, karaoke] of [['El Festival', '', true], ['El objeto más extraño', '', false], ['Festival del Despecho', 'mexicana', true]]) {
+  test(`${juego}: con 1 inscrito no parte (409), no se borra; reabriendo las inscripciones y con 2, se sigue`, async () => {
+    const { sid, P } = await sala(tematica);
+    await host('reset'); await host('mode', { mode: karaoke ? 'karaoke' : 'objeto' });
+    let st = await host('signup', { on: true });
+    if (tematica) assert.equal(st.variante, 'despecho');
+    await inscribe(sid, P.ANA, karaoke);
+    st = await host('signup', { on: false });
+    const id = st.players[0].id;
+    await no409('present', { id }); await no409('open', { id }); await no409('results');
+    st = await srv.admin.get('/api/vote/host');
+    assert.deepEqual([st.phase, st.players.length, st.open, st.onstage], ['voting', 1, null, null]);
+    await host('signup', { on: true }); // «📲 Reabrir inscripciones»
+    await inscribe(sid, P.BETO, karaoke);
+    st = await host('signup', { on: false });
+    assert.equal(st.players.length, 2);
+    if (!karaoke) await host('present', { id });
+    st = await host('open', { id });
+    assert.equal(st.open.id, id, 'con 2 ya parte');
+    await host('reset');
+  });
+}
+
+test('Si durante el juego queda 1 (el otro salió antes de su turno): no gana solo; no sube a nadie; con otro inscrito, sigue', async () => {
+  const { sid, P } = await sala('');
+  await host('reset'); await host('mode', { mode: 'objeto' });
+  await host('signup', { on: true });
+  await inscribe(sid, P.ANA, false); await inscribe(sid, P.BETO, false);
+  let st = await host('signup', { on: false });
+  const [a, b] = st.players;
+  await host('present', { id: a.id }); await host('open', { id: a.id });
+  await srv.ok('POST', '/api/vote/cast', { sid, token: P.CATA.token, value: 8, id: a.id });
+  await host('close');
+  await host('remove', { id: b.id }); // BETO se va
+  await no409('results');
+  await no409('present');
+  await sleep(8000 + 700); // salen las 5 notas: el repaso no sube a nadie
+  st = await srv.admin.get('/api/vote/host');
+  assert.deepEqual([st.phase, st.onstage, st.winner], ['voting', null, null], 'sin ganador solo');
+  await host('signup', { on: true });
+  await inscribe(sid, P.DANI, false);
+  st = await host('signup', { on: false });
+  const d = st.players.find((p) => !p.done);
+  st = await host('present', { id: d.id });
+  assert.equal(st.onstage.id, d.id, 'con 2, sigue');
+  await host('reset');
+});
+
+test('La Hora de la Verdad: con 1 inscrita no parte (409), cupos desde 2', async () => {
+  const { sid, P } = await sala('mexicana');
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+  await srv.admin.post('/api/gamedraw/free', { game: 'verdad' });
+  await srv.admin.post('/api/verdad/host', { action: 'signup', on: true });
+  await srv.ok('POST', '/api/verdad/join', { sid, token: P.ANA.token });
+  await srv.admin.post('/api/verdad/host', { action: 'signup', on: false });
+  const r = await srv.admin.call('POST', '/api/verdad/host', { action: 'present' });
+  assert.equal(r.status, 409);
+  assert.match(r.body.error, /Se necesitan al menos 2 participantes/);
+  assert.equal((await srv.admin.call('POST', '/api/verdad/host', { action: 'max', max: 1 })).status, 400);
+  const st = await srv.admin.get('/api/verdad/host');
+  assert.deepEqual([st.phase, st.players.length], ['insc', 1]);
+});
+
+test('Paneles (plataforma, /animador y /cc): con 1 el aviso y el botón verde «📲 Reabrir inscripciones»; sin «Participó solo 1»', () => {
+  const ui = read('public/vote-ui.js'); const cc = read('public/cc.html'); const vd = read('public/verdad-ui.js');
+  for (const [f, t] of [['vote-ui.js', ui], ['cc.html', cc], ['verdad-ui.js', vd]]) {
+    assert.match(t, /Se necesitan al menos 2 participantes/, f);
+    assert.match(t, /Falta al menos 1 persona más para/, f);
+    assert.doesNotMatch(t, /Participó solo 1/, f);
+    assert.doesNotMatch(t, /la votación tiene un solo nombre/, f);
+  }
+  assert.match(ui, /else if \(st\.players\.length < 2\) step = .*<button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones<\/button>`;/);
+  assert.match(cc, /else if \(st\.players\.length < 2\) o \+= .*btn\('📲 Reabrir inscripciones', 'vote', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\);/);
+  assert.match(cc, /else if \(st\.players\.length < 2\) o \+= .*btn\('📲 Reabrir inscripciones', 'vd', d\('x', 'signup'\) \+ d\('on', '1'\), 'big primary paso'\);/);
+});

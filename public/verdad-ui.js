@@ -78,16 +78,21 @@
       } else if (st.signup) {
         html = `<div class="vc-signup on barra-abajo"><p><b>📲 Inscripciones abiertas · <span class="vd-clock">${clockText()}</span> · ${many(st.players.length, 'inscrito', 'inscritos')}</b></p><button data-act="signup">Cerrar</button></div>`;
       } else if (!st.players.length) {
-        html = `<label class="f vc-max">¿Cuántas personas suben al escenario?<input type="number" id="vd-max" min="1" max="10" value="${st.max}"></label>
+        html = `<label class="f vc-max">¿Cuántas personas suben al escenario?<input type="number" id="vd-max" min="2" max="10" value="${st.max}"></label>
           <button class="primary big paso" data-act="signup" data-on="1">📲 Abrir inscripciones</button>`;
       } else if (st.overflow) {
         html = `<button class="primary big paso" data-act="draw">🎲 Sortear entre ${st.players.length} inscritos</button><button class="vc-again" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>`;
+      } else if (st.players.length < 2) {
+        // Mínimo 2 (Cote, 2 ene: «si es multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no se
+        // puede avanzar nomás»): con 1 inscrita no parte; el botón verde reabre la inscripción y, apenas hay 2, se sigue
+        html = `<div class="vc-now vc-falta"><small>Se necesitan al menos 2 participantes</small><b>Falta al menos 1 persona más para empezar (hay 1)</b><span>Reabre las inscripciones: apenas haya 2, se sigue.</span></div>
+          <button class="primary big paso" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>`;
       } else {
         // Con menos inscritos que cupos se juega con los que hay (una pregunta por persona); se puede reabrir la inscripción
         const few = st.players.length < st.max;
         html = `${st.drawn ? window.annHtml(st.drawn.length > 1 ? '🎲 ¡Ellos suben al escenario!' : '🎲 ¡Sube al escenario!', st.drawn, ['Que se acerquen a nuestro escenario']) : ''}
-          ${few ? `<div class="vc-read"><small>Se ${st.players.length === 1 ? 'inscribió' : 'inscribieron'} ${st.players.length} de ${st.max}</small><span>${st.players.length === 1 ? 'Con una sola persona, la votación tiene un solo nombre. Puedes reabrir la inscripción.' : `Se juega con ${st.players.length === 2 ? 'los dos' : `los ${st.players.length}`}: una pregunta para cada uno. O reabre la inscripción.`}</span></div>` : ''}
-          <button class="primary big paso" data-act="present">🎤 ${few ? `Seguir con ${st.players.length === 1 ? esc(st.players[0].name) : `los ${st.players.length}`}: pregunta para ${esc(st.players[0].name)}` : `Primera pregunta: ${esc(st.players[0].name)}`}</button>
+          ${few ? `<div class="vc-read"><small>Se ${st.players.length === 1 ? 'inscribió' : 'inscribieron'} ${st.players.length} de ${st.max}</small><span>Se juega con ${st.players.length === 2 ? 'los dos' : `los ${st.players.length}`}: una pregunta para cada uno. O reabre la inscripción.</span></div>` : ''}
+          <button class="primary big paso" data-act="present">🎤 ${few ? `Seguir con los ${st.players.length}: pregunta para ${esc(st.players[0].name)}` : `Primera pregunta: ${esc(st.players[0].name)}`}</button>
           <button class="vc-again" data-act="signup" data-on="1">📲 Reabrir inscripciones</button>`;
       }
       if (!roll && st.phase === 'insc' && st.players.length) {

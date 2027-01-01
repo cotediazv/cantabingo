@@ -55,6 +55,12 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
   const titleOf = (s) => s.title || (s.mode === 'karaoke' ? festival() : TITLE);
   const openMs = () => (karaoke() ? K_OPEN_MS : OPEN_MS);
   const signupMs = () => (karaoke() ? K_SIGNUP_MS : SIGNUP_MS);
+  // Mínimo 2 participantes (Cote, 2 ene: «no tiene sentido hacer una competencia con una sola persona cuando es una
+  // competencia de varias personas»; «si es multijugador, no puede ser monojugador»; «No es que no se pueda jugar, sino que no
+  // se puede avanzar nomás»): con menos de 2 el concurso no se borra, solo no avanza hasta que entre otra persona (reabriendo
+  // las inscripciones o con la llave del QR del animador). El servidor responde 409 con este texto.
+  const MIN_JUGADORES = 2;
+  const faltan = (s) => (s.players.length < MIN_JUGADORES ? { status: 409, error: `Se necesitan al menos ${MIN_JUGADORES} participantes: falta al menos ${MIN_JUGADORES - s.players.length} ${MIN_JUGADORES - s.players.length === 1 ? 'persona' : 'personas'} más (hay ${s.players.length}). Reabre las inscripciones o usa la llave del QR` } : null);
   const sampleOn = (s) => s.sample && !s.sample.gone && s.last === s.sample.id && !s.open && !s.onstage;
 
   // Lugares ya revelados, del último hacia arriba (nunca los dos primeros: esos van a la gran final)
@@ -176,7 +182,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       s.sample.gone = true;
       // El Festival (pedido de Cote, 23 nov: «al terminar la votación… que pase directamente al siguiente participante,
       // sin un botón intermedio»): cuando salen de pantalla las 5 notas, sube solo el siguiente participante
-      if (s.phase === 'voting' && !s.open && !s.onstage) { const nx = s.players.find((p) => !p.done); if (nx) { s.onstage = nx.id; if (!karaoke()) require('./momentos.js').emit('objeto_presenta'); } }
+      if (s.phase === 'voting' && !s.open && !s.onstage && !faltan(s)) { const nx = s.players.find((p) => !p.done); if (nx) { s.onstage = nx.id; if (!karaoke()) require('./momentos.js').emit('objeto_presenta'); } }
       changed();
     }
     // La votación de cada participante se cierra sola al agotarse sus 10 segundos
@@ -259,6 +265,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       if (rollingNow(s)) return 'Espera que termine el sorteo en pantalla';
       if (s.open) return 'Primero cierra la votación en curso';
       if (s.players.length > cap()) return `Se inscribieron ${s.players.length}: primero sortea a los ${cap()} que ${s.mode === 'karaoke' ? 'cantan' : 'participan'}`;
+      if (faltan(s)) return faltan(s); // mínimo 2 (Cote, 2 ene)
       const p = by(b.id) || s.players.find((x) => !x.done);
       if (!p) return 'Ya participaron todos';
       s.onstage = p.id;
@@ -270,6 +277,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       if (s.phase !== 'voting') return 'El concurso ya pasó a los resultados';
       if (rollingNow(s)) return 'Espera que termine el sorteo en pantalla';
       if (!by(b.id)) return 'Ese participante ya no está';
+      if (faltan(s) && s.open !== b.id) return faltan(s); // mínimo 2 (Cote, 2 ene)
       s.onstage = null;
       if (s.players.length > cap()) return `Se inscribieron ${s.players.length}: primero sortea a los ${cap()} que ${s.mode === 'karaoke' ? 'cantan' : 'participan'}`;
       if (s.open && s.open !== b.id) { by(s.open).done = true; s.last = s.open; }
@@ -300,18 +308,9 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     results: (s) => {
       if (s.phase !== 'voting') return null;
       if (s.open) return 'Primero cierra la votación en curso';
-      if (!s.players.length) return 'Se necesitan al menos 2 participantes';
+      if (faltan(s)) return faltan(s); // mínimo 2 (Cote, 2 ene: con 1 solo inscrito ya no gana solo; antes, revisión 2, ganaba)
       const pending = s.players.filter((p) => !p.done);
       if (pending.length) return `Falta la votación de ${pending.map((p) => p.name).join(', ')}`;
-      // Con un solo participante (se inscribió uno y ya participó), el concurso termina con él de ganador, sin lugares ni gran
-      // final (revisión 2, 2 ene: el Festival del Despecho con 1 inscrito quedaba trabado al final, pidiendo 2 participantes)
-      if (s.players.length === 1) {
-        const solo = s.players[0];
-        Object.assign(s, { rank: [solo.id], revealed: 0, phase: 'winner', winner: solo.id, tie: null, winAt: Date.now(), final: { ids: [solo.id], votes: {}, open: false, closed: true } });
-        festejo('final');
-        require('./momentos.js').emit(karaoke() ? 'festival_ganador' : 'objeto_ganador'); require('./momentos.js').emitLater('premio_entrega', 9000); // luces
-        return null;
-      }
       // Orden: mejor promedio; si empatan, quien recibió más votos; si siguen iguales, al azar
       const luck = Object.fromEntries(s.players.map((p) => [p.id, crypto.randomInt(1e9)]));
       s.rank = [...s.players].sort((a, b) => avg(b) - avg(a) || count(b) - count(a) || luck[a.id] - luck[b.id]).map((p) => p.id);
@@ -412,7 +411,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     const run = actions[String(b.action)];
     if (!run) return fail(res, 400, 'Acción no válida');
     const error = run(v(), b);
-    if (error) return fail(res, 400, error);
+    if (error) return fail(res, error.status || 400, error.error || error); // { status: 409, error } para el mínimo de 2
     if (b.action !== 'title' && b.action !== 'add' && b.action !== 'remove') setStage('voto'); // cualquier paso del concurso lo pone en pantalla
     changed();
     return res.json(hostState());

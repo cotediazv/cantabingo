@@ -210,9 +210,10 @@ module.exports = function simulador({ app, db, save, requireAdmin, fail, port, p
     if (stage === 'voto' && v) {
       const karaoke = v.mode === 'karaoke';
       if (v.phase === 'voting' && v.signup) {
-        // se inscribe más o menos 1 de cada 12 (con 120 personas, unas 10; si son más que los cupos, hay sorteo)
-        for (const b of m.bots) {
-          if (!once(`join:${v.gen}:${b.token}`) || !chance(0.08)) continue;
+        // se inscribe más o menos 1 de cada 12 (con 120 personas, unas 10; si son más que los cupos, hay sorteo), y siempre al
+        // menos 2: con 1 solo el concurso no avanza (Cote, 2 ene: «si es multijugador, no puede ser monojugador»)
+        for (const [k, b] of m.bots.entries()) {
+          if (!once(`join:${v.gen}:${b.token}`) || !(k < 2 || chance(0.08))) continue;
           const [song, artist] = pick(SONGS);
           later(delay(b, 3, 30), () => post('/api/vote/join', karaoke ? { sid, token: b.token, song, artist } : { sid, token: b.token, thing: pick(THINGS) }));
         }
