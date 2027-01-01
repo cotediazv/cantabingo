@@ -1,5 +1,6 @@
 Créditos de las fotos de flores de la corona de «La Corona de Frida» (KRB Stage, sala mexicana).
 La corona es un montaje hecho con estas fotos de Flickr, todas con licencias Creative Commons que permiten uso comercial (ninguna CC BY-SA).
+Las flores de la decoración de la sala mexicana (public/img/flores/) son recortes de esta misma corona: mismas fotos, mismos créditos.
 Cada línea: enlace de la foto en Flickr y su licencia. Autor y título, donde se sabe, al final.
 
 https://www.flickr.com/photo.gne?id=45678290115  https://creativecommons.org/licenses/by/2.0
