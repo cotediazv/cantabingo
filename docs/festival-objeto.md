@@ -2,6 +2,10 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
+
+- Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En El Festival y El objeto más extraño: antes del primer participante, con la inscripción cerrada y menos inscritos que los cupos. «Nuevo sorteo» reabre la inscripción (no quedan inscritos por sortear); el verde sube al primero y necesita al menos 2 participantes. Texto completo, palabras de Cote y detalle en `docs/animador.md`.
+
 ## Inscripción compartida y QR del animador (26 dic)
 
 - **La misma inscripción en El Rosko y ¿Quién quiere ser ganador?** (Cote, 26 dic): esos dos juegos ahora se inscriben como El Festival (abrir inscripciones de 60 s —Cote, 26 dic; El Festival sigue en 90—, «Inscribirse» en el celular, lista en el panel y, si hay más inscritos que cupos, sorteo con **esta misma tómbola**). La tómbola quedó como `window.drawRollShow(drawRoll, { now, venue, head, ask })` en `vote-ui.js` (El Festival la llama igual que antes con `voteRoll`). Detalle en `docs/rosko.md`. El Festival y El objeto más extraño no cambian (tampoco sus textos del celular). En la tómbola, la fila que gira ya no muestra un nombre que salió en otra fila (consejo KRB, 26 dic; vale también para El Festival).

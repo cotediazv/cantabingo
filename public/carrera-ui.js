@@ -3036,6 +3036,21 @@
       // con menos de 2 inscritos, solo reabrir la inscripción (Cote, 1 ene: «Saca ese sorteo»; antes también el sorteo entre toda la sala)
       return `<p class="muted">Se ${n === 1 ? 'inscribió 1 persona' : 'inscribieron menos de 2 personas'}: reabre la inscripción.</p><button class="primary big paso" data-cr="inscribir" data-on="1">📲 Reabrir inscripción</button>`;
     };
+    // Si faltan pilotos (Cote, 1 ene: «estamos en las 500 millas. Y tenemos tres participantes, nos faltan dos.» «Tres
+    // botones»): «🎲 Nuevo sorteo (solo entre los inscritos)», «📱 Inscribir a alguien con QR» y, verde, «▶ Comenzar el juego con
+    // los que hay» (window.tresBotones en app.js). Con la inscripción ya cerrada y menos de 5 pilotos (o, sin pilotos, menos de 2
+    // inscritos). El sorteo, entre los inscritos que no son pilotos; si no queda ninguno, reabre la inscripción y al cerrarla
+    // los nuevos llenan los lugares (inscLlena). Comenzar necesita al menos 2 pilotos (la carrera no parte con menos).
+    const tresGp = (st) => {
+      const I = st.insc; if (!I || I.open || st.dsp || !window.tresBotones) return '';
+      const hay = st.horses.length; const lib = I.libres || 0;
+      if (hay >= 5 || (hay === 0 && I.n >= 2)) return '';
+      const quedan = hay ? lib : 0; // sin pilotos, el sorteo necesita al menos 2 inscritos
+      const wait = st.horses.filter((h) => !h.ok).length;
+      const o = { fam: 'carrera', hay, total: 5, quedan, attrSorteo: quedan ? 'data-cr="riders"' : 'data-cr="inscribir" data-on="1"', attrComenzar: 'data-cr="open"',
+        comenzarNo: hay < 2 ? 'Comenzar el juego con los que hay: Las 500 Millas necesita al menos 2 pilotos.' : wait ? `Comenzar el juego con los que hay: falta que ${wait === 1 ? 'confirme 1 piloto' : `confirmen ${wait} pilotos`}.` : '' };
+      return window.tresBotones.verde(o) + window.tresBotones.barra(o);
+    };
     const box = $('#cr-ctl'); let shown = ''; let cfgShown = ''; let lastSt = null;
     views.carreractl.repaint = () => { shown = ''; if (lastSt && $('#cr-ctl')) paint(lastSt); };
     const paint = (st) => {
@@ -3050,7 +3065,8 @@
         const vols = Array.isArray(st.vols) ? st.vols : [];
         const wait = st.horses.filter((h) => !h.ok).length;
         const insOn = st.cfg.modo === 'gp' && st.insc && st.insc.open;
-        step = st.horses.length && !insOn && !(st.cfg.modo === 'gp' && st.horses.length < 2) ? `${wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`}${st.cfg.modo === 'gp' ? inscPanel(st) : ''}` : st.cfg.modo === 'gp' ? inscPanel(st) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>';
+        const tb = st.cfg.modo === 'gp' ? tresGp(st) : ''; // faltan pilotos: los tres botones (Cote, 1 ene)
+        step = tb || (st.horses.length && !insOn && !(st.cfg.modo === 'gp' && st.horses.length < 2) ? `${wait ? `<button class="primary big paso" disabled>⏳ Esperando que confirmen ${wait === 1 ? '1 piloto' : `${wait} pilotos`}</button>` : `<button class="primary big paso" data-cr="open">▶ Abrir ${st.first === st.races ? 'la final' : `la carrera ${st.first || 1}`}</button>`}${st.cfg.modo === 'gp' ? inscPanel(st) : ''}` : st.cfg.modo === 'gp' ? inscPanel(st) : '<button class="primary big paso" data-cr="riders">🎲 Sortear a los 5 pilotos</button>');
         // Menos pilotos (Cote, 26 dic): con 4 parte desde la segunda carrera; con 3 o 2, una sola carrera (la final)
         // (los botones «🎲 4/3/2 pilotos» se quitaron, Cote 26 dic: la cantidad es la de pilotos que hay al abrir la carrera)
         // Las 500 Millas, ya sorteados los pilotos (Cote, 27 dic: «cuando ya está el sorteo, no es necesario que siga apareciendo la

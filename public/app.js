@@ -2314,6 +2314,7 @@ views.tablero = async () => {
       const show = (sr && sr.show === 'qr' && sr.invita ? 'invita' : sr && sr.show) || current || 'none';
       // GC PER: en el tablero se agrega como una franja abajo, sin quitar lo que se muestra
       if (sr) window.gcPer.over(sr.per && sr.per.on ? sr.per.text : '', document.body.dataset.venue || '');
+      if (sr) window.llaveQrOver(sr.llaveQr, document.body.dataset.venue || ''); // «📱 Inscribir a alguien con QR» (Cote, 1 ene)
       // Música del comienzo de ¿Quién quiere ser ganador? (desIntroSonido, arriba)
       desIntro(sr, mute);
       if (show !== current) {
@@ -2346,7 +2347,7 @@ views.tablero = async () => {
   await apply();
   const timer = setInterval(apply, 2000);
   const offAviso = window.onAviso(apply);
-  return () => { if (window.krbConejos) window.krbConejos.off(); clearInterval(timer); offAviso(); window.gcPer.over(''); if (typeof stop === 'function') stop(); joinQr(); document.body.classList.remove('full'); soundBtn.remove(); window.removeEventListener('krb-momento', onMomento); document.removeEventListener('pointerdown', enableSound); document.removeEventListener('keydown', enableSound); };
+  return () => { if (window.krbConejos) window.krbConejos.off(); clearInterval(timer); offAviso(); window.gcPer.over(''); window.llaveQrOver(null); if (typeof stop === 'function') stop(); joinQr(); document.body.classList.remove('full'); soundBtn.remove(); window.removeEventListener('krb-momento', onMomento); document.removeEventListener('pointerdown', enableSound); document.removeEventListener('keydown', enableSound); };
 };
 
 // Tablero para una pantalla puesta de pie (girada 90° a la izquierda) que recibe la señal horizontal de siempre:
@@ -3207,6 +3208,7 @@ views.escenaSala = async () => {
         document.body.classList.add('obs');
       }
       if (sr) carton(!!sr.carton);
+      if (sr) window.llaveQrOver(sr.llaveQr, document.body.dataset.venue || ''); // «📱 Inscribir a alguien con QR» (Cote, 1 ene)
     } finally { busy = false; if (again) { again = false; apply(); } }
   };
   // «Cartón al centro» (pregunta 20 de Cote, 24 nov): en una pausa, la franja de abajo se cambia por un cartón mediano al
@@ -3237,7 +3239,7 @@ views.escenaSala = async () => {
   await apply();
   const timer = setInterval(apply, 2000);
   const offAviso = window.onAviso(apply);
-  return () => { clearInterval(timer); offAviso(); if (typeof stop === 'function') stop(); joinQr(); carton(false); document.body.classList.remove('obs'); };
+  return () => { clearInterval(timer); offAviso(); if (typeof stop === 'function') stop(); joinQr(); carton(false); window.llaveQrOver(null); document.body.classList.remove('obs'); };
 };
 
 // Red de seguridad para los nombres en pantalla: el CSS ya calcula la letra según el largo, pero si un
@@ -3831,4 +3833,80 @@ window.qrSala = (() => {
   setInterval(sync, 700);
   window.addEventListener('hashchange', () => { close(); setTimeout(sync, 50); });
   return { url, gameOf, small, open, close, mount, sync };
+})();
+
+// ---------- Si faltan jugadores: tres botones en el control del animador (Cote, 1 ene) ----------
+// Palabras de Cote: «De incorporar a alguien al juego, apretar un botón, en el control del animador. Por ejemplo, estamos en
+// las 500 millas. Y tenemos tres participantes, nos faltan dos.» «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien
+// con QR.» «Cosa que lo apriete y se le despliegue el QR en pantalla en grande. Para que la otra persona pueda escanearlo. Y
+// desde el momento que la persona ingresa, pone su nombre, y acepta, a ella le tiene que aparecer el juego, por supuesto, como
+// estando desde adentro, se tiene que cerrar el QR y aparecer la nueva persona inscrita.» El tercero: «Comenzar el juego así
+// nomás. O sea, comenzar el juego.» Y, a la pregunta de si para todos los juegos con inscripción: «Para todos.»
+// Cada panel (El Rosko y La Corona de Frida, ¿Quién quiere ser ganador?, Las 500 Millas, El Festival, el Festival del Despecho,
+// El objeto más extraño y La Hora de la Verdad) arma aquí su barra: «🎲 Nuevo sorteo (solo entre los inscritos)» y «📱 Inscribir
+// a alguien con QR» juntos (fijos abajo en el teléfono, justo encima del verde; clase barra-abajo); el tercero, «▶ Comenzar el
+// juego con los que hay», es el botón verde de siempre (clase paso). El QR lo maneja este componente: pone en el tablero, el GC
+// y la pantalla liviana la llave del juego en grande (POST /api/llave/qr) y, cuando alguien entra, el servidor la cierra sola.
+window.tresBotones = (() => {
+  const TXT = { sorteo: '🎲 Nuevo sorteo (solo entre los inscritos)', qr: '📱 Inscribir a alguien con QR', qrOff: '✕ Cerrar el QR de la pantalla', comenzar: '▶ Comenzar el juego con los que hay' };
+  // o: { fam, hay, total, falta, attrSorteo, attrComenzar, quedan (inscritos por sortear), comenzarNo (motivo si no se puede) }
+  const barra = (o) => {
+    const falta = Math.max(0, o.falta != null ? o.falta : o.total - o.hay);
+    const tit = o.titulo || (falta ? `${falta === 1 ? 'Falta 1 jugador' : `Faltan ${falta} jugadores`} · hay ${o.hay} de ${o.total}` : `Hay ${o.hay} ${o.hay === 1 ? 'jugador' : 'jugadores'}`);
+    const on = !!(q && q.fam === o.fam && q.code); const ok = q && q.fam === o.fam && q.ok ? q.ok : ''; // como ya se ve (así, al volver a dibujar el panel, no parpadea)
+    const est = on ? '📱 QR en la pantalla: esperando que alguien lo escanee y acepte' : ok ? `✅ Entró con el QR: ${ok}` : '';
+    const sub = o.quedan ? `el sorteo es entre ${o.quedan === 1 ? 'el inscrito que queda' : `los ${o.quedan} inscritos que quedan`}` : 'no quedan inscritos por sortear: reabre la inscripción y, al cerrarla, sortea entre los nuevos';
+    return `<div class="panel tres-b" data-fam="${esc(o.fam)}"><p class="tres-t">⚠️ ${esc(tit)}</p>
+      <div class="tres-row barra-abajo"><p class="tres-qrst"${est ? '' : ' hidden'}>${esc(est)}</p><button type="button" class="big tres-sorteo" ${o.attrSorteo || ''}>${TXT.sorteo}</button><button type="button" class="big tres-qr${on ? ' on' : ''}" data-tb="qr" data-fam="${esc(o.fam)}">${on ? TXT.qrOff : TXT.qr}</button></div>
+      <p class="muted small tres-nota">🎲 Nuevo sorteo: ${esc(sub)}. · 📱 El QR sale grande en la pantalla; quien lo escanea entra directo. · ▶ ${esc(o.comenzarNo || 'Comenzar el juego con los que hay: el botón verde.')}</p>
+</div>`;
+  };
+  // el botón verde (el tercero)
+  const verde = (o) => `<button type="button" class="primary big paso tres-go" ${o.comenzarNo ? 'disabled' : o.attrComenzar || ''}>${TXT.comenzar}</button>`;
+  // El QR: abrir o cerrar (el mismo botón) y el estado, leído de /api/stage (lo mismo que ven las pantallas)
+  let q = null; let qAt = 0;
+  const paint = () => {
+    document.querySelectorAll('.tres-b').forEach((box) => {
+      const fam = box.dataset.fam; const b = box.querySelector('[data-tb="qr"]'); const st = box.querySelector('.tres-qrst');
+      const on = !!(q && q.fam === fam && q.code); const ok = q && q.fam === fam && q.ok ? q.ok : '';
+      if (b) { const t = on ? TXT.qrOff : TXT.qr; if (b.textContent !== t) b.textContent = t; b.classList.toggle('on', on); }
+      if (st) { const t = on ? '📱 QR en la pantalla: esperando que alguien lo escanee y acepte' : ok ? `✅ Entró con el QR: ${ok}` : ''; st.hidden = !t; if (st.textContent !== t) st.textContent = t; }
+    });
+  };
+  const sync = async (force) => {
+    if (!document.querySelector('.tres-b')) return;
+    if (!force && Date.now() - qAt < 900) { paint(); return; }
+    qAt = Date.now();
+    const r = await api('GET', '/api/stage').catch(() => null);
+    if (r) q = r.llaveQr || null;
+    paint();
+  };
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-tb="qr"]'); if (!b) return;
+    const fam = b.dataset.fam; const on = !!(q && q.fam === fam && q.code);
+    try { const r = await api('POST', '/api/llave/qr', { juego: fam, on: !on }); q = r.llaveQr || null; toast(on ? 'QR cerrado' : '📱 QR en la pantalla, en grande'); } catch (err) { fail(err); }
+    paint();
+  });
+  setInterval(sync, 1000);
+  return { TXT, barra, verde, sync, paint, estado: () => q };
+})();
+
+// La llave en grande en el tablero, el GC (OBS) y, en pv.html, la pantalla liviana: mientras está abierta, el QR al centro
+// con el juego y «Escanea el código QR con tu celular»; cuando alguien entra, el QR se cierra solo y sale su nombre (unos 7 s)
+window.llaveQrOver = (() => {
+  let shown = '';
+  return (q, venue) => {
+    const key = q ? (q.code ? `qr|${q.fam}|${q.code}` : `ok|${q.fam}|${q.ok}|${q.okAt}`) : '';
+    let el = document.getElementById('llave-over');
+    document.body.classList.toggle('llave-qr-on', !!(q && q.code)); // mientras tanto, los otros QR de la pantalla no se ven (uno solo)
+    if (!key) { if (el) el.remove(); shown = ''; return; }
+    if (el && key === shown) return;
+    if (!el) { el = document.createElement('div'); el.id = 'llave-over'; document.body.appendChild(el); }
+    shown = key;
+    el.className = `th-${venue || document.body.dataset.venue || 'kennedy'} ${q.code ? 'lq-qr' : 'lq-ok'}`;
+    el.innerHTML = q.code
+      ? `<div class="lq-card"><small class="lq-j">${esc(q.juego)}</small><div class="lq-img">${qr(`${joinUrl()}?llave=${q.code}`)}</div><b class="lq-t">Escanea el código QR con tu celular</b></div>`
+      : `<div class="lq-card"><small class="lq-j">Nueva persona inscrita · ${esc(q.juego)}</small><b class="lq-name">${esc(q.ok)}</b>${window.placeTag ? window.placeTag(q.place || '') : ''}</div>`;
+    const n = el.querySelector('.lq-name'); if (n && window.fitOneLine) window.fitOneLine(n, 24);
+  };
 })();

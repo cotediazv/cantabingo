@@ -460,6 +460,15 @@
   .lc.lc-lamina > img { display: block; width: 100%; height: 100%; }
   /* Lotería Enchilada: las anteriores con su lámina aprobada, en chico (31 dic) */
   .prev .lc.lc-lamina, .t2 .prev .lc.lc-lamina { height: 6.833em; padding: 0; background: #141119; box-shadow: 0 .2em .5em rgba(0, 0, 0, .35); border-radius: .3em; }
+  /* «📱 Inscribir a alguien con QR» (Cote, 1 ene): la llave del juego en grande; al entrar alguien, su nombre (llaveOver) */
+  #lqv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 90; background: rgba(8, 7, 14, .9); text-align: center; }
+  #lqv .lqv-c { position: absolute; left: 3rem; right: 3rem; top: 18rem; padding: 3rem 2rem; background: #1b1533; border: .5rem solid #f4bf5a; border-radius: 3rem; }
+  #lqv.th-kennedy .lqv-c { border-color: #7350c8; } #lqv.th-frida .lqv-c { border-color: #e4007c; } #lqv.th-tobalaba .lqv-c { border-color: #e5413a; }
+  #lqv .lqv-j { display: block; font-size: 3rem; font-weight: 700; color: #f4bf5a; text-transform: uppercase; letter-spacing: .1rem; }
+  #lqv .lqv-q { width: 40rem; margin: 2.5rem auto; padding: 1.8rem; background: #fff; border-radius: 2rem; } #lqv .lqv-q img { display: block; width: 100%; }
+  #lqv .lqv-t { display: block; font-size: 3.2rem; font-weight: 700; }
+  #lqv .lqv-n { display: block; margin-top: 2rem; font-size: 6rem; font-weight: 700; line-height: 1.05; white-space: nowrap; overflow: hidden; }
+  #lqv .lqv-p { display: block; margin-top: 1.2rem; font-size: 2.8rem; color: #e8e3f5; }
 </style>
 </head>
 <body>
@@ -737,6 +746,7 @@
   var cur = ''; var viewSeq = 0; var marksBase = '';
   function go(want) {
     cur = want; viewSeq++;
+    if (want !== 'sala' && typeof llaveOver === 'function') llaveOver(null); // la llave en grande, solo con los juegos de la sala
     if (window.krbConejos) window.krbConejos.off(); // los conejos solo en los juegos de la sala
     emiShow(); // la transmisión, si ya está conectada, se pone encima al instante al pasar a los juegos
     clearList(viewTimers); clearList(stageTimers); cartNow = null;
@@ -925,11 +935,26 @@
   }
 
   // ---------- Juegos de la sala completa del local ----------
+  // La llave del juego en grande (Cote, 1 ene: «Cosa que lo apriete y se le despliegue el QR en pantalla en grande… se tiene que
+  // cerrar el QR y aparecer la nueva persona inscrita»): mientras está abierta, el QR con el juego; al entrar alguien, su nombre
+  var lqKey = '';
+  function llaveOver(q) {
+    var key = q ? (q.code ? 'qr|' + q.fam + '|' + q.code : 'ok|' + q.fam + '|' + q.ok + '|' + q.okAt) : '';
+    var el = document.getElementById('lqv');
+    if (!key) { if (el) el.parentNode.removeChild(el); lqKey = ''; return; }
+    if (el && key === lqKey) return;
+    if (!el) { el = document.createElement('div'); el.id = 'lqv'; cv.appendChild(el); }
+    lqKey = key; el.className = 'th-' + VENUE;
+    el.innerHTML = q.code ? '<div class="lqv-c"><b class="lqv-j">' + h(q.juego) + '</b><div class="lqv-q">' + qrImg(origin() + '/#/jugar?llave=' + q.code) + '</div><b class="lqv-t">Escanea el código QR con tu celular</b></div>'
+      : '<div class="lqv-c"><b class="lqv-j">Nueva persona inscrita · ' + h(q.juego) + '</b><b class="lqv-n fit">' + h(q.ok) + '</b>' + (q.place ? '<span class="lqv-p">' + se('📍 ') + h(q.place) + '</span>' : '') + '</div>';
+    fitAll();
+  }
   function viewSala() {
     var stage = '';
     view.innerHTML = '';
     function loop() {
       get('/api/stage', function (r) {
+        if (cur === 'sala') llaveOver(r ? r.llaveQr : null);
         if (!r || cur !== 'sala') return;
         if (r.show === stage) return;
         stage = r.show;

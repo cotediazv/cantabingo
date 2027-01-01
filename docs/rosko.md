@@ -2,6 +2,10 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
+
+- Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En El Rosko y La Corona de Frida: con menos de 3 entre los que salieron y los inscritos que quedan; el verde carga el juego con los que hay (y los inscritos que quedan). En ¿Quién quiere ser ganador?, ver `docs/desafio.md`. Texto completo, palabras de Cote y detalle en `docs/animador.md`.
+
 ## Solo con inscripción voluntaria: sin sorteo entre todos los conectados (Cote, 1 ene) — VIGENTE
 
 - Palabras de Cote: «Ojo, que habíamos dejado que los roscos, que todos los juegos eran con inscripción voluntaria. No por sorteo así a cualquiera.» Se le preguntó: «Quedó un botón para sortear entre todos los conectados, y también aparece si nadie se inscribe. Lo mando a sacar del rosco y de ¿Quién quiere ser ganador?, que son los que lo tienen. Si nadie se inscribe, se reabre la inscripción. ¿Lo publico junto con lo demás, para todos los locales?» Respondió: «Sí.»

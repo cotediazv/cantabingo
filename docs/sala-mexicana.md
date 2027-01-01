@@ -2,6 +2,10 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
+
+- Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En la sala mexicana: La Corona de Frida (como El Rosko), el Festival del Despecho (como El Festival, con su propia llave `despecho`) y La Hora de la Verdad (nueva llave `verdad`: quien entra con el QR queda inscrito y dentro, sin sorteo; el verde sube al primero). Texto completo, palabras de Cote y detalle en `docs/animador.md`.
+
 ## La Corona de Frida (Cote, 1 ene) — VIGENTE (rama `claude/corona-de-frida`, sin publicar)
 
 - **Nombre** (Cote, 1 ene: «Ojo que me metí al rosco y todavía se llama el rosco, po. Se llama la corona de Frida.»): el juego

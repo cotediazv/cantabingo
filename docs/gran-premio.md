@@ -2,6 +2,10 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
+
+- Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En Las 500 Millas salen con la inscripción cerrada y menos de 5 pilotos (o sin pilotos y menos de 2 inscritos): «🎲 Nuevo sorteo (solo entre los inscritos)» (entre los inscritos que no son pilotos o, si no queda ninguno, reabre la inscripción), «📱 Inscribir a alguien con QR» (la llave en grande en el tablero, el GC y `pv.html`; quien entra queda de piloto confirmado) y el verde «▶ Comenzar el juego con los que hay» (abre la carrera; con menos de 2 pilotos queda gris: la carrera no parte con menos). Texto completo, palabras de Cote y detalle en `docs/animador.md`.
+
 ## Las 500 Millas: sin el sorteo entre todos los de la sala (1 ene, Cote; rama `claude/500-sin-sorteo-sala`) — VIGENTE
 
 - Palabras de Cote sobre Las 500 Millas: «Saca ese sorteo». Es el botón «🎲 Sortear entre todos los de la sala» que aparecía cuando se inscribían menos de 2 personas (lo mismo que ya se hizo en El Rosko y ¿Quién quiere ser ganador?: «todos los juegos eran con inscripción voluntaria. No por sorteo así a cualquiera»; `docs/rosko.md`).

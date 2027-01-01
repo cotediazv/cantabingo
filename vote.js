@@ -75,14 +75,14 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     return {
       rev: s.rev, venue: venue(), title: titleOf(s), mode: s.mode || 'objeto', phase: s.phase, now: Date.now(),
       ...(s.variante === 'despecho' ? { variante: 'despecho', lista: DESPECHO.LISTA } : {}), // Festival del Despecho: 30 sugerencias, y cada uno puede escribir la suya (Cote, 31 dic)
-      signup: s.phase === 'voting' && !!s.signup, clockUntil: s.signup ? s.signupUntil || 0 : s.phase === 'voting' && s.open ? s.openUntil || 0 : s.phase === 'final' && s.final && s.final.open ? s.final.until || 0 : 0, clockMs: s.signup ? signupMs() : openMs(), max: cap(), room: karaoke() ? 1 : Math.max(0, cap() - s.players.length),
+      signup: s.phase === 'voting' && !!s.signup, insc: !!s.signupAt, clockUntil: s.signup ? s.signupUntil || 0 : s.phase === 'voting' && s.open ? s.openUntil || 0 : s.phase === 'final' && s.final && s.final.open ? s.final.until || 0 : 0, clockMs: s.signup ? signupMs() : openMs(), max: cap(), room: karaoke() ? 1 : Math.max(0, cap() - s.players.length),
       // El Festival: 5 notas al azar del último que cantó, con el nombre de quien la puso (sin el promedio), durante 8 s
       sample: sampleOn(s) ? s.sample.notes : null,
       // El Festival: si se inscribieron más que los cupos, hay que sortear; drawn = los elegidos por sorteo
       overflow: s.phase === 'voting' && s.players.length > cap(), // también en El objeto más extraño (pedido de Cote, 23 nov: «si llegan más inscripciones, hacemos un sorteo rápido y se muestran en pantalla las 5 personas sorteadas»)
       drawn: s.drawnAt && !s.players.some((p) => p.done) && !s.open ? s.players.map((p) => p.name) : null,
       drawRoll: s.drawRoll && Date.now() - s.drawRoll.at < s.drawRoll.ms + 3000 ? s.drawRoll : null, // la tómbola del sorteo de participantes
-      players: s.players.map((p) => ({ id: p.id, no: no(p), name: p.name, place: placeOf(p.name), thing: p.thing || '', done: !!p.done })),
+      players: s.players.map((p) => ({ id: p.id, no: no(p), name: p.name, place: placeOf(p.name), thing: p.thing || '', done: !!p.done, ...(p.llave ? { llave: true } : {}) })),
       open: open ? { id: open.id, no: no(open), name: open.name, place: placeOf(open.name), thing: open.thing || '' } : null,
       // «Iniciar participante» (pedido de Cote): quien está en el escenario antes de abrir su votación
       onstage: s.phase === 'voting' && !s.open && by(s.onstage) ? { id: s.onstage, no: no(by(s.onstage)), name: by(s.onstage).name, place: placeOf(by(s.onstage).name), thing: by(s.onstage).thing || '' } : null,
@@ -185,6 +185,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       if (s.phase !== 'voting') return 'El concurso ya pasó a los resultados';
       s.signup = !!b.on;
       s.signupUntil = s.signup ? Date.now() + signupMs() : 0; // reloj en cuenta regresiva
+      if (s.signup) s.signupAt = Date.now(); // ya se abrió la inscripción (los tres botones si faltan jugadores; Cote, 1 ene)
       return null;
     },
     title: (s, b) => { if (s.variante === 'despecho') return; const t = clean(b.title, 50); s.title = t && t !== festival() && !(s.mode === 'karaoke' && t === TITLE) ? t : ''; }, // el Festival del Despecho conserva su nombre
