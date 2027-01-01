@@ -321,7 +321,7 @@
           // fondo transparente también en navegadores viejos (sin :has), por dentro del GC (misma dirección)
           try { var d = f.contentDocument; d.documentElement.style.background = 'transparent'; d.body.style.background = 'transparent'; } catch (e) { /* nada */ }
         };
-        f.setAttribute('src', '/#/escena');
+        f.setAttribute('src', '/index.html#/escena'); // «/» a secas en tv.krbstage.cl lleva a la señal: index.html, siempre el GC
       }
       f.className = 'capa';
     } else if (f.className === 'capa') {
