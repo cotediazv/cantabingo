@@ -320,6 +320,7 @@
         f.onload = function () {
           // fondo transparente también en navegadores viejos (sin :has), por dentro del GC (misma dirección)
           try { var d = f.contentDocument; d.documentElement.style.background = 'transparent'; d.body.style.background = 'transparent'; } catch (e) { /* nada */ }
+          sonidoJuego(); // si la señal ya tiene el sonido activado, el GC del juego también suena
         };
         f.setAttribute('src', '/index.html#/escena'); // «/» a secas en tv.krbstage.cl lleva a la señal: index.html, siempre el GC
       }
@@ -463,13 +464,34 @@
   var enObs = !!window.obsstudio && !Q.mudo;
   btnSonido.style.display = Q.mudo || enObs ? 'none' : 'block';
   if (enObs) { conSonido = true; prog.muted = false; vivo.muted = !enVivo; }
+  // Sonido de los juegos (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos que aparecen en el
+  // tablero»): el GC del juego de adentro (#juego, misma dirección) suena con la señal: se enciende cuando el espectador
+  // activa el sonido (o parte solo en OBS) y se apaga con ella. Se llama dentro del mismo toque, así el navegador lo deja sonar
+  function sonidoJuego() {
+    var f = document.getElementById('juego');
+    try { var w = f.contentWindow; if (w && typeof w.gcSonido === 'function') w.gcSonido(conSonido); } catch (e) { /* todavía cargando */ }
+  }
+  // Mientras suena un efecto del juego (tómbola, redoble, fanfarria, música de ¿Quién quiere ser ganador?…) la música de la
+  // señal baja al 30 % y después vuelve de a poco, para que el efecto se oiga: el GC de adentro llama canalAgacha(ms) mientras suena
+  var agachaHasta = 0; var agachaT = null; var volCanal = 1;
+  function agachaPaso() {
+    var meta = Date.now() < agachaHasta ? 0.3 : 1;
+    volCanal += (meta - volCanal) * (meta < volCanal ? 0.5 : 0.15); // baja rápido, sube de a poco
+    if (Math.abs(volCanal - meta) < 0.02) volCanal = meta;
+    try { prog.volume = volCanal; vivo.volume = volCanal; } catch (e) { /* sin volumen (iPhone) */ }
+    if (volCanal === 1 && meta === 1) { clearInterval(agachaT); agachaT = null; }
+  }
+  window.canalAgacha = function (ms) {
+    agachaHasta = Date.now() + (ms || 900);
+    if (!agachaT) agachaT = setInterval(agachaPaso, 80);
+  };
   // Para el control GC (/canal-gc): su pantallita activa o apaga el sonido de esta página (misma dirección)
   window.ponerSonido = function (on) {
-    conSonido = !!on; prog.volume = 1; vivo.volume = 1; ponerEnVivo(enVivo);
+    conSonido = !!on; prog.volume = volCanal; vivo.volume = volCanal; ponerEnVivo(enVivo); sonidoJuego();
     var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {});
     return !(enVivo ? vivo : prog).muted;
   };
-  btnSonido.onclick = function () { completa(); conSonido = true; prog.volume = 1; vivo.volume = 1; btnSonido.style.display = 'none'; ponerEnVivo(enVivo); var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {}); };
+  btnSonido.onclick = function () { completa(); conSonido = true; prog.volume = volCanal; vivo.volume = volCanal; btnSonido.style.display = 'none'; ponerEnVivo(enVivo); sonidoJuego(); var p = (enVivo ? vivo : prog).play(); if (p && p.catch) p.catch(function () {}); };
 
   leer();
   setInterval(leer, 5000);

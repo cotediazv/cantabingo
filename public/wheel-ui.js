@@ -421,8 +421,9 @@
       const now = { hit: sum('hit'), miss: sum('miss'), pass: sum('pass'), win: !!s.winner };
       const was = heard;
       heard = now;
-      if (!was || !document.body.classList.contains('full')) return; // el primer estado no suena
-      const name = now.win && !was.win ? 'win' : now.hit > was.hit ? 'hit' : now.miss > was.miss ? 'miss' : now.pass > was.pass ? 'pass' : '';
+      if (!was || !sfx.aqui()) return; // el primer estado no suena; suena en el tablero y en el GC (Cote, 1 ene)
+      const gc = !document.body.classList.contains('full'); // en el GC el fallo y el paso ya suenan con su aviso (scheduleFlash): no dos veces
+      const name = now.win && !was.win ? 'win' : now.hit > was.hit ? 'hit' : gc ? '' : now.miss > was.miss ? 'miss' : now.pass > was.pass ? 'pass' : '';
       if (name) { sfx.played.push(name); sfx.play(name); }
     };
     // Reloj sonoro del tablero del DJ: tic-tac mientras corre el tiempo, cada vez más rápido,
@@ -435,7 +436,7 @@
     const tickLoop = () => {
       clearTimeout(tickTimer);
       tickTimer = null;
-      if (!st || !st.runningSince || st.winner || !document.body.classList.contains('full')) return;
+      if (!st || !st.runningSince || st.winner || !sfx.aqui()) return; // el tic-tac en el tablero y en el GC (Cote, 1 ene)
       const left = st.players[st.turn].remainingMs - (Date.now() + st.offset - st.runningSince);
       if (left <= 0) { alarm(`${st.turn}:${st.runningSince}`); return; }
       sfx.ticks++;
@@ -450,7 +451,7 @@
     };
     const clockSound = (s) => {
       // Si el reloj que corría llegó a cero (el servidor ya pasó el turno), suena la alarma
-      if (running && s.players[running.turn] && s.players[running.turn].remainingMs <= 0 && document.body.classList.contains('full')) alarm(running.key);
+      if (running && s.players[running.turn] && s.players[running.turn].remainingMs <= 0 && sfx.aqui()) alarm(running.key);
       running = s.runningSince && !s.winner ? { turn: s.turn, key: `${s.turn}:${s.runningSince}` } : null;
       if (!running) { clearTimeout(tickTimer); tickTimer = null; } else if (!tickTimer) tickLoop();
     };
@@ -574,7 +575,7 @@
         clearTimeout(winTimer); clearTimeout(shrinkTimer);
         if (wonBy === key) return;
         wonBy = key;
-        if (full) sfx.play('hit'); // el golpe del Festival al revelar un lugar
+        if (sfx.aqui(full)) sfx.play('hit'); // el golpe del Festival al revelar un lugar (tablero y GC)
         const ord = x.place === 2 ? '2.º' : '3.er'; const cup = x.place === 2 ? '🥈' : '🥉';
         const before = pd.places.slice(0, -1).map((y) => `${y.place === 2 ? '2.º' : '3.er'} lugar: ${esc(y.name)}`).join(' · ');
         $('#pw').innerHTML = full ? `<div class="win-screen"><div class="win-card"><span class="win-trophy">${cup}</span><span class="win-text">${ord} lugar de la Trivia del Rosko</span><span class="win-name" style="--n:${x.name.length}">${esc(x.name)}</span>
@@ -604,7 +605,7 @@
           const names = cw.roll.length > 1 ? cw.roll : [cw.name, cw.name];
           $('#pw').innerHTML = full ? `<div class="win-screen cw-roll"><div class="win-card"><span class="win-trophy">🥁</span><span class="win-text">Y el ganador de la Trivia del Rosko es…</span><span class="win-name cw-name"></span></div></div>`
             : `<div class="rosco-winlow cw-roll"><span class="rosco-winlow-tag">${window.sinEmoji('🥁 La Trivia del Rosko')}</span><b class="cw-name"></b><small>Y el ganador es…</small></div>`;
-          if (full) sfx.tombola(true); // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
+          if (sfx.aqui(full)) sfx.tombola(true); // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
           let i = 0; let wait = 70; const t0 = Date.now();
           const spin = () => {
             const el = $('#pw .cw-name'); if (!el || wonBy !== `${key}|roll`) return;
@@ -613,13 +614,13 @@
             if (Date.now() - t0 + wait < rollLeft) winTimer = setTimeout(spin, wait);
           };
           spin();
-          clearTimeout(shrinkTimer); shrinkTimer = setTimeout(() => { if (full) sfx.tombola(false); onWheel({ ...st, now: st.now + rollLeft + 50 }); }, rollLeft + 50);
+          clearTimeout(shrinkTimer); shrinkTimer = setTimeout(() => { if (sfx.aqui(full)) sfx.tombola(false); onWheel({ ...st, now: st.now + rollLeft + 50 }); }, rollLeft + 50);
           return;
         }
         winTimer = setTimeout(gone, left);
         if (wonBy === key) return;
         wonBy = key;
-        if (full) sfx.play('win');
+        if (sfx.aqui(full)) sfx.play('win');
         $('#pw').innerHTML = cw.none ? (full ? '<div class="win-screen"><div class="win-card"><span class="win-trophy">🏅</span><span class="win-name" style="--n:17">Trivia del Rosko</span><span class="win-text">Esta vez nadie sumó puntos</span><span class="win-sub">¡En la próxima!</span></div></div>'
             : `<div class="rosco-winlow"><span class="rosco-winlow-tag">${window.sinEmoji('🏅 Trivia del Rosko')}</span><b style="--n:17">Nadie sumó puntos</b><small>¡En la próxima!</small></div>`)
           : full ? `<div class="win-screen"><div class="win-card"><span class="win-trophy">🏅</span><span class="win-name" style="--n:${cw.name.length}">${esc(cw.name)}</span>

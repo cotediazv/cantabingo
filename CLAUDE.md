@@ -50,6 +50,7 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 - **«📣 Para anunciar»** en el panel al dar a conocer un ganador o premio (21 nov).
 - **Sin información duplicada en pantalla** (20 nov).
 - **Cada tómbola suena a tómbola** (27 dic): mientras gira, `sfx.tombola(true)` en el tablero; al agregar una tómbola nueva, usarlo.
+- **El GC también suena** (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos que aparecen en el tablero»): en OBS solo, en otro navegador con un toque, nunca con `?mudo=1`, y en el canal 24/7 con el sonido de la señal. Al agregar un sonido a un juego, que suene también en el GC (`sfx.aqui`; `docs/gc-y-obs.md`, «Sonido del GC»).
 - **Aviso de KRB Kids** cada 15 min en las pantallas del local, sin tapar nada (`#kids-ad`).
 - **Conejos de KRB en las pantallas de los juegos** (27 dic): saludando y sonriendo, en los espacios libres, sin tapar nada; simétricos: dos iguales en espejo, uno a cada lado, o uno solo al centro (28 dic) (`conejos.js`; `CONEJOS_EN` en `app.js`; quietos en `pv.html`; no en el GC). En la sala mexicana, en vez de los conejos, los monitos de relleno de la lotería (31 dic; `docs/reglas-generales.md`).
 - **El botón que sigue: siempre verde y en el mismo lugar** (clase `paso`; 23 nov). Al agregar un paso nuevo a un panel, ponerle la clase `paso`.

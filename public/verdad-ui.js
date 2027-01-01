@@ -219,9 +219,12 @@
   views.verdadGC = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="vg"></div><div id="vg-win"></div>';
+    let heard = false;
     const stop = follow((st, roll, win) => {
       const box = $('#vg');
       if (!box) return;
+      if (win && !heard) { sfx.played.push('win'); sfx.play('win'); } // la fanfarria del tablero también en el GC (Cote, 1 ene)
+      heard = win;
       $('#vg-win').innerHTML = win ? winHTML(st) : '';
       const s = sceneOf(st);
       const sub = s.q || s.sub || '';

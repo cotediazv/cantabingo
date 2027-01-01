@@ -1942,10 +1942,27 @@ const loadTwitch = () => {
 // ---------- Efectos de sonido (tablero del DJ) ----------
 // Se generan en el navegador, sin archivos de audio. El navegador solo deja sonar después de un
 // toque o clic en la página, por eso el tablero muestra «Activar sonido» hasta que alguien lo pulsa.
+// El GC de OBS también puede sonar (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos que
+// aparecen en el tablero»): gcSnd.es = esta página es un GC (#/escena, #/light-gc); gcSnd.on = su sonido está encendido.
+// Con el GC apagado no se programa ningún sonido nuevo y la salida general (dest) queda en cero. Ver «Sonido del GC» más abajo.
+const gcSnd = { es: false, on: false };
 const sfx = (() => {
   let ctx = null;
-  const ready = () => !!ctx && ctx.state === 'running';
+  const callado = () => gcSnd.es && !gcSnd.on; // un GC con el sonido apagado (o con ?mudo=1): no suena nada
+  const ready = () => !!ctx && ctx.state === 'running' && !callado();
+  // Salida general: todos los sonidos pasan por aquí (volumen 0 con el GC apagado) y por un medidor (el canal 24/7 baja su
+  // música mientras suena un efecto del GC)
+  let master = null; let meter = null;
+  const dest = () => {
+    if (!master) {
+      master = ctx.createGain(); master.gain.value = callado() ? 0 : 1;
+      meter = ctx.createAnalyser(); meter.fftSize = 2048; // unos 45 ms de sonido en cada medida
+      master.connect(meter); meter.connect(ctx.destination);
+    }
+    return master;
+  };
   const unlock = () => {
+    if (callado()) return ctx; // el GC apagado no crea ni enciende el audio
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state !== 'running') ctx.resume();
@@ -1963,7 +1980,7 @@ const sfx = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(ctx.destination);
+    o.connect(g).connect(dest());
     o.start(t);
     o.stop(t + dur + 0.05);
   };
@@ -1983,7 +2000,7 @@ const sfx = (() => {
     out.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
     out.gain.setValueAtTime(0.5, t + dur - 0.08);
     out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    shape.connect(lp).connect(out).connect(ctx.destination);
+    shape.connect(lp).connect(out).connect(dest());
     for (const [f, v] of [[466, 0.5], [469, 0.4], [587, 0.45], [591, 0.35], [932, 0.15], [1174, 0.1]]) {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -2009,7 +2026,7 @@ const sfx = (() => {
     g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
     g.gain.setValueAtTime(vol, t + dur * (last ? 0.55 : 0.7));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    lp.connect(g).connect(ctx.destination);
+    lp.connect(g).connect(dest());
     let lfo = null; let depth = null;
     if (last) {
       lfo = ctx.createOscillator(); lfo.frequency.value = 5.5; depth = ctx.createGain(); depth.gain.setValueAtTime(0, t); depth.gain.linearRampToValueAtTime(freq * 0.018, t + 0.35);
@@ -2089,7 +2106,7 @@ const sfx = (() => {
     const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     const f = ctx.createBiquadFilter(); f.type = q ? 'bandpass' : 'highpass'; f.frequency.value = freq; if (q) f.Q.value = q;
     const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f).connect(g).connect(ctx.destination); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+    src.connect(f).connect(g).connect(dest()); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
   };
   const snare = (at, vol) => { noise(at, 0.085, vol, 2200, 0.9); note(210, Math.max(0, at), 0.06, 'triangle', vol * 0.5, 150); };
   const roll = (on) => {
@@ -2152,7 +2169,7 @@ const sfx = (() => {
         const src = ctx.createBufferSource(); src.buffer = buf;
         if (o.loop != null && o.loop < buf.duration - 1) { src.loop = true; src.loopStart = o.loop; src.loopEnd = buf.duration; }
         const g = ctx.createGain(); g.gain.value = o.vol || 0.7;
-        src.connect(g).connect(ctx.destination); src.start(0, Math.min(o.from || 0, buf.duration - 1));
+        src.connect(g).connect(dest()); src.start(0, Math.min(o.from || 0, buf.duration - 1));
         cur = { url, src, g };
       } catch { /* sin audio */ }
     };
@@ -2161,8 +2178,86 @@ const sfx = (() => {
     bufs[url] = fetch(url).then((r) => r.arrayBuffer()).then((a) => new Promise((ok, ko) => ctx.decodeAudioData(a, ok, ko)))
       .then((buf) => { bufs[url] = buf; }).catch(() => { delete bufs[url]; });
   };
-  return { unlock, ready, play, roll, tombola, tombolando: () => !!tomTimer, music, playing: () => (cur ? cur.url : ''), rolling: () => !!rollTimer, played: [], ticks: 0 };
+  // Volumen de la salida general (el interruptor del GC): sube o baja en 0,1 s, sin chasquido
+  const volumen = (v) => { if (!ctx || !master) return; try { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(v, t + 0.1); } catch { /* sin audio */ } };
+  // Qué tan fuerte suena ahora (0 a 1): el pico de lo que sale
+  let mbuf = null;
+  const nivel = () => {
+    if (!meter || !ctx || ctx.state !== 'running' || !meter.getFloatTimeDomainData) return 0;
+    mbuf = mbuf || new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(mbuf);
+    let pk = 0; for (let i = 0; i < mbuf.length; i++) { const a = Math.abs(mbuf[i]); if (a > pk) pk = a; }
+    return pk;
+  };
+  // ¿Esta pantalla toca los sonidos de los juegos? El tablero (full) y el GC (que suena si está encendido). Las vistas que
+  // se comparten entre el tablero y el GC preguntan aquí en lugar de mirar solo si es el tablero
+  const aqui = (full) => !!full || document.body.classList.contains('full') || gcSnd.es;
+  return { unlock, ready, play, roll, tombola, tombolando: () => !!tomTimer, music, playing: () => (cur ? cur.url : ''), rolling: () => !!rollTimer, played: [], ticks: 0,
+    dest: () => (ctx ? dest() : null), volumen, nivel, aqui, gc: () => gcSnd.es && gcSnd.on, callado, ctx: () => ctx };
 })();
+
+// ---------- Sonido del GC (Cote, 1 ene: «Ya, me di cuenta de algo. Necesitamos que el GC también pueda tener el sonido de
+// los juegos que aparecen en el tablero») ----------
+// El GC de OBS (#/escena y #/light-gc) toca los mismos sonidos del tablero (sfx), en todos los juegos. «Pueda»: se enciende y
+// se apaga, para que no suene doble donde el tablero y el GC suenan en el mismo lugar:
+//  - en OBS (fuente «Navegador», trae window.obsstudio) suena solo, sin tocar nada (OBS deja sonar sin un toque);
+//  - en otro navegador queda listo y suena desde el primer toque en la pantalla (los navegadores no dejan sonar sin tocar);
+//  - con ?mudo=1 en la dirección no suena nunca (los monitores del GC Master y las vistas de control ya lo llevan);
+//  - dentro de otra página (el canal 24/7, canal.html) lo enciende y lo apaga la página de afuera con window.gcSonido(true/false):
+//    el canal lo enciende cuando el espectador activa el sonido de la señal; mientras suena un efecto del GC, el canal baja
+//    su música (window.canalAgacha), para que el efecto se oiga.
+const gcSonido = (() => {
+  let listo = false; let agT = null; let pedido = null; // pedido: lo que pidió la página de afuera antes de que el GC abriera
+  const mudo = () => new URLSearchParams(location.search).has('mudo'); // igual que el tablero
+  const enMarco = () => { try { return window.parent !== window; } catch { return true; } };
+  // El canal baja su música mientras el GC suena (lo mide la salida general de sfx cada 60 ms; los golpes de la tómbola son cortos)
+  const vigila = () => {
+    clearInterval(agT); agT = null;
+    if (!gcSnd.on || !enMarco()) return;
+    agT = setInterval(() => {
+      let f = null; try { f = window.parent.canalAgacha; } catch { f = null; }
+      if (typeof f === 'function' && sfx.nivel() > 0.04) { try { f(1200); } catch { /* el canal se fue */ } }
+    }, 60);
+  };
+  const poner = (on) => {
+    if (mudo()) return false;
+    if (!gcSnd.es) { pedido = !!on; return false; } // el canal lo pidió antes de que el GC terminara de abrir: se aplica al abrir
+    gcSnd.on = !!on;
+    if (gcSnd.on) {
+      const c = sfx.unlock(); if (c && c.state !== 'running') { try { Promise.resolve(c.resume()).catch(() => {}); } catch { /* sin audio */ } }
+      sfx.volumen(1);
+      if (window.GPTururin && window.GPTururin.unlock) window.GPTururin.unlock(); // el «tururín» de la trivia de Las 500 Millas (su propio audio)
+    } else { sfx.volumen(0); sfx.tombola(false); sfx.roll(false); sfx.music(null); }
+    vigila();
+    const c = sfx.ctx();
+    return gcSnd.on && !!c && c.state === 'running';
+  };
+  // Al abrir el GC (desde el enrutador)
+  const arranca = () => {
+    if (listo) return; listo = true;
+    gcSnd.es = true;
+    if (mudo()) return; // ?mudo=1: nunca suena
+    const toque = () => { if (gcSnd.on) poner(true); };
+    document.addEventListener('pointerdown', toque); document.addEventListener('keydown', toque);
+    if (enMarco()) { if (pedido !== null) poner(pedido); return; } // dentro del canal (u otra página): lo enciende la página de afuera
+    poner(true); // OBS: suena de inmediato; otro navegador: desde el primer toque (o de inmediato si el navegador lo deja)
+  };
+  window.gcSonido = poner; // para el canal 24/7 (misma dirección): window.gcSonido(true | false) → true si ya está sonando
+  return { arranca, poner };
+})();
+
+// Música del comienzo de ¿Quién quiere ser ganador? (Cote, 26 nov, por el Registro: «al iniciar el juego: desde el momento en
+// que se pone ¿Quién quiere ser ganador? y se avanza, ahí sale la cortina»): una vez, cuando el juego se carga en pantalla
+// (también si parte por el sorteo del participante); solo si fue hace menos de 20 s. La tocan el tablero y el GC (1 ene).
+const desIntroSonido = () => {
+  let seen = null; // última carga ya vista
+  return (sr, mute) => {
+    if (sr && sr.desIntro && sr.desIntro !== seen) {
+      const fresh = seen !== null && sr.desIntroHace != null && sr.desIntroHace < 20000;
+      seen = sr.desIntro;
+      if (fresh && !mute) { sfx.music('audio/desafio-intro.mp3', { vol: 1 }); setTimeout(() => { if (sfx.playing() !== 'audio/desafio-intro.mp3') sfx.music('audio/desafio-intro.mp3', { vol: 1 }); }, 1500); }
+    } else if (sr && seen === null) seen = sr.desIntro || 0;
+  };
+};
 
 // Tablero del DJ: pantalla completa (no transparente) que sigue sola lo que está pasando,
 // igual que la gráfica de OBS: bingo, sorteo o desempate, El Rosko.
@@ -2173,7 +2268,7 @@ const CONEJOS_EN = ['qr', 'invita', 'bingo', 'rueda', 'sorteo', 'voto', 'desafio
 CONEJOS_EN.push('verdad'); // La Hora de la Verdad (sala mexicana, 31 dic)
 views.tablero = async () => {
   let current = null;
-  let desIntroSeen = null; // última carga de ¿Quién quiere ser ganador? ya vista (para tocar su música del comienzo una vez)
+  const desIntro = desIntroSonido(); // la música del comienzo de ¿Quién quiere ser ganador?, una vez
   let stop = null;
   let busy = false;
   const mark = () => { document.body.classList.add('full'); document.body.classList.remove('obs'); };
@@ -2215,14 +2310,8 @@ views.tablero = async () => {
       const show = (sr && sr.show === 'qr' && sr.invita ? 'invita' : sr && sr.show) || current || 'none';
       // GC PER: en el tablero se agrega como una franja abajo, sin quitar lo que se muestra
       if (sr) window.gcPer.over(sr.per && sr.per.on ? sr.per.text : '', document.body.dataset.venue || '');
-      // Música del comienzo de ¿Quién quiere ser ganador? (Cote, 26 nov, por el Registro: «al iniciar el juego: desde el
-      // momento en que se pone ¿Quién quiere ser ganador? y se avanza, ahí sale la cortina»): una vez, cuando el juego se
-      // carga en pantalla (también si parte por el sorteo del participante); solo si fue hace menos de 20 s
-      if (sr && sr.desIntro && sr.desIntro !== desIntroSeen) {
-        const fresh = desIntroSeen !== null && sr.desIntroHace != null && sr.desIntroHace < 20000;
-        desIntroSeen = sr.desIntro;
-        if (fresh && !mute) { sfx.music('audio/desafio-intro.mp3', { vol: 1 }); setTimeout(() => { if (sfx.playing() !== 'audio/desafio-intro.mp3') sfx.music('audio/desafio-intro.mp3', { vol: 1 }); }, 1500); }
-      } else if (sr && desIntroSeen === null) desIntroSeen = sr.desIntro || 0;
+      // Música del comienzo de ¿Quién quiere ser ganador? (desIntroSonido, arriba)
+      desIntro(sr, mute);
       if (show !== current) {
         current = show;
         if (typeof stop === 'function') stop();
@@ -3073,6 +3162,7 @@ views.escenaSala = async () => {
   let current = null;
   let stop = null;
   let busy = false;
+  const desIntro = desIntroSonido(); // el GC también toca la música del comienzo de ¿Quién quiere ser ganador? (Cote, 1 ene)
   document.body.classList.add('obs');
   let again = false; // llegó un aviso mientras se armaba la pantalla: se vuelve a mirar al terminar
   const apply = async () => {
@@ -3080,6 +3170,7 @@ views.escenaSala = async () => {
     busy = true;
     try {
       const sr = await api('GET', '/api/stage').catch(() => null);
+      desIntro(sr, false); // suena solo si el GC tiene el sonido encendido (sfx)
       // GC PER: en el GC de OBS el texto va en la franja de abajo, en lugar del GC, hasta que se toque otro botón
       const per = sr && sr.per && sr.per.on ? sr.per.text : '';
       const show = !sr ? (current || 'none') : per ? `per:${document.body.dataset.venue || ''}:${per}` : sr.show === 'qr' && sr.invita ? 'invita' : sr.show || current || 'none';
@@ -3177,6 +3268,7 @@ async function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const screen = !arg && (name === 'gc' || name === 'obs') ? 'escena' : name;
   document.body.dataset.view = screen || 'home'; // qué vista es (el celular del público lleva el diseño nuevo: tema-celular.css)
+  if (/^(escena|light-gc|obs)$/.test(screen || '')) gcSonido.arranca(); // el GC de OBS también suena (Cote, 1 ene)
   document.documentElement.classList.toggle('cel-fija', screen === 'jugar' || screen === 'l'); // pantalla fija en los celulares (abajo)
   // Pantallas de los locales y GC (26 nov): si la página se abrió justo mientras la Sala se reiniciaba y no cargó el archivo
   // de esa pantalla, no se muestra el inicio ni el ingreso del moderador (eso salió en las verticales): se vuelve a cargar

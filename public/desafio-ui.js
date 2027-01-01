@@ -385,7 +385,7 @@
   const podiumHTML = (st, full) => {
     const pd = st.crowdPodium;
     const last = pd.places[pd.places.length - 1];
-    if (full && rolled !== `p${pd.at}`) { rolled = `p${pd.at}`; sfx.play('hit'); } // el golpe del Festival al revelar un lugar
+    if (sfx.aqui(full) && rolled !== `p${pd.at}`) { rolled = `p${pd.at}`; sfx.play('hit'); } // el golpe del Festival al revelar un lugar (tablero y GC)
     const before = pd.places.slice(0, -1).map((x) => `${ORD[x.place]} lugar: ${esc(x.name)}`).join(' · ');
     return `<div class="d-cw d-podio"><span class="d-cup">${last.place === 2 ? '🥈' : '🥉'}</span><small>${ORD[last.place]} lugar · ${TRIVIA}</small><b ${n(last.name)}>${esc(last.name)}</b><span>${many(last.score, 'punto', 'puntos')} · ${many(last.hits, 'acierto', 'aciertos')}${before ? ` · ${before}` : ''}</span></div>`;
   };
@@ -396,10 +396,10 @@
     if (left > 200) {
       const key = `${cw.at}`;
       setTimeout(() => { const el = document.querySelector('.d-cw-name'); if (el) spin(el, cw.roll, left); }, 0);
-      if (full && rolled !== key) { rolled = key; sfx.tombola(true); setTimeout(() => sfx.tombola(false), left); } // sonido de tómbola (Cote, 27 dic; antes el redoble)
+      if (sfx.aqui(full) && rolled !== key) { rolled = key; sfx.tombola(true); setTimeout(() => sfx.tombola(false), left); } // sonido de tómbola (Cote, 27 dic; antes el redoble)
       return `<div class="d-cw"><span class="d-cup">🥁</span><small>Y el ganador de ${TRIVIA_L} es…</small><b class="d-cw-name"></b></div>`;
     }
-    if (full && rolled !== `${cw.at}|win`) { rolled = `${cw.at}|win`; if (!cw.none) sfx.play('win'); }
+    if (sfx.aqui(full) && rolled !== `${cw.at}|win`) { rolled = `${cw.at}|win`; if (!cw.none) sfx.play('win'); }
     return cw.none ? `<div class="d-cw"><span class="d-cup">🏅</span><small>${TRIVIA}</small><b ${n('Nadie sumó puntos')}>Nadie sumó puntos</b><span>¡En la próxima!</span></div>`
       : `<div class="d-cw">${full ? `<div class="confetti">${confetti()}</div>` : ''}<span class="d-cup">🏅</span><small>Premio especial · Ganó ${TRIVIA_L}</small><b ${n(cw.name)}>${esc(cw.name)}</b><span>${many(cw.score, 'punto', 'puntos')} · ${many(cw.hits, 'acierto', 'aciertos')}</span></div>`;
   };
@@ -530,9 +530,14 @@
   views.desafioGC = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="dg"></div>';
-    const stop = follow((st) => {
+    // Los mismos sonidos y músicas del tablero (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos
+    // que aparecen en el tablero»): suenan si el GC tiene su sonido encendido (sfx, app.js)
+    const stopTick = ticking();
+    const stop = follow((st, prev) => {
       const box = $('#dg');
       if (!box) return;
+      cues(st, prev);
+      lastSt = st; cortina(st);
       box.className = `th-${st.venue} ph-${st.phase}`;
       if (st.phase === 'setup') { box.innerHTML = ''; return; }
       const bottom = st.phase === 'intro' ? `<div class="dg-bar dg-intro"><small>${esc(st.title)} · Concursante · Premios: ${st.prizes.map((x, i) => `${i + 1}) ${esc(x)}`).join(' · ')}</small><b ${n(st.player)}>${esc(st.player)}</b>${window.placeTag(st.place, 'd-place')}</div>`
@@ -546,6 +551,6 @@
         ${st.phase === 'end' && st.outcome === 'won' ? `<div class="confetti">${confetti()}</div>` : ''}
         ${bottom}`;
     });
-    return () => { stop(); document.body.classList.remove('obs', 'gc-screen'); };
+    return () => { stop(); stopTick(); document.body.classList.remove('obs', 'gc-screen'); };
   };
 })();

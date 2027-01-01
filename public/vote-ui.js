@@ -276,7 +276,8 @@
     el.id = 'vroll'; el.className = `th-${st.venue} ${full ? 'vr-full' : 'vr-gc'}`;
     el.innerHTML = `<div class="vr-card"><small>${esc(o.head)}</small><b>${window.sinEmoji(o.ask)}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
     document.body.appendChild(el); document.body.classList.add('vroll-on');
-    if (full && !/[?&]mudo=1/.test(location.search)) { sfx.unlock(); sfx.tombola(true); } // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
+    const snd = sfx.aqui(full) && !/[?&]mudo=1/.test(location.search); // el tablero y también el GC (Cote, 1 ene)
+    if (snd) { sfx.unlock(); sfx.tombola(true); } // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
     const lis = el.querySelectorAll('li');
     const spin = setInterval(() => {
       const t = Date.now() - t0; const k = Math.min(r.picks.length, Math.floor(t / step));
@@ -286,7 +287,7 @@
         if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; } } else if (i === k) { li.className = 'spin'; li.textContent = free[Math.floor(Math.random() * free.length)] || '·'; }
       });
       if (t >= r.ms) {
-        clearInterval(spin); if (full) { sfx.tombola(false); sfx.play('win'); }
+        clearInterval(spin); if (snd) { sfx.tombola(false); sfx.play('win'); }
         el.classList.add('vr-out'); document.body.classList.remove('vroll-on'); setTimeout(() => el.remove(), 450);
       }
     }, 70);
@@ -360,6 +361,40 @@
   // Las letras del diseño nuevo llegan un momento después que la página: al llegar, se ajustan de nuevo los tamaños
   const whenFonts = (fn) => { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fn); };
 
+  // Sonidos de la votación y de El Festival: el reloj (tic-tac suave, cada vez más rápido, de 1 a 5 por segundo, y bocinas o
+  // campanita al terminar), el golpe al revelar cada lugar, el redoble de los finalistas (hasta que se revela al ganador) y la
+  // fanfarria del ganador. Los mismos en el tablero y en el GC (Cote, 1 ene: «Necesitamos que el GC también pueda tener el
+  // sonido de los juegos que aparecen en el tablero»); en el GC suenan si su sonido está encendido (sfx, app.js).
+  const votoSonidos = (sel) => {
+    let heard = ''; let tickTimer = null; let flip = false; let ticking = 0; let total = 90000;
+    const tickLoop = () => {
+      clearTimeout(tickTimer);
+      tickTimer = null;
+      if (!ticking || !$(sel)) return;
+      const left = clockLeft();
+      if (left <= 0) { ticking = 0; const end = total > 30000 ? 'alarm' : 'chime'; sfx.played.push(end); sfx.play(end); return; } // bocinas solo al cerrar el llamado; campanita al terminar cada evaluación
+      sfx.ticks++;
+      sfx.play(flip ? 'softTock' : 'softTick');
+      flip = !flip;
+      const rate = left <= 5000 ? 5 : 1 + 4 * Math.min(1, Math.max(0, (total - left) / (total - 5000)));
+      tickTimer = setTimeout(tickLoop, Math.min(1000 / rate, left + 30));
+    };
+    return {
+      paint(st, first) {
+        total = Math.max(5500, st.clockMs || 90000);
+        if (st.clockUntil && st.clockUntil !== ticking) { ticking = st.clockUntil; tickLoop(); }
+        if (!st.clockUntil && ticking && clockLeft() > 700) { ticking = 0; clearTimeout(tickTimer); } // el animador las cerró antes de tiempo: sin bocinas
+        if (!$(sel)) return;
+        // Sonidos: redoble al revelar un lugar y fanfarria al conocerse quién ganó
+        const cue = st.phase === 'winner' ? 'win' : st.phase === 'final' && st.final && st.final.drum ? 'drum' : st.phase === 'results' && st.places.length ? `place${st.places.length}` : '';
+        if (cue === 'drum') { if (!sfx.rolling()) sfx.roll(true); } else if (sfx.rolling()) sfx.roll(false); // el redoble suena hasta que se revela al ganador
+        if (!first && cue && cue !== heard && cue !== 'drum') sfx.play(cue === 'win' ? 'win' : 'hit');
+        heard = cue;
+      },
+      stop() { ticking = 0; clearTimeout(tickTimer); sfx.roll(false); },
+    };
+  };
+
   // GC de OBS: zócalo abajo, para no tapar a quien está en cámara
   views.votoGC = async () => {
     document.body.classList.add('obs', 'gc-screen');
@@ -368,7 +403,9 @@
     let sceneKey = '';
     // Diseño nuevo: los nombres van siempre enteros; si con la letra nueva alguno no cabe en su línea, se achica
     const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b, #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); };
-    const stop = follow((st, celebrating) => {
+    const snd = votoSonidos('#vg'); // los mismos sonidos del tablero (Cote, 1 ene)
+    const stop = follow((st, celebrating, first) => {
+      snd.paint(st, first);
       const box = $('#vg');
       if (!box) return;
       $('#vg-win').innerHTML = celebrating ? winHTML(st) : '';
@@ -385,50 +422,25 @@
       clearTimeout(swap);
       // Si solo cambió un detalle (llegó otro inscrito), se actualiza en el lugar, sin sacar y volver a entrar el zócalo
       const key = celebrating ? '' : JSON.stringify([s.tag, s.main, s.sub, !!s.qr, !!s.notes]);
-      // Redoble de tambores (concurso de karaoke) también en el GC, para la transmisión
-      if (s.drum) { if (!sfx.rolling()) { sfx.unlock(); sfx.roll(true); } } else if (sfx.rolling()) sfx.roll(false); // suena hasta que se revela al ganador
+      // El redoble de tambores (concurso de karaoke) también en el GC, para la transmisión: va en votoSonidos
       if (key && key === sceneKey && box.classList.contains('on')) { box.classList.add('t2q'); box.innerHTML = html; fitGC(); return; } // t2q: en el diseño nuevo, sin repetir la entrada
       sceneKey = key;
       box.className = `th-${st.venue}`;
       swap = setTimeout(() => { if ($('#vg')) { $('#vg').innerHTML = html; $('#vg').className = `th-${st.venue} ${html ? 'on' : ''}`; fitGC(); whenFonts(fitGC); } }, box.innerHTML ? 650 : 0);
     });
-    return () => { stop(); clearTimeout(swap); sfx.roll(false); document.body.classList.remove('obs', 'gc-screen'); };
+    return () => { stop(); snd.stop(); clearTimeout(swap); document.body.classList.remove('obs', 'gc-screen'); };
   };
 
   // Tablero del DJ: lo mismo a pantalla completa, con la lista de participantes al costado
   views.votoFull = async () => {
     app.innerHTML = '<div id="vf"></div>';
-    let heard = '';
     let sceneKey = ''; // diseño nuevo: las piezas entran con movimiento solo cuando cambia la escena (clase t2in)
-    // Reloj sonoro: tic-tac suave, cada vez más rápido (de 1 a 5 por segundo)
-    let tickTimer = null;
-    let flip = false;
-    let ticking = 0;
-    let total = 90000;
-    const tickLoop = () => {
-      clearTimeout(tickTimer);
-      tickTimer = null;
-      if (!ticking || !$('#vf')) return;
-      const left = clockLeft();
-      if (left <= 0) { ticking = 0; const end = total > 30000 ? 'alarm' : 'chime'; sfx.played.push(end); sfx.play(end); return; } // bocinas solo al cerrar el llamado; campanita al terminar cada evaluación
-      sfx.ticks++;
-      sfx.play(flip ? 'softTock' : 'softTick');
-      flip = !flip;
-      const rate = left <= 5000 ? 5 : 1 + 4 * Math.min(1, Math.max(0, (total - left) / (total - 5000)));
-      tickTimer = setTimeout(tickLoop, Math.min(1000 / rate, left + 30));
-    };
+    const snd = votoSonidos('#vf'); // reloj sonoro, golpes, redoble y fanfarria (los mismos del GC)
     const stop = follow((st, celebrating, first) => {
-      total = Math.max(5500, st.clockMs || 90000);
-      if (st.clockUntil && st.clockUntil !== ticking) { ticking = st.clockUntil; tickLoop(); }
-      if (!st.clockUntil && ticking && clockLeft() > 700) { ticking = 0; clearTimeout(tickTimer); } // el animador las cerró antes de tiempo: sin bocinas
+      snd.paint(st, first);
       const box = $('#vf');
       if (!box) return;
       const s = scene(st, celebrating);
-      // Sonidos: redoble al revelar un lugar y fanfarria al conocerse quién ganó
-      const cue = st.phase === 'winner' ? 'win' : st.phase === 'final' && st.final && st.final.drum ? 'drum' : st.phase === 'results' && st.places.length ? `place${st.places.length}` : '';
-      if (cue === 'drum') { if (!sfx.rolling()) sfx.roll(true); } else if (sfx.rolling()) sfx.roll(false); // el redoble suena hasta que se revela al ganador
-      if (!first && cue && cue !== heard && cue !== 'drum') sfx.play(cue === 'win' ? 'win' : 'hit');
-      heard = cue;
       const key = JSON.stringify([s.tag, s.main, s.sub, !!s.notes, !!s.list, celebrating]);
       box.className = `th-${st.venue}${key !== sceneKey ? ' t2in' : ''}`;
       sceneKey = key;
@@ -448,6 +460,6 @@
       fitAll();
       whenFonts(fitAll);
     });
-    return () => { stop(); ticking = 0; clearTimeout(tickTimer); sfx.roll(false); };
+    return () => { stop(); snd.stop(); };
   };
 })();

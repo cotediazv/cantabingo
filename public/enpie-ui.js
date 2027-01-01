@@ -231,12 +231,17 @@
     if (st.phase === 'question') return `${q}<div class="ep-side wait"><small>Pregunta abierta</small><b>Contesta en tu celular</b></div>`;
     return st.direct ? `${q}<div class="ep-side crowdside">${crowdHTML(st, true)}</div>` : `${q}<div class="ep-side rank"><small>${esc(lastLine(st))}</small>${rank(st, 8)}</div>`;
   };
+  // Fanfarria del ganador y campanita al revelar cada respuesta: los mismos en el tablero y en el GC (Cote, 1 ene: «Necesitamos
+  // que el GC también pueda tener el sonido de los juegos que aparecen en el tablero»)
+  const epSonidos = (box, st) => {
+    if (st.phase === 'done' && st.winner && box.dataset.won !== String(st.gen)) { box.dataset.won = String(st.gen); sfx.play('win'); } else if (st.phase === 'reveal' && !st.direct && box.dataset.rev !== String(st.rev)) sfx.play('chime');
+    box.dataset.rev = String(st.rev);
+  };
   views.enpieFull = async () => {
     app.innerHTML = '<div id="ep"></div>';
     const stop = follow((st) => {
       const box = $('#ep'); if (!box) return;
-      if (st.phase === 'done' && st.winner && box.dataset.won !== String(st.gen)) { box.dataset.won = String(st.gen); sfx.play('win'); } else if (st.phase === 'reveal' && !st.direct && box.dataset.rev !== String(st.rev)) sfx.play('chime');
-      box.dataset.rev = String(st.rev);
+      epSonidos(box, st);
       box.className = `th-${st.venue} ph-${st.phase}`;
       box.innerHTML = `<header class="ep-top"><b>El último en pie</b><p>${counters(st)}</p></header><main class="ep-main">${scene(st)}</main>`;
       const spec = crowdSpec(st); const cr = box.querySelector('.ep-crowd');
@@ -249,8 +254,13 @@
   views.enpieGC = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="epg"></div>';
+    let temblor = null; let rumT = null; // el temblor: en el tablero suena con la animación de la gente (al segundo 1,1); el GC no la tiene
     const stop = follow((st) => {
       const box = $('#epg'); if (!box) return;
+      epSonidos(box, st); // los mismos sonidos del tablero (Cote, 1 ene)
+      const spec = crowdSpec(st); const tk = spec && spec.fell > 0 ? `${st.rev}:${st.phase}` : '';
+      if (tk && temblor !== null && tk !== temblor) { clearTimeout(rumT); rumT = setTimeout(() => sfx.play('rumble'), 1100); }
+      temblor = tk;
       let main; let side; let tag;
       if (st.phase === 'done') { tag = 'Ganó'; main = `<b>${esc(st.winner ? st.winner.name : 'Nadie quedó en pie')}</b><span>¡El último en pie!${st.winner && st.winner.place ? ` · ${esc(st.winner.place)}` : ''}</span>`; side = ''; } else if (st.phase === 'final') {
         tag = 'La final'; main = `<span class="epg-opts">${st.fin.players.map((p, i) => `<i class="${p.out ? 'no' : i === st.fin.turn ? 'ok' : ''}">${esc(p.name)}</i>`).join('')}</span><span>El que se equivoca queda eliminado</span>`; side = `<small>En pie</small><b>${st.fin.players.filter((p) => !p.out).length}</b>`;
@@ -264,7 +274,7 @@
       box.className = `th-${st.venue} on`;
       box.innerHTML = `<div class="epg-bar"><div class="epg-tag"><b class="epg-name">El último en pie</b><small>${esc(tag)}</small></div><div class="epg-main">${main}</div><div class="epg-side">${side}</div></div>`;
     });
-    return () => { stop(); document.body.classList.remove('obs', 'gc-screen'); };
+    return () => { stop(); clearTimeout(rumT); document.body.classList.remove('obs', 'gc-screen'); };
   };
 
   // ---------- Celular ----------
