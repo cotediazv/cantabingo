@@ -718,12 +718,13 @@ views.ronda = function () {
 
 // Inscripción desde el celular para El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival): abrir
 // inscripciones (60 s) → si se inscriben más que los cupos, sorteo entre ellos (tómbola de El Festival); si son menos,
-// seguir con los que hay; si nadie se inscribe, el sorteo de siempre entre todos los conectados. Lo mismo que raffle-ui.js.
+// seguir con los que hay; si nadie se inscribe, el botón verde reabre la inscripción (Cote, 1 ene: «todos los juegos eran con
+// inscripción voluntaria. No por sorteo así a cualquiera»; antes, el sorteo entre todos los conectados). Lo mismo que raffle-ui.js.
 var INSC_HOWTO = {
-  rosco: ['Inscripciones desde el celular: 60 segundos.', '3 participantes. Si se inscriben más, sorteo entre los inscritos.', 'Si se inscriben menos, jugamos con los que hay.', 'Si nadie se inscribe, sorteo entre todos los conectados.'],
-  desafio: ['Inscripciones desde el celular: 60 segundos.', 'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.', 'Si pierde, el reemplazo sale de los inscritos que quedan.', 'Si nadie se inscribe, sorteo entre todos los conectados.']
+  rosco: ['Inscripciones desde el celular: 60 segundos.', '3 participantes. Si se inscriben más, sorteo entre los inscritos.', 'Si se inscriben menos, jugamos con los que hay.', 'Si nadie se inscribe, reabrimos la inscripción.'],
+  desafio: ['Inscripciones desde el celular: 60 segundos.', 'Un participante a la vez. Si se inscriben más, sorteo entre los inscritos.', 'Si pierde, el reemplazo sale de los inscritos que quedan.', 'Si nadie se inscribe, reabrimos la inscripción.']
 };
-// Devuelve { main, alt, list, howto, dRolling, hide } o main vacío si el paso no es de la inscripción
+// Devuelve { main, alt, list, howto, reopen } (main vacío mientras gira la tómbola; reopen: el botón verde es reabrir)
 function inscPaso(r, picked, dec, des, roleTxt, rolling) {
   var ins = r.signups || []; var pend = []; var i;
   var away = r.away || []; // inscritos que ya no tienen el celular abierto: no entran
@@ -742,8 +743,11 @@ function inscPaso(r, picked, dec, des, roleTxt, rolling) {
     o.main = btn('⏹ Cerrar inscripciones · <span class="insc-clock" data-end="' + end + '">' + clock(end - new Date().getTime()) + '</span> · ' + ins.length + (ins.length === 1 ? ' inscrito' : ' inscritos'), 'inscOff', '', 'big primary paso'); // el botón verde cierra (consejo KRB, 26 dic)
   } else if (pend.length > nWant) o.main = btn('🎲 Sortear entre ' + pend.length + ' inscritos', 'raffleDraw', '', 'big primary paso');
   else if (pend.length) o.main = btn(des || pend.length === 1 ? '✔ Seguir con ' + h(pend[0]) : '✔ Seguir con los ' + pend.length + ' inscritos', 'raffleDraw', '', 'big primary paso');
-  else if (!r.signupAt && !picked.length) { o.main = btn('📲 Abrir inscripciones', 'inscOn', '', 'big primary paso'); o.alt = btn('🎲 Sortear entre todos los conectados (sin inscripciones)', 'raffleDraw', '', 'big'); }
-  else o.alt = btn(r.signupAt ? '📲 Reabrir inscripciones' : '📲 Abrir inscripciones', 'inscOn', '', 'big');
+  else if (!r.signupAt && !picked.length) o.main = btn('📲 Abrir inscripciones', 'inscOn', '', 'big primary paso');
+  else { // nadie se inscribió (o ya salieron los inscritos): el paso que sigue es reabrir la inscripción, nunca un sorteo a cualquiera (Cote, 1 ene)
+    o.main = btn(r.signupAt ? '📲 ' + (ins.length ? 'No quedan inscritos' : 'Nadie se inscribió') + ': reabrir inscripciones' : '📲 Abrir inscripciones', 'inscOn', '', 'big primary paso');
+    o.reopen = true;
+  }
   if (r.signupAt && !r.signup && pend.length) o.alt = btn('📲 Reabrir inscripciones', 'inscOn', '', 'big'); // mantiene a los que ya están (Cote, 26 dic)
   return o;
 }
@@ -760,13 +764,15 @@ views.sorteoctl = function (arg) {
         var picked = r.picked || []; var full = picked.length >= 3;
         var cf = r.confirm || {}; var dec = r.declined || [];
         var allOk = picked.length > 0; for (var a = 0; a < picked.length; a++) if (cf[picked[a]] !== 'ok') allOk = false;
-        var free = 0; for (var i = 0; i < p.connected.length; i++) if (picked.indexOf(p.connected[i]) < 0 && dec.indexOf(p.connected[i]) < 0) free++;
         var lastP = picked[picked.length - 1];
         var dRoll = r.mode !== 'tie' && r.drawRoll && new Date().getTime() + offset < r.drawRoll.at + r.drawRoll.ms; // tómbola de los inscritos
         var rollingR = (r.mode !== 'tie' && r.roll && new Date().getTime() + offset < r.roll.at + (r.rollMs || 6000)) || dRoll;
         if (dRoll) { var keep = []; for (var q = 0; q < picked.length; q++) if (r.drawRoll.picks.indexOf(picked[q]) < 0) keep.push(picked[q]); picked = keep; full = false; }
         var ip = inscPaso(r, picked, dec, false, '', rollingR);
         var bt = r.batch && !rollingR && r.batch.names.length && picked.indexOf(r.batch.names[r.batch.names.length - 1]) >= 0 && r.batch.names[r.batch.names.length - 1] === lastP ? r.batch : null;
+        // entraron menos inscritos que cupos: el botón verde carga El Rosko con los que hay y reabrir queda abajo (Cote, 26 dic)
+        var cargaBt = !full && bt && allOk && ip.reopen;
+        if (cargaBt) ip.alt = btn('📲 Reabrir inscripciones', 'inscOn', '', 'big');
         if (dRoll) setTimeout(load, r.drawRoll.at + r.drawRoll.ms - (new Date().getTime() + offset) + 300);
         // (Cote, 27 dic: «lo primero que tiene que aparecer es la lista de las personas que van a jugar. En primer lugar.»): ya
         // sorteados, «Concursantes elegidos» va arriba de todo; antes del sorteo, donde estaba
@@ -777,8 +783,8 @@ views.sorteoctl = function (arg) {
           (rollingR ? '<div class="panel ann"><small>📣 PARA ANUNCIAR</small><span class="ann-t">🎲 Sorteando en pantalla…</span></div>' : bt ? ann((bt.drawn ? '🎲 ¡Ellos participan!' : '✔ Participan los inscritos') + ' · El Rosko', bt.names, ['Que se acerquen a nuestro escenario']) : picked.length ? ann('🎲 Salió sorteado · ' + picked.length + '.º de 3 para El Rosko', [lastP], [cf[lastP] === 'ok' ? '✅ ¡Confirmó! Que se acerque a nuestro escenario' : '⏳ Esperando que confirme en su celular si quiere jugar']) : '') +
           (!rollingR && dec.length ? '<p class="muted" style="text-align:center">🙅 Prefirieron jugar online (no entran al sorteo): ' + h(dec.join(', ')) + '</p>' : '') +
           '<div class="panel">' +
-          (r.roscoEnJuego ? btn('Volver a El Rosko en juego', 'goRosco', '', 'big primary paso') : !full && ip.main ? ip.main : !full && bt && allOk ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') :
-            btn(rollingR ? '🎲 Sorteando en pantalla…' : full ? (allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular') : (r.signupAt ? ((r.signups || []).length ? 'Ya salieron los inscritos: ' : 'Nadie se inscribió: ') + 'sortear entre todos los conectados (' : '🎲 Sortear concursante (') + (picked.length + 1) + '.º de 3)', full ? 'loadRosco' : 'raffleDraw', '', 'big primary paso', rollingR || (full ? !allOk : !free))) +
+          (r.roscoEnJuego ? btn('Volver a El Rosko en juego', 'goRosco', '', 'big primary paso') : cargaBt ? btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', 'big primary paso') : !full && ip.main ? ip.main :
+            btn(rollingR ? '🎲 Sorteando en pantalla…' : allOk ? '✔ Cargar El Rosko con los 3' : '⏳ Esperando que confirmen en su celular', rollingR ? 'none' : 'loadRosco', '', 'big primary paso', rollingR || !allOk)) +
           (!full && !rollingR && !r.roscoEnJuego && ip.alt ? '<div class="center">' + ip.alt + '</div>' : '') + ip.list +
           (picked.length ? '' : eleg);
         if (picked.length && !full && !bt && !r.roscoEnJuego) o += btn('✔ Cargar El Rosko con ' + picked.length, 'loadRosco', '', '', !allOk); // con un rosko en juego no se carga otro encima (Cote, 27 dic)
@@ -1209,7 +1215,6 @@ function sorteoDes() {
         api('GET', '/api/desafio', null, function (e3, dg) {
           if (!r || !p || !dg || location.hash !== '#/sorteoctl/desafio') return;
           var picked = r.game === 'desafio' && r.mode !== 'tie' ? r.picked || [] : []; var cf = r.confirm || {}; var dec = r.declined || [];
-          var free = 0; for (var i = 0; i < p.connected.length; i++) if (picked.indexOf(p.connected[i]) < 0 && dec.indexOf(p.connected[i]) < 0) free++;
           var lastP = picked[picked.length - 1]; var lastOk = lastP && cf[lastP] === 'ok';
           var waiting = picked.length > (dg.team || []).length; var full = picked.length >= 4;
           var dRoll = r.mode !== 'tie' && r.drawRoll && new Date().getTime() + offset < r.drawRoll.at + r.drawRoll.ms; // tómbola de los inscritos
@@ -1232,8 +1237,7 @@ function sorteoDes() {
           else if (waiting && upOk) o += btn('✔ Que suba al escenario: ' + h(upP), 'desSube', d('n', upP) + (dg.phase === 'swap' ? d('swap', '1') : ''), 'big primary paso');
           else if (waiting) o += btn('⏳ Esperando que confirme en su celular', 'none', '', 'big primary paso', true);
           else if (full) o += btn('Ya jugaron los 4 participantes', 'none', '', 'big primary', true);
-          else if (ip.main) o += ip.main;
-          else o += btn((r.signupAt ? ((r.signups || []).length ? '🎲 Ya salieron los inscritos: ' : '🎲 Nadie se inscribió: ') + 'sortear ' + role + ' entre todos los conectados' : '🎲 Sortear ' + role), 'raffleDraw', '', 'big primary paso', !free);
+          else if (ip.main) o += ip.main; // sin inscritos, reabrir la inscripción (nunca el sorteo entre todos los conectados; Cote, 1 ene)
           if (!rolling && !waiting && !full && ip.alt) o += '<div class="center">' + ip.alt + '</div>';
           o += ip.list + '<h2>Sorteados</h2>';
           for (var k = 0; k < picked.length; k++) o += '<div class="item"><b>' + (k + 1) + '. ' + h(picked[k]) + '</b> <span class="muted">' + (cf[picked[k]] === 'ok' ? '✅ Confirmó' : '⏳ Esperando que confirme en su celular') + '</span><span class="r">' + (cf[picked[k]] === 'ok' ? '' : btn('✔ Confirmar a mano', 'confirmPick', d('n', picked[k]))) + btn('Quitar', 'unpick', d('n', picked[k])) + '</span></div>';

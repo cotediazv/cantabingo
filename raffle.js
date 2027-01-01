@@ -13,7 +13,8 @@ const gameOf = (r) => (GAMES[r.game] ? r.game : 'rosco');
 // llamando gente que no quiere participar»): el animador abre las inscripciones (60 s; El Festival, 90 s), la gente se anota
 // sola desde su celular y, si hay más anotados que cupos, se sortea entre ellos con la tómbola de El Festival (uno cada
 // 1,3 s). Si hay menos anotados que cupos, entran todos y el animador sigue con los que hay. Si nadie se anotó (o ya se
-// usaron todos los anotados), el sorteo es el de siempre: entre todos los conectados, con «¿Quieres jugar?» en el celular.
+// usaron todos los anotados), se reabre la inscripción: nunca se sortea entre todos los conectados (Cote, 1 ene: «todos los
+// juegos eran con inscripción voluntaria. No por sorteo así a cualquiera»; antes, el sorteo de siempre entre los conectados).
 // Quien se anotó ya dijo que quiere jugar: queda confirmado al salir. Cupos: El Rosko 3; ¿Quién quiere ser ganador?, uno a la vez.
 const SIGNUP_MS = Number(process.env.RAFFLE_SIGNUP_MS) || 60000; // la inscripción de El Rosko y ¿Quién quiere ser ganador? dura 60 s (Cote, 26 dic: «Debe durar 60 segundos»; El Festival sigue en 90)
 const DRAW_STEP_MS = 1300; // la misma tómbola de El Festival: uno cada 1,3 s
@@ -119,7 +120,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     if ((r.roll && Date.now() - r.roll.at < ROLL_MS) || rollingDraw(r)) return fail(res, 400, 'Espera a que termine el sorteo en curso');
     // Con anotados: el sorteo es entre ellos (si caben todos, entran todos, sin tómbola)
     const ins = pending();
-    if (ins.length) {
+    if (ins.length) { // solo entre los inscritos que siguen conectados
       const n = Math.min(need() || 1, max - r.picked.length);
       shuffle(ins);
       const picks = ins.slice(0, n);
@@ -137,22 +138,10 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
       save(); notify();
       return res.json({ winner: picks[0], picks, picked: r.picked, drawn: ins.length > n });
     }
-    const all = names();
-    // Solo entran al sorteo quienes están conectados en este momento
-    const online = connectedNames();
-    const eligible = all.filter((n) => online.has(n) && !r.picked.includes(n) && !declined().includes(n)); // quien prefirió jugar online no entra
-    if (!eligible.length) return fail(res, 400, all.length ? 'No hay participantes conectados por sortear en este momento' : 'Todavía no hay participantes: se agregan al unirse al bingo');
-    const winner = eligible[crypto.randomInt(eligible.length)];
-    // Nombres que desfilan durante la animación (el elegido va incluido)
-    const parade = shuffle(eligible.filter((n) => n !== winner)).slice(0, 24);
-    r.roll = { winner, names: shuffle([...parade, winner]), at: Date.now() };
-    r.mode = 'rosco'; r.batch = null; r.drawRoll = null;
-    r.picked.push(winner);
-    conf()[winner] = 'pending'; // espera que confirme desde su celular
-    setStage('sorteo');
-    require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', ROLL_MS); // luces: todas las tómbolas
-    save();
-    res.json({ winner, picked: r.picked });
+    // Sin inscritos no se sortea a cualquiera (Cote, 1 ene: «habíamos dejado que los roscos, que todos los juegos eran con
+    // inscripción voluntaria. No por sorteo así a cualquiera»): el paso que sigue es abrir (o reabrir) la inscripción.
+    // Antes, si nadie se inscribía o ya habían salido todos, se sorteaba entre todos los conectados, con «¿Quieres jugar?»
+    return fail(res, 400, signups().length ? 'No quedan inscritos por sortear: reabre la inscripción' : 'No hay inscritos: abre la inscripción');
   });
 
   // El panel del sorteo pone la tómbola en pantalla al abrirse. Si cambia el juego (El Rosko ↔ ¿Quién quiere ser
@@ -264,7 +253,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     db.raffle.declined = declined().filter((n) => key(n) !== key(name)); // se inscribió: vuelve a poder salir
     save(); notify();
   }
-  // Sala simulada: las personas virtuales también se inscriben (más o menos 1 de cada 12, cada una a su ritmo). Va aquí y
+  // Sala simulada: las personas virtuales también se inscriben (más o menos 1 de cada 12, y al menos 4; cada una a su ritmo). Va aquí y
   // no en simulador.js porque ese archivo es del Grand Prix en vivo (resumen fijo en test/api/gp-simulacion.vivos.json)
   let simAt = 0;
   const simInsc = () => {
@@ -272,14 +261,18 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     if (!m || !Array.isArray(m.bots) || !signupOn() || simAt === r.signupAt) return;
     simAt = r.signupAt;
     const s = (db.sessions || {})[m.sid];
+    // Como ya no se sortea entre todos los conectados (Cote, 1 ene), siempre se inscriben al menos 4 (los cupos de El Rosko
+    // y uno más), para que la sala simulada se pueda jugar también con pocas personas virtuales
+    const yaEsta = (b) => { const pl = s && s.players && s.players[b.token]; return !pl || signups().some((n) => key(n) === key(pl.name)) || r.picked.some((n) => key(n) === key(pl.name)); };
+    const seguro = new Set(shuffle(m.bots.filter((b) => !yaEsta(b))).slice(0, 4));
     for (const b of m.bots) {
-      if (crypto.randomInt(1000) >= 85) continue;
+      if (!seguro.has(b) && crypto.randomInt(1000) >= 85) continue;
       setTimeout(() => {
         const pl = s && s.players && s.players[b.token];
         if (!pl || !signupOn() || db.raffle.signupAt !== simAt) return;
         if (signups().some((n) => key(n) === key(pl.name)) || db.raffle.picked.some((n) => key(n) === key(pl.name))) return;
         addSignup(pl.name);
-      }, 2000 + crypto.randomInt(16000)).unref();
+      }, seguro.has(b) ? 1500 + crypto.randomInt(5000) : 2000 + crypto.randomInt(16000)).unref(); // los 4 seguros, en los primeros segundos
     }
   };
   // El Rosko elegido otra vez en el menú de juegos: si los sorteados ya se cargaron en un rosko, el sorteo parte en blanco

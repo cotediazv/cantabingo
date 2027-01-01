@@ -2,6 +2,13 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Solo con inscripción voluntaria: sin sorteo entre todos los conectados (Cote, 1 ene) — VIGENTE
+
+- Palabras de Cote: «Ojo, que habíamos dejado que los roscos, que todos los juegos eran con inscripción voluntaria. No por sorteo así a cualquiera.» A la pregunta de sacar el sorteo entre todos los conectados de El Rosko y de ¿Quién quiere ser ganador? y reabrir la inscripción si nadie se inscribe, para todos los locales, respondió: «Sí.»
+- El primer participante y cada reemplazo salen **solo de los inscritos**. Sin el botón «🎲 Sortear entre todos los conectados (sin inscripciones)». Si nadie se inscribió, o ya salieron todos los inscritos (por ejemplo, al buscar un reemplazo), el botón verde (clase `paso`) es «📲 Nadie se inscribió: reabrir inscripciones» o «📲 No quedan inscritos: reabrir inscripciones»; el servidor responde 400 «No hay inscritos: abre la inscripción» / «No quedan inscritos por sortear: reabre la inscripción» y no sortea a cualquiera. Igual en el panel, `/animador` y `/cc`. Detalle en `docs/rosko.md` (mismo sorteo, `raffle.js`).
+- El QR del teléfono del animador («la llave») sigue igual: entra directo como el siguiente concursante (`docs/animador.md`).
+- Instrucciones: «Si nadie se inscribe, reabrimos la inscripción.» (antes «…sorteo entre todos los conectados.»). Presentación del juego: «Te inscribes desde el celular y sorteamos un participante» (antes «Sorteamos un participante entre los conectados»). Prueba en `test/api/desafio.test.js` y `test/api/sorteo.test.js`.
+
 ## Las alternativas sin partir palabras (revisión de Code 2, 28 dic) — VIGENTE
 
 - En el panel y en `/animador`, las cuatro alternativas pasan de línea solo entre palabras; si una no cabe, se achica la letra de las cuatro a la vez (`fitRankList` en `desafio-ui.js`). En el celular el botón es de ancho completo y tampoco se parten. Antes: «sobrevivient / es», «Charquicá / n». En `/cc`, el tablero y la pantalla de pie no se partían.
@@ -12,8 +19,8 @@
 
 - **Inscripción desde el celular, como en El Festival** (Cote, 26 dic, en llamada: «Sí»): el sorteo del participante (`#/sorteoctl/desafio`) parte con «📲 Abrir inscripciones» (60 s; Cote, 26 dic; antes 90 s). Solo salen los inscritos que siguen conectados y a todos los que salen, también al reemplazo, se les pregunta «¿Quieres jugar?» en el celular (Cote, 26 dic). Es el mismo mecanismo de El Rosko (`raffle.js`; detalle en `docs/rosko.md`), con **un cupo a la vez**:
   - Más de un inscrito: «🎲 Sortear primer participante (se inscribieron N)» con la tómbola de El Festival; uno solo: «✔ Seguir con <nombre> (el único inscrito)». Quien sale ya está confirmado, así que el botón pasa directo a «✔ Que suba al escenario».
-  - **Reemplazos:** si pierde, el reemplazo sale de los inscritos que quedan (sin volver a abrir); si ya no quedan, el sorteo de siempre entre todos los conectados (o «📲 Abrir inscripciones otra vez»).
-  - Nadie se inscribió: el sorteo de siempre entre todos los conectados, con «¿Quieres jugar?».
+  - **Reemplazos:** si pierde, el reemplazo sale de los inscritos que quedan (sin volver a abrir); si ya no quedan, el botón verde reabre la inscripción (Cote, 1 ene; ver arriba).
+  - Nadie se inscribió: el botón verde reabre la inscripción (Cote, 1 ene). *(Antes, el sorteo entre todos los conectados; ver «Historia».)*
   - «Terminar partida» deja también la lista de inscritos en blanco. Mientras el último sorteado no sube, no hay cupo (`need` 0).
   - En el celular, «¡Sube a jugar ¿Quién quiere ser ganador?!», «¿Quieres participar en nuestro escenario?» y «Inscribirse» (textos de Cote, 26 dic, en `window.INSC_TXT` de `app.js`; antes «Inscribirme»). En el panel, con las inscripciones abiertas el botón verde es «⏹ Cerrar inscripciones · reloj · N inscritos» y, con más inscritos que el cupo, «🎲 Sortear entre N inscritos» (consejo KRB, 26 dic). Las pantallas muestran «¿Quién quiere ser ganador?» como título (sin «¿Quieres jugar …??»). Igual en `/animador` y `/cc`. Prueba en `test/api/desafio.test.js`.
 - **«📲 Reabrir inscripciones»** (Cote, 26 dic): igual que en El Rosko, mantiene a los que ya están y suma a los nuevos.
@@ -79,4 +86,5 @@
 
 ## Historia
 
+- Hasta el 1 ene (reemplazado por «Solo con inscripción voluntaria», arriba): «**Reemplazos:** … si ya no quedan, el sorteo de siempre entre todos los conectados (o «📲 Abrir inscripciones otra vez»). Nadie se inscribió: el sorteo de siempre entre todos los conectados, con «¿Quieres jugar?».» y el botón opcional «🎲 Sortear entre todos los conectados (sin inscripciones)».
 - 27 dic: ganador del público, antes del podio (3.º, 2.º y ganador): primero la tómbola entre los 8 mejores (5,5 s) y después la tabla; antes de eso, la tabla 8 s y después la tómbola.
