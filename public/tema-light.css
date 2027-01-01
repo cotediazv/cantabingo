@@ -421,3 +421,49 @@ html.t2 #lg .lg-bottom { bottom: 3.5vh; }
 html.t2 #lg .lg-bottom { left: 0; right: 0; }
 html.t2 #lg .lg-bottom .lg-main, html.t2 #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
 @media (orientation: landscape) { html.t2 #gcper #lg .lg-main { clip-path: polygon(var(--t-corte) 0, 100% 0, calc(100% - var(--t-corte)) 100%, 0 100%); } }
+
+/* ================= GC en vivo de enero 2027: el diseño aprobado (Cote por Duet, 31 dic; planilla «Pantalla Cote») =================
+   Solo los GC con las líneas aprobadas (`gc` en /api/light/cartelera, clase gv-ok). La misma franja, en el mismo lugar y del
+   mismo alto: arriba y abajo en dorado (mono), el nombre grande del color del local (Kennedy #b794ff, Frida #ff6eb4, Tobalaba
+   #ff7168); a la derecha el panel de la foto con el escenario desenfocado y el haz de luz (una imagen quieta ya armada:
+   panel-<local>.jpg, sin filtros ni máscaras en vivo), cortado en diagonal a los dos lados, la foto parada abajo y el logo de
+   KRB Stage arriba a la derecha. Centrado vertical: el texto a la misma distancia del borde de arriba y del de abajo del área
+   negra (Cote, 1 ene, Tobalaba; Kennedy y Frida igual, «Siempre espejo»). */
+html.t2 #lg .lg-vivo.gv-ok { --gv-n: #b794ff; --gv-sp: .2em; }
+html.t2 #lg.th-frida .lg-vivo.gv-ok { --gv-n: #ff6eb4; --gv-sp: .25em; }
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok { --gv-n: #ff7168; }
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-logo { height: 5.6vh; max-width: 26vh; }
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-fecha { color: #ffd877; }
+html.t2 #lg .lg-vivo.gv-ok .gv-main::before { z-index: 3; }
+html.t2 #lg .lg-vivo.gv-ok .gv-txt { gap: 0; padding: 0; }
+html.t2 #lg .lg-vivo.gv-ok .gv-kind, html.t2 #lg .lg-vivo.gv-ok .gv-by { font: 700 2.2vh/1.3 var(--t-mono); letter-spacing: var(--gv-sp); text-transform: uppercase; white-space: nowrap; color: var(--t-foco); }
+html.t2 #lg .lg-vivo.gv-ok .gv-main .gv-name { font: 800 7.5vh/.95 var(--t-disp); letter-spacing: 0; color: var(--gv-n); }
+html.t2 #lg .lg-vivo.gv-ok .gv-main .gv-name.gv-n2 { font-size: 6.7vh; }
+html.t2 #lg .lg-vivo.gv-ok .gv-min { text-transform: none; }
+html.t2 #lg .lg-vivo.gv-ok .gv-lista { font: 800 3vh/1.25 var(--t-disp); text-transform: uppercase; white-space: nowrap; color: var(--t-foco); }
+html.t2 #lg .lg-vivo.gv-ok .gv-main.gv-con-foto { padding-right: 35.9vh; }
+html.t2 #lg .lg-vivo.gv-ok .gv-foto { top: 0; width: 39.2vh; clip-path: polygon(16% 0, 100% 0, 92% 100%, 0 100%); background: #120c22 url(/gc-vivo/panel-kennedy.jpg) 0 0 / 100% 100% no-repeat; }
+html.t2 #lg.th-frida .lg-vivo.gv-ok .gv-foto { background-image: url(/gc-vivo/panel-frida.jpg); }
+html.t2 #lg.th-frida .lg-vivo.gv-ok .gv-foto.gv-p-c { background-image: url(/gc-vivo/panel-frida-c.jpg); }
+html.t2 #lg.th-frida .lg-vivo.gv-ok .gv-foto.gv-p-m { background-image: url(/gc-vivo/panel-frida-m.jpg); }
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-foto { background-image: url(/gc-vivo/panel-tobalaba.jpg); }
+html.t2 #lg .lg-vivo.gv-ok .gv-foto::before, html.t2 #lg .lg-vivo.gv-ok .gv-haz { display: none; }
+html.t2 #lg .lg-vivo.gv-ok .gv-img { top: auto; bottom: 0; left: 54%; height: 94%; z-index: 2; object-position: 50% 100%; }
+html.t2 #lg .lg-vivo.gv-ok::after { content: ""; position: absolute; z-index: 4; right: .16vh; top: .33vh; width: 6.2vh; height: 4.57vh; background: url(/gc-vivo/krb-gc.png) 100% 0 / contain no-repeat; pointer-events: none; }
+html.t2 #lh #lg .lg-vivo.gv-ok::after { display: none; }
+/* Centrado vertical exacto: las cajas de las líneas se recortan hasta la letra (arriba de las mayúsculas y la línea de base
+   abajo; medidas de Big Shoulders 800 y JetBrains Mono 700), así el centrado de la columna centra lo que se ve; el relleno de
+   arriba es el alto de la línea de color, para centrar entre el borde de arriba y el de abajo del área negra */
+html.t2 #lg .lg-vivo.gv-ok .gv-txt { padding-top: .5vh; }
+html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-kind:first-child, html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-by:first-child { margin-top: -.18em; } /* -.26em por la medida; -.18em por la letra que se ve (la «O» y la «C» sobresalen abajo) */
+html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-name:first-child { margin-top: -.05em; }
+html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-by:last-child { margin-bottom: -.29em; }
+html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-name:last-child { margin-bottom: -.09em; }
+html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-lista:last-child { margin-bottom: -.055em; } /* la línea de los juegos trae «¿» y «Q», que bajan de la línea de base: se cuentan */
+html.t2 #lg .lg-vivo.gv-ok .gv-name .gv-min { font: inherit; color: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; margin: 0; padding: 0; }
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-tag { gap: .6vh; padding-top: 1.1vh; padding-bottom: 1.1vh; }
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-logo { height: 5.2vh; }
+/* Tobalaba (diseño cerrado por Cote, 1 ene, 12:58): destello naranjo detrás de los artistas, tres capas del contorno difuminado
+   (la más ancha rgb(255,41,5), la del medio rgb(255,92,8) y la más pegada rgb(255,143,31)), y la foto al 92 % del alto y al centro
+   del panel, como la referencia gc-tobalaba-texto-centrado. Es una imagen quieta (no se anima el filtro) */
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-img { left: 50%; height: 92%; filter: drop-shadow(0 0 .25vh rgba(255, 143, 31, .85)) drop-shadow(0 0 .5vh rgba(255, 92, 8, .6)) drop-shadow(0 0 .9vh rgba(255, 41, 5, .45)); } /* las capas de un filtro se suman: de la más pegada a la más ancha, con transparencia */
