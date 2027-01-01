@@ -532,3 +532,20 @@ html.mx.t2 body.full .pw-rankwrap .pw-rank { max-width: 100%; max-height: 100%; 
 html.mx.t2 body.full .pw-rankwrap .pw-rank-head { padding-right: 4vh; }
 html.mx.t2 body.full .pw-rankwrap .pw-rank-head b { font-size: min(8vh, 4.4vw); }
 html.mx.t2 body.full .pw-rankwrap .pw-rank li { font-size: 3.5vh; }
+
+/* Revisión 3 (3 ene): papelitos con el ganador también en el tablero de la Lotería, El objeto, el Festival del Despecho y La Hora de la
+   Verdad, como en La Corona (el diseño nuevo los escondía en esas pantallas). Los mismos papelitos del ganador de La Corona, por toda
+   la pantalla y detrás del cuadro. */
+html.mx.t2 #fb .bwin .confetti, html.mx.t2 #vf .bwin .confetti { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+html.mx.t2 #fb .bwin .confetti i, html.mx.t2 #vf .bwin .confetti i { width: .9vh; height: 2.6vh; border-radius: 0; background: var(--t-foco) !important; }
+html.mx.t2 #fb .bwin .confetti i:nth-child(3n), html.mx.t2 #vf .bwin .confetti i:nth-child(3n) { background: var(--t-c) !important; }
+html.mx.t2 #fb .bwin .confetti i:nth-child(3n + 1), html.mx.t2 #vf .bwin .confetti i:nth-child(3n + 1) { background: #f3eee6 !important; }
+/* Revisión 3 (3 ene): el QR grande de la Sala de juegos en el GC (html.mx) ya no queda bajo los logos de arriba a la derecha: el
+   cartel parte bajo los logos y es un poco más bajo (QR, título y juegos algo más chicos), y los juegos van a la izquierda. */
+html.mx.t2 body.obs #gc .gc-big-wrap { top: 16vh; bottom: 2.4vh; }
+html.mx.t2 body.obs #gc .gc-big-wrap > .gc-big { max-height: 100%; padding-top: 7.6vh; padding-bottom: 3vh; background-size: auto 5vh, auto; row-gap: 2vh; }
+html.mx.t2 body.obs #gc .gc-big-qr .qr { width: 46vh; height: 46vh; }
+html.mx.t2 body.obs #gc .gc-big-title { font-size: 9vh; padding-bottom: 1.6vh; }
+html.mx.t2 body.obs #gc .gc-big-text { font-size: 3.4vh; }
+html.mx.t2 body.obs #gc .gc-big-games { justify-content: flex-start; gap: .9vh; max-width: 96vh; }
+html.mx.t2 body.obs #gc .gc-big-games span { padding: .8vh 1.5vh; font-size: 2.6vh; }

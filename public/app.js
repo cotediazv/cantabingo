@@ -1246,7 +1246,9 @@ async function hostConsole(p) {
     $('#results-panel').classList.toggle('won', won > 0);
     // Con un ganador nuevo, el aviso «¡HAY UN GANADOR!» sube a la vista: en el celular del animador quedaba debajo del botón verde
     // fijo de abajo (revisión 2, 2 ene)
-    if (won > 0 && won > shownWon && !st.winConfirmed) setTimeout(() => { const rp = $('#results-panel'); if (rp && !rp.hidden) rp.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+    // Revisión 3 (3 ene): subía de más (lo de arriba se achicaba después de bajar) y «⋯ Opciones» tapaba el nombre: ahora el aviso
+    // queda justo bajo «⋯ Opciones» y se vuelve a acomodar un par de veces mientras la pantalla se termina de armar
+    if (won > 0 && won > shownWon && !st.winConfirmed) [60, 600, 1400].forEach((ms) => setTimeout(verGanador, ms));
     shownWon = won;
     $('#results-title').textContent = won ? (won === 1 ? '🏆 ¡HAY UN GANADOR!' : `🏆 ¡HAY ${won} GANADORES!`) : 'Hay cartones por completar';
     // Ganadores en grande; debajo, quienes ya completaron la figura pero aún no marcan su cartón
@@ -3207,6 +3209,23 @@ document.addEventListener('click', async (e) => {
   try { await api('POST', '/api/stage', { show: 'qr' }); toast('QR en pantalla completa'); } catch (err) { fail(err); }
 });
 
+// Panel del bingo y de la Lotería: con un ganador nuevo, el aviso «¡HAY UN GANADOR!» y el nombre a la vista, justo bajo «⋯ Opciones»
+// del modo animador (o arriba de la pantalla en la plataforma), sin que nada fijo los tape (revisión 3, 3 ene)
+function verGanador() {
+  const rp = document.getElementById('results-panel');
+  if (!rp || rp.hidden || !rp.getClientRects().length) return;
+  // lo fijo de arriba que queda sobre el aviso: «⋯ Opciones» del animador o, en la plataforma ancha, el botón verde fijo arriba
+  const pr = rp.getBoundingClientRect();
+  let top = 10;
+  document.querySelectorAll('body *').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (!r.height || r.top > 140 || r.bottom > window.innerHeight * 0.4 || r.right <= pr.left || r.left >= pr.right) return; // (también el botón verde «paso-fijo», aunque esté dentro del aviso)
+    const pos = getComputedStyle(el).position;
+    if ((pos === 'fixed' || pos === 'sticky') && r.bottom + 10 > top) top = r.bottom + 10;
+  });
+  const d = pr.top - top;
+  if (Math.abs(d) > 2) window.scrollTo({ top: Math.max(0, window.scrollY + d), behavior: 'smooth' });
+}
 // El QR siempre es para entrar a la sala. Las gráficas que no traen el suyo (sorteo, rosco y show)
 // reciben este, en la esquina que cada una tiene libre. Sin lugar indicado, se retira.
 function joinQr(spot) {
@@ -3485,10 +3504,13 @@ setTimeout(syncVenueMark, 700);
     watch = setInterval(() => {
       if (!el.classList.contains('on') || Date.now() - t0 > SHOW_MS) { clearInterval(watch); el.classList.remove('on'); return; }
       const r = el.getBoundingClientRect();
-      if (content(el).some((c) => c.k > 1 && Math.min(r.right, c.r) - Math.max(r.left, c.l) > 8 && Math.min(r.bottom, c.b) - Math.max(r.top, c.t) > 8)) { clearInterval(watch); el.classList.remove('on'); }
+      if (content(el).some((c) => (c.k > 1 || !dentro(r.left, r.top, r.width, r.height, c)) && Math.min(r.right, c.r) - Math.max(r.left, c.l) > 8 && Math.min(r.bottom, c.b) - Math.max(r.top, c.t) > 8)) { clearInterval(watch); el.classList.remove('on'); }
     }, 700);
   };
   let retry = null; let watch = null;
+  // Revisión 3 (3 ene): «que nunca tape nada». El aviso puede ir sobre el fondo vacío de un recuadro (entero adentro, sin tocar su
+  // borde), pero no sobre textos, imágenes ni QR, ni montado sobre el borde de un recuadro (tapaba la orilla del cuadro del QR)
+  const dentro = (x, y, w, h, c) => c.k <= 1 && x >= c.l + 12 && x + w <= c.r - 12 && y >= c.t + 12 && y + h <= c.b - 12;
   // Pedido de Cote: el aviso va en un lugar libre de la pantalla, sin tapar nada. Se buscan en toda la pantalla los
   // espacios sin textos, imágenes, QR, videos ni recuadros; si no hay espacio para el aviso ancho, se prueba en columna
   // (para los costados) y más chico. Si en ninguna parte cabe sin tapar, va donde tape menos.
@@ -3508,15 +3530,18 @@ setTimeout(syncVenueMark, 700);
       const media = /^(IMG|SVG|CANVAS|VIDEO|IFRAME|INPUT|BUTTON)$/i.test(el.tagName);
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height || (!media && r.width * r.height > W * H * 0.85)) return; // los fondos de toda la pantalla no cuentan
-      if (!media) { const cs = getComputedStyle(el); const bg = cs.backgroundImage !== 'none' || !/rgba\(.*,\s*0\)|transparent/.test(cs.backgroundColor); const bd = parseFloat(cs.borderTopWidth) > 0 && !/rgba\(.*,\s*0\)|transparent/.test(cs.borderTopColor); if (!bg && !bd) return; }
-      if (ok(el)) add(r, media ? 30 : 1);
+      // textos puestos con CSS (::before / ::after con letras, p. ej. el «Van » de «Van 26 de 54» en la Lotería): cuentan como texto
+      // (revisión 3, 3 ene: el aviso tapaba «VAN» en el tablero de la Lotería, porque solo se miraban los textos del documento)
+      const letras = !media && [':before', ':after'].some((k) => { const c = getComputedStyle(el, k).content; return c && c !== 'none' && c !== 'normal' && !/^url\(/.test(c) && /[A-Za-z0-9\u00C0-\u024F]/.test(c); });
+      if (!media && !letras) { const cs = getComputedStyle(el); const bg = cs.backgroundImage !== 'none' || !/rgba\(.*,\s*0\)|transparent/.test(cs.backgroundColor); const bd = parseFloat(cs.borderTopWidth) > 0 && !/rgba\(.*,\s*0\)|transparent/.test(cs.borderTopColor); if (!bg && !bd) return; }
+      if (ok(el)) add(r, media || letras ? 30 : 1);
     });
     return out;
   };
   const place = (el) => {
     const W = window.innerWidth; const H = window.innerHeight; const mx = W * 0.015; const my = H * (document.documentElement.classList.contains('mx') ? 0.075 : 0.02); // (sala mexicana: bajo el papel picado de arriba)
     const rects = content(el);
-    const hitAt = (x, y, w, h, solo) => { let hit = 0; for (const r of rects) { if (solo && r.k <= 1) continue; const ix = Math.min(x + w, r.r) - Math.max(x, r.l); const iy = Math.min(y + h, r.b) - Math.max(y, r.t); if (ix > 0 && iy > 0) hit += ix * iy * r.k; } return hit; };
+    const hitAt = (x, y, w, h) => { let hit = 0; for (const r of rects) { const ix = Math.min(x + w, r.r) - Math.max(x, r.l); const iy = Math.min(y + h, r.b) - Math.max(y, r.t); if (ix > 0 && iy > 0 && !dentro(x, y, w, h, r)) hit += ix * iy * r.k; } return hit; };
     let best = null;
     for (const v of [['ka-tall', 1], ['ka-tall', 0.8], ['ka-tall', 0.62], ['ka-tall', 0.5]]) { // siempre centrado con la imagen (pedido de Cote)
       el.classList.toggle('ka-tall', v[0] === 'ka-tall'); el.style.setProperty('--ka-s', v[1]);
@@ -3538,7 +3563,7 @@ setTimeout(syncVenueMark, 700);
     el.classList.toggle('ka-tall', best.v[0] === 'ka-tall'); el.style.setProperty('--ka-s', best.v[1]);
     el.style.left = `${Math.round(best.x)}px`; el.style.top = `${Math.round(best.y)}px`; el.style.bottom = 'auto';
     el.classList.toggle('ka-top', best.y < H / 3);
-    best.fuerte = hitAt(best.x, best.y, el.offsetWidth * best.v[1], el.offsetHeight * best.v[1], true); // lo que taparía de textos, imágenes y QR
+    best.fuerte = hitAt(best.x, best.y, el.offsetWidth * best.v[1], el.offsetHeight * best.v[1]); // lo que taparía: textos, imágenes, QR o el borde de un recuadro (revisión 3)
     return best;
   };
   setTimeout(() => { show(); setInterval(show, EVERY_MS); }, 60000); // el primero al minuto de abrir la pantalla

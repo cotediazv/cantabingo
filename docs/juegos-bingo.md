@@ -2,6 +2,13 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Lotería Enchilada: revisión 3 (3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
+
+- **Panel (animador 390x844 y plataforma)**: con un ganador nuevo, «¡HAY UN GANADOR!» y el nombre quedan enteros a la vista, justo
+  bajo «⋯ Opciones» (antes subía de más y «Opciones» tapaba el nombre; `verGanador()` en `app.js`).
+- **Tablero**: el aviso de KRB Kids ya no tapa el «VAN» de «Van 26 de 54» (texto puesto con CSS); al confirmar el ganador caen
+  papelitos, como en La Corona (solo con la sala mexicana). Ver `docs/sala-mexicana.md` («Revisión 3»).
+
 ## Lotería Enchilada: revisión 2 (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
 
 - Panel: «📢 Instrucciones · Lotería Enchilada» desde el principio; botón verde **«🃏 Sacar carta»** (plataforma, `/animador` y

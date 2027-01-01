@@ -2,6 +2,12 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Tablero: un solo QR al volver la Sala de juegos (revisión 3, 3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
+
+- Al terminar El Rosko o La Corona, cuando el tablero vuelve a la Sala de juegos con su QR grande, el QR chico de la esquina
+  (`#join-qr`) se esconde (`body.pw-sala`, `wheel-ui.js`; antes salían dos QR). La Corona, pregunta extra del empate en el GC: ver
+  `docs/sala-mexicana.md` («Revisión 3»). El ganador grande al centro del GC en El Rosko normal no cambia.
+
 ## Solo con inscripción voluntaria: sin sorteo entre todos los conectados (Cote, 1 ene) — VIGENTE
 
 - Palabras de Cote: «Ojo, que habíamos dejado que los roscos, que todos los juegos eran con inscripción voluntaria. No por sorteo así a cualquiera.» Se le preguntó: «Quedó un botón para sortear entre todos los conectados, y también aparece si nadie se inscribe. Lo mando a sacar del rosco y de ¿Quién quiere ser ganador?, que son los que lo tienen. Si nadie se inscribe, se reabre la inscripción. ¿Lo publico junto con lo demás, para todos los locales?» Respondió: «Sí.»

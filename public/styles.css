@@ -5629,3 +5629,11 @@ body.anim #rosco-ctl.con-alts .w-alts button { min-height: 44px; padding: 6px 10
 /* Tobalaba: el botón «⭐ Show» sí va en el panel del animador (Cote, 31 dic: «un botón que diga show… que no sea automático»;
    clase anim-show en el body, la pone paintGameNav cuando la sala es de Tobalaba). Los otros locales, sin cambios */
 body.anim.anim-show .act-nav a[href="#/showctl"] { display: inline-flex !important; }
+
+/* Revisión 3 (3 ene): en el tablero, cuando al terminar El Rosko o La Corona vuelve la Sala de juegos con su QR grande, el QR chico
+   de la esquina se esconde (salían dos QR a la vez). body.pw-sala la pone wheel-ui.js. */
+body.full.pw-sala #join-qr { display: none !important; }
+/* «KRB Stage» chico arriba de «Sala de juegos» en el QR grande del GC (revisión 3, 3 ene: el punto de «KRB Stage · Sala de juegos»
+   quedaba suelto al comienzo de una línea) */
+.gc-big-kick { display: block; margin-bottom: 1.2vh; font-size: .3em; letter-spacing: .3em; }
+html.t2 #gc .gc-big-kick { font: 700 2.6vh/1.2 var(--t-mono); letter-spacing: .3em; color: var(--t-foco); }

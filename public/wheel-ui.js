@@ -632,7 +632,10 @@
       const now = Date.now() + (st.offset || 0);
       const onGC = st.onGC != null ? st.onGC : st.onScreen;
       const res = st.result && !st.runningSince && now - st.result.at < st.result.ms ? st.result : null;
-      const crown = !st.rank && (full || onGC || !!res); // en el tablero la corona queda siempre; en el GC, solo cuando está en pantalla (con el ranking desplegado, el ranking)
+      // en el tablero la corona queda siempre; en el GC, solo cuando está en pantalla (con el ranking desplegado, el ranking).
+      // Con la pregunta extra del empate, también en el GC: la corona y el QR, con los nombres abajo en la fila de siempre
+      // (revisión 3, 3 ene: sin la corona, la fila de nombres subía sobre la gente de la cámara y quedaba bajo la pregunta)
+      const crown = !st.rank && (full || onGC || !!res || !!st.extra);
       const pi = res ? res.turn : st.turn; const p = st.players[pi] || st.players[0];
       const curLi = res ? res.li : p.active && (onGC || full) ? p.current : -1;
       const n = st.letters.length;
@@ -724,7 +727,11 @@
       crFit(); requestAnimationFrame(crFit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(crFit);
     };
     addEventListener('resize', crFit);
-    const onWheel = (s) => {
+    // Tablero: cuando vuelve la Sala de juegos (el QR grande en #pw), el QR chico de la esquina (#join-qr) se esconde, para que
+    // quede uno solo (revisión 3, 3 ene: en La Corona salían dos QR a la vez). Clase en <body>, sin :has (Chrome antiguo).
+    const salaMark = () => document.body.classList.toggle('pw-sala', !!document.querySelector('#pw .fb-idle'));
+    const onWheel = (s) => { pintar(s); salaMark(); };
+    const pintar = (s) => {
       st = s;
       if (!s.winner || s.rank || s.crowdWinner || s.crowdPodium) document.body.classList.remove('rk-wingrande');
       // La Corona de Frida: su diseño propio en el GC y en el tablero horizontal (el tablero vertical sigue con el ranking)
@@ -771,6 +778,7 @@
           $('#pw').innerHTML = full ? `<div id="fb"><div class="fb-idle"><b><i>KRB Stage</i> Sala de juegos</b><div class="fb-idle-qr">${qr(joinUrl())}</div>
             <small>Escanea el código QR con tu celular y prepárate</small></div></div>` : '';
           if (!full && window.gcSalaFin) window.gcSalaFin($('#pw')); // terminó todo (también la Trivia): el GC pasa a la sala de juegos (Cote, 2 ene)
+          salaMark();
         };
         if (left <= 0) { if (wonBy !== `${key}|gone`) gone(); return; }
         // La «tómbola» antes del nombre (pedido de Cote, 24 nov): redoble y los mejores pasando, cada vez más lento
@@ -837,6 +845,7 @@
           wonBy = st.winner.name + '|gone';
           $('#pw').innerHTML = full ? `<div id="fb"><div class="fb-idle"><b><i>KRB Stage</i> Sala de juegos</b><div class="fb-idle-qr">${qr(joinUrl())}</div>
             <small>Escanea el código QR con tu celular y prepárate</small></div></div>` : '';
+          salaMark();
         };
         clearTimeout(winTimer);
         if (left <= 0) { if (wonBy !== st.winner.name + '|gone') cleared(); return; }
@@ -900,7 +909,7 @@
       scheduleRevealEnd(st);
     };
     const off = watch(id, onWheel, () => { leave(); if (['#/escena', '#/gc', '#/obs', '#/tablero', `#/${kind}`].includes(location.hash) || /^#\/light-gc/.test(location.hash)) route(); else location.hash = `#/${kind}`; });
-    return () => { off(); stopClocks(); leave(); sfx.tombola(false); };
+    return () => { off(); stopClocks(); leave(); sfx.tombola(false); document.body.classList.remove('pw-sala'); };
   }
   views.rueda = (id) => publicView('rueda', id);
   views.obs = (id) => publicView('obs', id);

@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: revisión 3 (3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
+
+- **La primera carrera con menos de 5 pilotos** (con 2 o 3 es la final; con 4, la carrera 2): la franja del tablero y del GC ya no
+  dice «¡Largan en el orden en que llegaron!» (no hay llegada anterior) sino «¡Cada uno ya tiene su equipo: mira tu celular!», como
+  la 1.ª carrera con 5; «quedó fuera» también solo desde la segunda que se corre. `sayOf` en `carrera-ui.js` compara con
+  `st.first` (la carrera con que partió), como ya hacían el servidor y el aviso de la parrilla. Prueba: `test/api/revision-3.test.js`.
+  No cambian el empate del público ni los sonidos de llegada y podio.
+
 ## Las 500 Millas: revisión 2 (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
 
 - **La tómbola de pilotos en el GC con los 5 nombres enteros** (se achican, `fitOneLine`) y **las tarjetas de los equipos dicen
