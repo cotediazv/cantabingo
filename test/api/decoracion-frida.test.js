@@ -11,7 +11,9 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 test('decoración de flores: un contenedor en index.html y todo el CSS bajo la sala mexicana', () => {
   assert.match(read('public/index.html'), /<div id="mx-flores" aria-hidden="true"><i class="mxf-i"><\/i><i class="mxf-d"><\/i><\/div>/);
   const css = read('public/tema-mexicana.css');
-  const bloque = css.slice(css.indexOf('Decoración de flores de Frida'));
+  const desde = css.indexOf('Decoración de flores de Frida');
+  const hasta = css.indexOf('/* ----------', desde + 10); // hasta la sección siguiente de la hoja (si hay)
+  const bloque = hasta > 0 ? css.slice(desde, hasta) : css.slice(desde);
   // escondido por omisión; se ve solo con la sala mexicana y en las cuatro pantallas
   assert.match(bloque, /#mx-flores \{ display: none; \}/);
   assert.match(bloque, /html\.mx body\.full #mx-flores, html\.mx body\.obs #mx-flores, html\.mx body\[data-view="jugar"\] #mx-flores, html\.mx body\.anim #mx-flores \{ display: block; \}/);
