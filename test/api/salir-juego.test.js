@@ -35,7 +35,7 @@ test('no se puede cargar un rosko nuevo encima de uno en juego, y el sorteo no l
   const cc = await (await fetch(`${srv.url}/cc`)).text();
   assert.ok(cc.includes("(r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') :"));
   assert.ok(cc.includes("var GN = r.frida ? 'La Corona de Frida' : 'El Rosko';")); // «Volver a El Rosko en juego» (sala mexicana: La Corona de Frida, 1 ene)
-  assert.ok(cc.includes('if (picked.length && !full && !bt && !r.roscoEnJuego)'));
+  assert.ok(cc.includes('if (picked.length && !full && !bt && !r.roscoEnJuego && !toR)')); // (con los tres botones, el verde ya carga; Cote, 1 ene)
   // terminado (aquí: borrado), se puede cargar otro
   await srv.admin.post('/api/juego/salir', {});
   assert.equal((await srv.ok('GET', '/api/raffle')).roscoEnJuego, false);
