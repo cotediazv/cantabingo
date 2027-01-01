@@ -237,12 +237,12 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
 
   // Control GC del canal (Cote por Duet, 31 dic: «un control GC para esta pantalla… poner un GC, información… un flyer»,
   // «con la estética de KRB Stage… con un logo de KRB Stage, con Mercado Kennedy»): encima del video, sin cortarlo
-  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false });
+  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false, fondo: false, cartelera: false, desde: '' });
   const gcDe = (local) => {
     const c = st(); c.gc ||= {};
     const g = c.gc[local] ||= GC_VACIO();
     const v = GC_VACIO();
-    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer }, juego: !!g.juego };
+    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer }, juego: !!g.juego, fondo: local === 'kennedy' && !!g.fondo, cartelera: !!g.cartelera, desde: PROGRAMA[g.desde] ? g.desde : local };
   };
   const txt = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
   app.post('/api/canal/gc', requireAdmin, (req, res) => {
@@ -262,6 +262,20 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     // El GC de los juegos ocupa la franja de abajo y el lado derecho (QR): al ponerlo se sacan el GC, la información y el
     // flyer del canal, para que no se tapen (los logos se esconden solos en la pantalla, porque el GC del juego ya los trae)
     if (b.juego !== undefined) { g.juego = !!b.juego; if (g.juego) { g.gc.on = false; g.texto.on = false; g.flyer.on = false; } }
+    // Fondo de Kennedy (Cote, 31 dic: «un fondo de Kennedy, el cual cada cierto rato se achicaba, se ponía la pantalla
+    // vertical al costado y aparecía la información arriba»; «es algo que ya habíamos hecho, que estaba listo… para que en el
+    // día no quede solamente el fondo… Pero eso es Kennedy… Y no pasa para los juegos»): la escena de Kennedy tal cual, solo
+    // en Kennedy
+    if (b.fondo !== undefined && local === 'kennedy') g.fondo = !!b.fondo;
+    // Desde qué local (Cote, 31 dic: «poner desde qué local estamos»; «si yo pongo que es de Frida Kahlo, cambian los logos de
+    // Frida Kahlo»): arriba a la izquierda, y el logo del local a la derecha
+    if (b.desde !== undefined && PROGRAMA[b.desde]) g.desde = b.desde;
+    // Poner cartelera (Cote, 31 dic: «que haya un botón de poner cartelera… toda la cartelera que tenemos en formato historia,
+    // con la información llenada de esta manera»; «me empieza a pasar los flyers uno por uno de los días versión historia…
+    // Y los GC van cambiando solos también con la información del flyer»): usa la capa del flyer y la del GC, así que al
+    // ponerla se sacan el flyer, el GC y el GC del juego puestos a mano (y al revés)
+    if (b.cartelera !== undefined) { g.cartelera = !!b.cartelera; if (g.cartelera) { g.gc.on = false; g.flyer.on = false; g.juego = false; } }
+    if ((b.gc && b.gc.on) || (b.flyer && b.flyer.on) || b.juego) g.cartelera = false;
     if (g.gc.on && !g.gc.titulo) g.gc.on = false;
     if (g.texto.on && !g.texto.texto) g.texto.on = false;
     st().gc[local] = g; save(); aviso();
@@ -316,6 +330,22 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
 
   app.get('/canal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal.html')));
   app.get('/canal-gc', (req, res) => res.sendFile(path.join(__dirname, 'public', 'canal-gc.html')));
+  // Los flyers en formato historia del local (public/flyers/AAAA-MM/AAAA-MM-DD_<local>_<show>_historia.jpg), para «Poner
+  // cartelera»: la señal los cruza con la cartelera del local (/api/light/cartelera). Para cambiar un flyer basta con
+  // reemplazar el archivo con el mismo nombre
+  const SLUG = { kennedy: 'mercado-kennedy', frida: 'frida-kahlo', tobalaba: 'tobalaba' };
+  app.get('/api/canal/flyers', (req, res) => {
+    const local = String(req.query.local || ''); if (!SLUG[local]) return fail(res, 400, 'Local desconocido');
+    const base = path.join(__dirname, 'public', 'flyers'); const re = new RegExp(`^(\\d{4}-\\d{2}-\\d{2})_${SLUG[local]}_(.+)_historia\\.jpg$`);
+    const out = [];
+    let meses = []; try { meses = fs.readdirSync(base).filter((m) => /^\d{4}-\d{2}$/.test(m)); } catch { /* sin carpeta */ }
+    for (const m of meses) {
+      let fs2 = []; try { fs2 = fs.readdirSync(path.join(base, m)); } catch { /* nada */ }
+      for (const f of fs2) { const x = re.exec(f); if (x) out.push({ fecha: x[1], show: x[2], url: `/flyers/${m}/${f}` }); }
+    }
+    out.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+    res.json({ flyers: out });
+  });
 
   // El video: el aparato lo pide directo a Drive (redirección), que lo entrega por partes (streaming). No pasa por el
   // servidor de la Sala: un mix de 2,8 GB repetido todo el día por Render costaría mucho en tráfico

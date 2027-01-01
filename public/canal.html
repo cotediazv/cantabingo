@@ -32,8 +32,8 @@
   /* Control GC (Cote por Duet, 31 dic): logos, GC, texto y flyer encima del video, con la línea de KRB Stage (noche, foco
      dorado, color del local, Big Shoulders, cortes en diagonal). Se manejan desde /canal-gc */
   .capa { position: absolute; z-index: 3; pointer-events: none; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s; }
-  #logos { right: 32.4px; top: 32.4px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: rgba(12,11,18,.78);
-    padding: 13px 21.6px 13px 28.1px; border-top: 5.4px solid #f4bf5a; -webkit-clip-path: polygon(21.6px 0, 100% 0, 100% 100%, 0 100%); clip-path: polygon(21.6px 0, 100% 0, 100% 100%, 0 100%); }
+  #logos { right: 32.4px; top: 32.4px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+    -webkit-filter: drop-shadow(0 2px 8px rgba(0,0,0,.7)); filter: drop-shadow(0 2px 8px rgba(0,0,0,.7)); } /* en blanco, sin caja (Cote, 31 dic) */
   #logos img { height: 60.5px; display: block; }
   #logos i { width: 2.7px; height: 49.7px; background: rgba(243,238,230,.35); margin: 0 19.4px; }
   #logos.fuera { opacity: 0; transform: translateY(-32.4px); }
@@ -70,13 +70,32 @@
      a pantalla completa encima del video. Se carga solo mientras está al aire (la tele vieja no lo carga de balde) */
   #juego { left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; color-scheme: dark; } /* el GC usa color-scheme dark: si no coincide, Chrome lo pinta opaco */
   #juego.fuera { opacity: 0; }
+  /* Fondo de Kennedy (Cote, 31 dic: «es algo que ya habíamos hecho, que estaba listo… para que en el día no quede solamente el
+     fondo, que cada cierto rato vaya cambiando. Pero eso es Kennedy… Y no pasa para los juegos»): la escena de Kennedy de la
+     web tal cual (?obs=1&local=kennedy&prueba=semana: 10 min la pantalla del local completa y 5 min achicada con la vertical
+     al costado y la información arriba), a pantalla completa encima de todo, con fundido de 2 s. Solo en Kennedy */
+  #fondo { left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; color-scheme: dark; z-index: 4;
+    -webkit-transition: opacity 2s ease; transition: opacity 2s ease; }
+  #fondo.fuera { opacity: 0; }
+  body.confondo #logos, body.confondo #desde, body.confondo #gcx, body.confondo #texto, body.confondo #flyer, body.confondo #juego { opacity: 0 !important; }
+  /* Desde qué local (Cote, 31 dic: «poner desde qué local estamos»; «quítale el fondo negro y déjalo en blanco, como está en
+     todos lados»): arriba a la izquierda, en espejo con los logos; los dos en blanco, sin caja, con una sombra suave */
+  #desde { left: 32.4px; top: 32.4px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.6); }
+  #desde small { display: block; font: 700 21.6px/1 "JetBrains Mono", Menlo, monospace; letter-spacing: .28em; margin: 0 0 6px 3px; }
+  #desde b { display: block; font: 900 64.8px/.95 "Big Shoulders Display", "Arial Narrow", Impact, sans-serif; text-transform: uppercase; letter-spacing: .01em; }
+  #desde.fuera { opacity: 0; transform: translateY(-32.4px); }
+  /* GC de la cartelera: la letra un poco más chica (Cote: «un poquito más chica las letras, para que no quede tan largo») */
+  #gcx.chica .t { font-size: 54px; padding: 12px 40px 10px 26px; }
+  #gcx.chica .s { font-size: 28px; padding: 9px 34px 9px 26px; }
 </style>
 </head>
 <body>
 <div id="escenario">
 <video id="prog" muted playsinline loop autoplay></video>
 <video id="vivo" muted playsinline autoplay></video>
+<iframe id="fondo" class="capa fuera" src="about:blank" allowtransparency="true" scrolling="no" tabindex="-1" title="Fondo del local"></iframe>
 <iframe id="juego" class="capa fuera" src="about:blank" allowtransparency="true" scrolling="no" tabindex="-1" title="GC de los juegos"></iframe>
+<div id="desde" class="capa fuera"><small>DESDE</small><b>Mercado Kennedy</b></div>
 <div id="logos" class="capa fuera"><img src="/krb-stage.png" alt="KRB Stage"><i></i><img id="logo-local" src="/logo-kennedy.png" alt="Mercado Kennedy"></div>
 <div id="flyer" class="capa fuera"><img alt=""></div>
 <div id="gcx" class="capa fuera"><div class="t"></div><div class="s"></div></div>
@@ -309,8 +328,88 @@
     while ((m = re.exec(t))) { out += escHtml(t.slice(i, m.index)) + '<span class="hl">' + escHtml(m[1] || m[2]) + '</span>'; i = re.lastIndex; }
     return out + escHtml(t.slice(i));
   }
-  document.getElementById('logo-local').src = '/logo-' + LOCAL + '.png';
+  document.getElementById('logo-local').src = '/logo-' + (LOCAL === 'frida' ? 'frida-h' : LOCAL) + '.png';
   function capa(id, on) { var el = document.getElementById(id); el.className = 'capa' + (on ? '' : ' fuera'); return el; }
+  // Fondo de Kennedy: la escena tal cual, encima de todo; se vacía después del fundido (la tele no la carga de balde)
+  var fondoOn = false, fondoOff = null;
+  function fondoTic() {
+    var f = document.getElementById('fondo');
+    if (fondoOn) {
+      if (fondoOff) { clearTimeout(fondoOff); fondoOff = null; }
+      if (f.getAttribute('src') === 'about:blank') f.setAttribute('src', 'https://www.krbstage.cl/?obs=1&local=kennedy&prueba=semana#pantallas-kennedy');
+      f.className = 'capa';
+    } else if (f.className === 'capa') {
+      f.className = 'capa fuera';
+      fondoOff = setTimeout(function () { f.setAttribute('src', 'about:blank'); fondoOff = null; }, 2500);
+    }
+  }
+  // Poner cartelera: los flyers en formato historia del local, uno por uno (12 s cada uno), y el GC con la información de
+  // ese día sacada de la cartelera del local (la misma de la web): «SÁBADO 02 DE ENERO 21:00 HRS» y el show, con la hora y
+  // el artista en amarillo
+  var cart = { on: false, local: '', items: [], i: -1, leido: 0, timer: null };
+  var DIAS = { LUNES: 'Lunes', MARTES: 'Martes', MIERCOLES: 'Miércoles', 'MIÉRCOLES': 'Miércoles', JUEVES: 'Jueves', VIERNES: 'Viernes', SABADO: 'Sábado', 'SÁBADO': 'Sábado', DOMINGO: 'Domingo' };
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function dos(n) { return (n < 10 ? '0' : '') + n; }
+  function horaShow(w) {
+    var hs = w.hours || [], k;
+    for (k = 0; k < hs.length; k++) if (/SHOW|ESPECIAL/i.test(hs[k].label || '')) return hs[k].time;
+    for (k = 0; k < hs.length; k++) if (!/M[UÚ]SICA|PREVIA/i.test(hs[k].label || '')) return hs[k].time;
+    return hs.length ? hs[0].time : '';
+  }
+  function plano(t) { return String(t || '').toLowerCase().replace(/[áà]/g, 'a').replace(/[éè]/g, 'e').replace(/[íì]/g, 'i').replace(/[óò]/g, 'o').replace(/[úùü]/g, 'u').replace(/ñ/g, 'n').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function armarCartelera(c, fl) {
+    var hoy = c.hoy || {}, ahora = new Date(Date.now() + desfase), out = [];
+    // el año de «hoy» en Chile (la cartelera trae día y mes): cerca del año nuevo, la hora UTC ya puede ir en el otro año
+    var anio = ahora.getUTCFullYear(), mu = ahora.getUTCMonth() + 1;
+    if (hoy.m === 12 && mu === 1) anio--; else if (hoy.m === 1 && mu === 12) anio++;
+    var week = c.week || [];
+    for (var k = 0; k < week.length; k++) {
+      var w = week[k]; if (!w.show) continue;
+      var y = w.month < (hoy.m || w.month) ? anio + 1 : anio; // diciembre → enero: el año que viene
+      var fecha = y + '-' + dos(w.month) + '-' + dos(w.date), mismos = [], elegido = null;
+      for (var f = 0; f < fl.length; f++) if (fl[f].fecha === fecha) mismos.push(fl[f]);
+      if (!mismos.length) continue;
+      // si ese día hay más de un flyer, el del show de la cartelera
+      var sp = plano(w.show);
+      for (f = 0; f < mismos.length && !elegido; f++) { var pal = plano(mismos[f].show).split(' '), ok = 0; for (var q = 0; q < pal.length; q++) if (sp.indexOf(pal[q]) >= 0) ok++; if (ok >= Math.max(1, pal.length - 1)) elegido = mismos[f]; }
+      elegido = elegido || mismos[0];
+      var por = /\s*\((?:POR|POR:)\s*([^)]+)\)\s*$/i.exec(w.show);
+      var show = por ? w.show.slice(0, por.index) + ' «' + por[1] + '»' : w.show;
+      var hora = horaShow(w);
+      out.push({ url: elegido.url, titulo: (DIAS[String(w.day).toUpperCase()] || w.day) + ' ' + dos(w.date) + ' de ' + MESES[w.month - 1] + (hora ? ' «' + hora + ' hrs»' : ''), sub: show });
+    }
+    return out;
+  }
+  function leerCartelera(local) {
+    var listo = 0, c = null, fl = null;
+    function fin() { if (++listo < 2) return; cart.items = c && fl ? armarCartelera(c, fl) : []; cart.local = local; cart.leido = Date.now(); if (cart.on && cart.i < 0) pasarCartelera(); }
+    pedirJson('/api/light/cartelera?local=' + local, function (r) { c = r; fin(); });
+    pedirJson('/api/canal/flyers?local=' + local, function (r) { fl = r && r.flyers; fin(); });
+  }
+  function pedirJson(url, cb) {
+    var x = new XMLHttpRequest(); x.open('GET', url + (url.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now());
+    x.onload = function () { var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; } cb(x.status === 200 ? r : null); };
+    x.onerror = function () { cb(null); }; x.send();
+  }
+  function pasarCartelera() {
+    if (cart.timer) { clearTimeout(cart.timer); cart.timer = null; }
+    if (!cart.on) return;
+    var gcEl = document.getElementById('gcx'), flEl = document.getElementById('flyer');
+    if (!cart.items.length) { gcEl.className = 'capa fuera'; flEl.className = 'capa fuera'; cart.timer = setTimeout(pasarCartelera, 20000); return; }
+    cart.i = (cart.i + 1) % cart.items.length;
+    var it = cart.items[cart.i], sig = cart.items[(cart.i + 1) % cart.items.length];
+    // sale el anterior, entra el nuevo (la imagen ya cargada)
+    gcEl.className = 'capa fuera chica'; flEl.className = 'capa fuera';
+    setTimeout(function () {
+      if (!cart.on) return;
+      flEl.querySelector('img').setAttribute('src', it.url);
+      gcEl.querySelector('.t').innerHTML = conComillas(it.titulo); gcEl.querySelector('.s').innerHTML = conComillas(it.sub);
+      gcEl.className = 'capa chica'; flEl.className = 'capa';
+      (new Image()).src = sig.url; // la que viene, precargada
+    }, cart.i === 0 && cart.items.length === 1 ? 0 : 800);
+    if (Date.now() - cart.leido > 600000) leerCartelera(cart.local); // cada 10 min, por si cambió la cartelera
+    cart.timer = setTimeout(pasarCartelera, 12000);
+  }
   var juegoOff = null;
   function pintarJuego(on) {
     var f = document.getElementById('juego');
@@ -333,13 +432,23 @@
   function pintarGc(g) {
     g = g || {};
     // con el GC de los juegos al aire no van nuestros logos: ese GC ya trae KRB Stage y el logo del local (sin información duplicada)
-    capa('logos', g.logo !== false && !g.juego);
+    var desde = /^(kennedy|frida|tobalaba)$/.test(g.desde || '') ? g.desde : LOCAL;
+    capa('logos', g.logo !== false && !g.juego); capa('desde', g.logo !== false && !g.juego);
+    document.querySelector('#desde b').textContent = NOMBRE[desde];
+    var lg = document.getElementById('logo-local'), lsrc = '/logo-' + (desde === 'frida' ? 'frida-h' : desde) + '.png';
+    if (lg.getAttribute('src') !== lsrc) { lg.setAttribute('src', lsrc); lg.setAttribute('alt', NOMBRE[desde]); }
     pintarJuego(!!g.juego);
+    fondoOn = !!g.fondo; fondoTic();
+    document.body.className = document.body.className.replace(/ ?confondo/g, '') + (fondoOn ? ' confondo' : '');
+    var cartOn = !!g.cartelera;
+    if (cartOn && (!cart.on || cart.local !== desde)) { cart.on = true; cart.i = -1; cart.items = []; leerCartelera(desde); }
+    if (!cartOn && cart.on) { cart.on = false; if (cart.timer) clearTimeout(cart.timer); cart.timer = null; document.getElementById('gcx').className = 'capa fuera'; document.getElementById('flyer').className = 'capa fuera'; }
     document.body.className = document.body.className.replace(/ ?sinlogos/g, '') + (g.logo === false ? ' sinlogos' : '');
-    var gc = g.gc || {}; var el = capa('gcx', !!gc.on);
-    if (gc.on) { el.querySelector('.t').innerHTML = conComillas(gc.titulo); el.querySelector('.s').innerHTML = conComillas(gc.sub); }
-    var fl = g.flyer || {}; el = capa('flyer', !!(fl.on && fl.url));
-    if (fl.on && fl.url) { var im = el.querySelector('img'); if (im.getAttribute('src') !== fl.url) im.setAttribute('src', fl.url); }
+    var gc = g.gc || {}; var el = document.getElementById('gcx');
+    if (!cart.on) { capa('gcx', !!gc.on); el.className = el.className.replace(/ ?chica/g, ''); }
+    if (!cart.on && gc.on) { el.querySelector('.t').innerHTML = conComillas(gc.titulo); el.querySelector('.s').innerHTML = conComillas(gc.sub); }
+    var fl = g.flyer || {}; el = document.getElementById('flyer'); if (!cart.on) capa('flyer', !!(fl.on && fl.url));
+    if (!cart.on && fl.on && fl.url) { var im = el.querySelector('img'); if (im.getAttribute('src') !== fl.url) im.setAttribute('src', fl.url); }
     var tx = g.texto || {}; el = capa('texto', !!(tx.on && tx.texto));
     document.body.className = document.body.className.replace(/ ?contexto/g, '') + (tx.on && tx.texto ? ' contexto' : '');
     if (tx.on && tx.texto && tx.texto !== capaTxt) {

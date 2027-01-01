@@ -183,7 +183,7 @@ test('canal: la copia a R2 no pasa del tope gratis (10 GB): lo que no cabe se av
 test('canal: control GC (GC, texto, flyer subido y logos) encima del video (Cote por Duet, 31 dic)', async () => {
   const srv = await startServer(); srvs.push(srv);
   let g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
-  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false });
+  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false, fondo: false, cartelera: false, desde: 'kennedy' });
   assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'x' } })).status, 401);
   await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'Esta noche: karaoke', sub: 'Desde las 21:00' }, texto: { on: true, texto: 'Reserva tu mesa' }, logo: false });
   g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
@@ -256,4 +256,61 @@ test('canal: el botón «GC del juego» pone el GC de OBS de los juegos encima d
   const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
   assert.match(ctl, /id="jg-on"[^>]*>Poner GC del juego</);
   assert.match(ctl, /mandar\(\{ juego: true \}/);
+});
+
+// Fondo de Kennedy en la señal (Cote, 31 dic: «es algo que ya habíamos hecho, que estaba listo… Pero eso es Kennedy… Y no
+// pasa para los juegos»): la escena de Kennedy tal cual, solo en Kennedy
+test('canal: «Fondo de Kennedy» pone la escena de Kennedy tal cual, encima de todo, y solo en Kennedy', async () => {
+  const srv = await startServer(); srvs.push(srv);
+  assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', fondo: true })).status, 401);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', fondo: true });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.fondo, true);
+  await srv.admin.post('/api/canal/gc', { local: 'frida', fondo: true });
+  assert.equal((await srv.ok('GET', '/api/canal/frida')).gc.fondo, false, 'solo en Kennedy');
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', fondo: false });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.fondo, false);
+  const html = await (await fetch(`${srv.url}/canal`)).text();
+  assert.match(html, /<iframe id="fondo" class="capa fuera" src="about:blank"/);
+  assert.match(html, /'https:\/\/www\.krbstage\.cl\/\?obs=1&local=kennedy&prueba=semana#pantallas-kennedy'/); // tal cual, sin el GC de la sala
+  assert.match(html, /body\.confondo #logos, body\.confondo #desde, body\.confondo #gcx/); // tapa lo demás
+  assert.doesNotMatch(html, /body\.chico video/);
+  const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
+  assert.match(ctl, /id="fd-on"[^>]*>Poner fondo</);
+  assert.match(ctl, /if \(LOCAL !== 'kennedy'\) \$\('b-fd'\)\.style\.display = 'none'/);
+});
+
+// Desde qué local y «Poner cartelera» (Cote, 31 dic: «poner desde qué local estamos»; «si yo pongo que es de Frida Kahlo,
+// cambian los logos de Frida Kahlo»; «que haya un botón de poner cartelera… en formato historia… Y los GC van cambiando solos
+// también con la información del flyer»)
+test('canal: «Desde <local>» arriba con su logo, y «Poner cartelera» pasa los flyers en historia con su GC', async () => {
+  const srv = await startServer(); srvs.push(srv);
+  // desde: por defecto el mismo local; se cambia a otro
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.desde, 'kennedy');
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', desde: 'frida' });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.desde, 'frida');
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', desde: 'otro' });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.desde, 'frida', 'un local que no existe no cambia nada');
+  // cartelera: saca el GC, el flyer y el GC del juego a mano; y al poner uno de esos, se saca la cartelera
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'Hola' }, juego: true });
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', cartelera: true });
+  let g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
+  assert.equal(g.cartelera, true); assert.equal(g.gc.on, false); assert.equal(g.juego, false); assert.equal(g.flyer.on, false);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', juego: true });
+  g = (await srv.ok('GET', '/api/canal/kennedy')).gc; assert.equal(g.cartelera, false); assert.equal(g.juego, true);
+  // los flyers en historia del local, por fecha
+  const fl = (await srv.ok('GET', '/api/canal/flyers?local=kennedy')).flyers;
+  assert.ok(fl.length > 0);
+  for (const f of fl) { assert.match(f.url, /^\/flyers\/\d{4}-\d{2}\/\d{4}-\d{2}-\d{2}_mercado-kennedy_.+_historia\.jpg$/); assert.match(f.fecha, /^\d{4}-\d{2}-\d{2}$/); }
+  assert.deepEqual(fl.map((f) => f.fecha), fl.map((f) => f.fecha).slice().sort());
+  assert.equal((await fetch(srv.url + fl[0].url)).status, 200);
+  assert.equal((await srv.call('GET', '/api/canal/flyers?local=otro')).status, 400);
+  // la pantalla: «DESDE» y el local en blanco arriba a la izquierda, el GC más chico y la hora y el artista en amarillo
+  const html = await (await fetch(`${srv.url}/canal`)).text();
+  assert.match(html, /<div id="desde" class="capa fuera"><small>DESDE<\/small>/);
+  assert.match(html, /#gcx\.chica \.t \{ font-size: 54px;/);
+  assert.match(html, /' «' \+ hora \+ ' hrs»'/);
+  assert.match(html, /'\/logo-' \+ \(desde === 'frida' \? 'frida-h' : desde\) \+ '\.png'/);
+  const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
+  assert.match(ctl, /id="ct-on"[^>]*>Poner cartelera</);
+  assert.match(ctl, /id="ds-frida"/);
 });
