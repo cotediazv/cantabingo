@@ -19,10 +19,11 @@ const CORONA_RESULT_MS = Number(process.env.CORONA_RESULT_MS) || 3000; // La Cor
 // decir, se le acabó el tiempo a Juanito, completó tantas positivas, tantas negativas… Felicitaciones. Y cambia a los 3 segundos»;
 // y «Eso mismo tiene que pasar en el rosco real»): 3 s en El Rosko y en La Corona. Completar las cinco letras de La Corona (Cote:
 // «tienes que hacer una celebración, tirar papelitos… Completó la corona de Frida»): 4 s, para que se vean los papelitos.
-const AVISO_MS = Number(process.env.ROSKO_AVISO_MS) || 3000;
-const CORONA_FULL_MS = Number(process.env.CORONA_FULL_MS) || 4000;
+const envMs = (k, d) => (process.env[k] != null && process.env[k] !== '' && Number.isFinite(Number(process.env[k])) ? Number(process.env[k]) : d); // (las pruebas ponen 0 para no esperar)
+const AVISO_MS = envMs('ROSKO_AVISO_MS', 3000);
+const CORONA_FULL_MS = envMs('CORONA_FULL_MS', 4000);
 // La Corona: al terminar, primero el tercer lugar y después el ganador (Cote, 2 ene: «tercero y luego el ganador»)
-const TERCERO_MS = Number(process.env.CORONA_TERCERO_MS) || 6000;
+const TERCERO_MS = envMs('CORONA_TERCERO_MS', 6000);
 
 module.exports = function wheelGame({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, festejo = () => {} }) {
   const api = { refresh: () => {} };
@@ -572,7 +573,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       return { q: str(item.q, 300), a: str(item.a, 80) };
     }));
     const w = {
-      id: newId(), name: frida ? FRIDA.NAME : str(b.name, 50, 'El Rosko'), created: Date.now(), letters, seconds: clamp(b.seconds, 20, 900, frida ? CORONA_SECONDS : 120), // La Corona de Frida: un minuto por participante
+      id: newId(), name: frida ? FRIDA.NAME : str(b.name, 50, 'El Rosko'), created: Date.now(), letters, seconds: clamp(b.seconds, envMs('ROSKO_MIN_SECONDS', 20), 900, frida ? CORONA_SECONDS : 120), // La Corona de Frida: un minuto por participante
       setup: { players }, bank, questions, turn: 0, runningSince: null, history: [], ...(frida ? { frida: true } : {}),
     };
     w.players = freshPlayers(w);
