@@ -21,7 +21,10 @@ test('el QR se guarda en el navegador (no se vuelve a pedir)', async () => {
 test('las pantallas del bingo cambian sin volver a cargar el QR', () => {
   assert.match(pub('app.js'), /const setKeepQr = \(el, html\) =>/);
   assert.match(pub('board-full.js'), /setKeepQr\(\$\('#fb'\), `\n\s+<header class="fb-top">/);
-  assert.match(pub('bingo-gc.js'), /setKeepQr\(\$\('#gc'\), `\n\s+<header class="gc-top">/);
+  assert.match(pub('bingo-gc.js'), /const html = `\n\s+<header class="gc-top">/);
+  assert.match(pub('bingo-gc.js'), /setKeepQr\(\$\('#gc'\), html\);/);
+  // la Lotería Enchilada (1 ene) arma igual, pero deja sus cartas quietas: también reutiliza el mismo QR (img.qr)
+  assert.match(pub('bingo-gc.js'), /const lotKeep = \(el, html, keep\) => \{[\s\S]*?querySelectorAll\('img\.qr'\)/);
   assert.match(pub('pv.html'), /function putKeepQr\(el, html\)/);
   assert.match(pub('pv.html'), /putKeepQr\(view, o\);/);
 });
