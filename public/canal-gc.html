@@ -64,15 +64,27 @@
     </div>
 
     <div class="bloque">
-      <h2>GC de los juegos <span id="e-jg" class="estado">FUERA</span></h2>
-      <div class="nota" style="margin-top:0">El mismo GC de OBS del juego que está en curso (El Rosko, el bingo, todos), encima de la cámara o del video. Al ponerlo se sacan el GC, la información y el flyer, para que no se tapen.</div>
-      <div class="fila"><button id="jg-on" class="poner" type="button">Poner GC del juego</button><button id="jg-off" class="sacar" type="button">Sacar</button></div>
+      <h2>Desde qué local</h2>
+      <div class="nota" style="margin-top:0">Arriba a la izquierda dice «DESDE» y el local; a la derecha, su logo.</div>
+      <div class="fila"><button id="ds-kennedy" class="sacar ds" type="button">Kennedy</button><button id="ds-frida" class="sacar ds" type="button">Frida</button><button id="ds-tobalaba" class="sacar ds" type="button">Tobalaba</button></div>
     </div>
 
     <div class="bloque">
-      <h2><span id="fd-nom">Fondo del local</span> <span id="e-fd" class="estado">FUERA</span></h2>
-      <div class="nota" style="margin-top:0">10 minutos el video a pantalla completa y 5 minutos achicado, con la pantalla vertical al costado y la información arriba. Todo el rato, hasta que lo saques.</div>
+      <h2>Cartelera <span id="e-ct" class="estado">FUERA</span></h2>
+      <div class="nota" style="margin-top:0">Pasa uno por uno los flyers en formato historia del local, a la derecha, y el GC cambia solo con la fecha, la hora y el show de cada uno. Al ponerla se sacan el GC, el flyer y el GC del juego.</div>
+      <div class="fila"><button id="ct-on" class="poner" type="button">Poner cartelera</button><button id="ct-off" class="sacar" type="button">Sacar</button></div>
+    </div>
+
+    <div id="b-fd" class="bloque">
+      <h2>Fondo de Kennedy <span id="e-fd" class="estado">FUERA</span></h2>
+      <div class="nota" style="margin-top:0">La pantalla integrada de Mercado Kennedy tal cual, como protector de pantalla: cada cierto rato se achica, con la pantalla vertical al costado y la información arriba. Tapa todo lo demás mientras está puesta.</div>
       <div class="fila"><button id="fd-on" class="poner" type="button">Poner fondo</button><button id="fd-off" class="sacar" type="button">Sacar</button></div>
+    </div>
+
+    <div class="bloque">
+      <h2>GC de los juegos <span id="e-jg" class="estado">FUERA</span></h2>
+      <div class="nota" style="margin-top:0">El mismo GC de OBS del juego que está en curso (El Rosko, el bingo, todos), encima de la cámara o del video. Al ponerlo se sacan el GC, la información y el flyer, para que no se tapen.</div>
+      <div class="fila"><button id="jg-on" class="poner" type="button">Poner GC del juego</button><button id="jg-off" class="sacar" type="button">Sacar</button></div>
     </div>
 
     <div class="bloque">
@@ -133,7 +145,8 @@
   function marcar(id, on) { var e = $(id); e.textContent = on ? 'AL AIRE' : 'FUERA'; e.className = 'estado' + (on ? ' on' : ''); }
   function pintar(g) {
     estado = g;
-    marcar('e-gc', g.gc.on); marcar('e-tx', g.texto.on); marcar('e-fl', g.flyer.on); marcar('e-lg', g.logo && !g.juego); marcar('e-jg', !!g.juego); marcar('e-fd', !!g.fondo);
+    marcar('e-gc', g.gc.on); marcar('e-tx', g.texto.on); marcar('e-fl', g.flyer.on); marcar('e-lg', g.logo && !g.juego); marcar('e-jg', !!g.juego); marcar('e-fd', !!g.fondo); marcar('e-ct', !!g.cartelera);
+    ['kennedy', 'frida', 'tobalaba'].forEach(function (k) { $('ds-' + k).className = (g.desde === k ? 'poner' : 'sacar') + ' ds'; });
     var act = document.activeElement;
     if (act !== $('gc-t') && !$('gc-t').value) $('gc-t').value = g.gc.titulo;
     if (act !== $('gc-s') && !$('gc-s').value) $('gc-s').value = g.gc.sub;
@@ -167,7 +180,10 @@
   $('gc-off').onclick = function () { mandar({ gc: { on: false } }, 'GC fuera'); };
   $('tx-on').onclick = function () { if (!$('tx').value.trim()) return aviso('Escribe el texto'); mandar({ texto: { on: true, texto: $('tx').value } }, 'Texto al aire'); };
   $('tx-off').onclick = function () { mandar({ texto: { on: false } }, 'Texto fuera'); };
-  $('fd-nom').textContent = LOCAL === 'kennedy' ? 'Fondo de Kennedy' : 'Fondo de ' + NOMBRE[LOCAL][1];
+  if (LOCAL !== 'kennedy') $('b-fd').style.display = 'none'; // el fondo es solo de Kennedy
+  ['kennedy', 'frida', 'tobalaba'].forEach(function (k) { $('ds-' + k).onclick = function () { mandar({ desde: k }, 'Desde ' + NOMBRE[k].join(' ')); }; });
+  $('ct-on').onclick = function () { mandar({ cartelera: true }, 'Cartelera al aire'); };
+  $('ct-off').onclick = function () { mandar({ cartelera: false }, 'Cartelera fuera'); };
   $('fd-on').onclick = function () { mandar({ fondo: true }, 'Fondo al aire'); };
   $('fd-off').onclick = function () { mandar({ fondo: false }, 'Fondo fuera'); };
   $('jg-on').onclick = function () { mandar({ juego: true }, 'GC del juego al aire'); };
