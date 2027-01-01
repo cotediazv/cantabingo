@@ -65,12 +65,18 @@
   body.sinlogos.contexto #flyer { height: 907.2px; }
   #flyer img { height: 100%; display: block; box-shadow: 0 21.6px 64.8px rgba(0,0,0,.65); border-top: 7.6px solid #f4bf5a; }
   #flyer.fuera { opacity: 0; transform: translateX(268.8px); }
+  /* GC de los juegos (Cote, 31 dic: «poner en la transmisión… de la señal de TV… el GC de los juegos, y yo poder prender la
+     cámara y poder hacer un rosco con la cámara del teléfono en cualquier lado»): el mismo GC de OBS (#/escena, transparente),
+     a pantalla completa encima del video. Se carga solo mientras está al aire (la tele vieja no lo carga de balde) */
+  #juego { left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; color-scheme: dark; } /* el GC usa color-scheme dark: si no coincide, Chrome lo pinta opaco */
+  #juego.fuera { opacity: 0; }
 </style>
 </head>
 <body>
 <div id="escenario">
 <video id="prog" muted playsinline loop autoplay></video>
 <video id="vivo" muted playsinline autoplay></video>
+<iframe id="juego" class="capa fuera" src="about:blank" allowtransparency="true" scrolling="no" tabindex="-1" title="GC de los juegos"></iframe>
 <div id="logos" class="capa fuera"><img src="/krb-stage.png" alt="KRB Stage"><i></i><img id="logo-local" src="/logo-kennedy.png" alt="Mercado Kennedy"></div>
 <div id="flyer" class="capa fuera"><img alt=""></div>
 <div id="gcx" class="capa fuera"><div class="t"></div><div class="s"></div></div>
@@ -305,9 +311,29 @@
   }
   document.getElementById('logo-local').src = '/logo-' + LOCAL + '.png';
   function capa(id, on) { var el = document.getElementById(id); el.className = 'capa' + (on ? '' : ' fuera'); return el; }
+  var juegoOff = null;
+  function pintarJuego(on) {
+    var f = document.getElementById('juego');
+    if (on) {
+      if (juegoOff) { clearTimeout(juegoOff); juegoOff = null; }
+      if (f.getAttribute('src') === 'about:blank') {
+        f.onload = function () {
+          // fondo transparente también en navegadores viejos (sin :has), por dentro del GC (misma dirección)
+          try { var d = f.contentDocument; d.documentElement.style.background = 'transparent'; d.body.style.background = 'transparent'; } catch (e) { /* nada */ }
+        };
+        f.setAttribute('src', '/#/escena');
+      }
+      f.className = 'capa';
+    } else if (f.className === 'capa') {
+      f.className = 'capa fuera';
+      juegoOff = setTimeout(function () { f.setAttribute('src', 'about:blank'); juegoOff = null; }, 700); // después de que se apaga
+    }
+  }
   function pintarGc(g) {
     g = g || {};
-    capa('logos', g.logo !== false);
+    // con el GC de los juegos al aire no van nuestros logos: ese GC ya trae KRB Stage y el logo del local (sin información duplicada)
+    capa('logos', g.logo !== false && !g.juego);
+    pintarJuego(!!g.juego);
     document.body.className = document.body.className.replace(/ ?sinlogos/g, '') + (g.logo === false ? ' sinlogos' : '');
     var gc = g.gc || {}; var el = capa('gcx', !!gc.on);
     if (gc.on) { el.querySelector('.t').innerHTML = conComillas(gc.titulo); el.querySelector('.s').innerHTML = conComillas(gc.sub); }

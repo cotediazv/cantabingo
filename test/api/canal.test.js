@@ -183,7 +183,7 @@ test('canal: la copia a R2 no pasa del tope gratis (10 GB): lo que no cabe se av
 test('canal: control GC (GC, texto, flyer subido y logos) encima del video (Cote por Duet, 31 dic)', async () => {
   const srv = await startServer(); srvs.push(srv);
   let g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
-  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' } });
+  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false });
   assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'x' } })).status, 401);
   await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'Esta noche: karaoke', sub: 'Desde las 21:00' }, texto: { on: true, texto: 'Reserva tu mesa' }, logo: false });
   g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
@@ -227,4 +227,29 @@ test('canal: una sola señal para todas las pantallas; elegir un video mueve el 
     assert.equal((await srv.ok('GET', '/api/canal/kennedy')).ancla.url, k.lista[0].url);
     assert.equal((await srv.ok('GET', '/api/canal/frida')).ancla.url, ''); // cada local tiene la suya
   } finally { r2.close(); m.close(); }
+});
+
+// GC de los juegos en la señal de TV (Cote, 31 dic: «poner en la transmisión… de la señal de TV… el GC de los juegos, y yo
+// poder prender la cámara y poder hacer un rosco con la cámara del teléfono en cualquier lado»)
+test('canal: el botón «GC del juego» pone el GC de OBS de los juegos encima de la cámara, sin taparse con lo demás', async () => {
+  const srv = await startServer(); srvs.push(srv);
+  assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', juego: true })).status, 401);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'Esta noche' }, texto: { on: true, texto: 'Reserva' } });
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', juego: true });
+  let g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
+  assert.equal(g.juego, true);
+  assert.equal(g.gc.on, false); assert.equal(g.texto.on, false); assert.equal(g.flyer.on, false); // no se tapan con el GC del juego
+  assert.equal(g.gc.titulo, 'Esta noche'); // lo escrito queda, para volver a ponerlo
+  assert.equal((await srv.ok('GET', '/api/canal/frida')).gc.juego, false); // cada local tiene el suyo
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', juego: false });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.juego, false);
+  // la pantalla: el GC de OBS (#/escena) en una capa transparente, cargada solo mientras está al aire; sin logos duplicados
+  const html = await (await fetch(`${srv.url}/canal`)).text();
+  assert.match(html, /<iframe id="juego" class="capa fuera" src="about:blank" allowtransparency="true"/);
+  assert.match(html, /#juego \{[^}]*color-scheme: dark;/);
+  assert.match(html, /f\.setAttribute\('src', '\/#\/escena'\)/);
+  assert.match(html, /capa\('logos', g\.logo !== false && !g\.juego\)/);
+  const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
+  assert.match(ctl, /id="jg-on"[^>]*>Poner GC del juego</);
+  assert.match(ctl, /mandar\(\{ juego: true \}/);
 });
