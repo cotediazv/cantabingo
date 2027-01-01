@@ -453,7 +453,7 @@
   // fanfarria del ganador. Los mismos en el tablero y en el GC (Cote, 1 ene: «Necesitamos que el GC también pueda tener el
   // sonido de los juegos que aparecen en el tablero»); en el GC suenan si su sonido está encendido (sfx, app.js).
   const votoSonidos = (sel) => {
-    let heard = ''; let tickTimer = null; let flip = false; let ticking = 0; let total = 90000;
+    let heard = ''; let tickTimer = null; let flip = false; let ticking = 0; let total = 90000; let cantando = ''; // cantando: la votación sin reloj del Festival (dura la canción)
     const tickLoop = () => {
       clearTimeout(tickTimer);
       tickTimer = null;
@@ -472,6 +472,11 @@
         if (st.clockUntil && st.clockUntil !== ticking) { ticking = st.clockUntil; tickLoop(); }
         if (!st.clockUntil && ticking && clockLeft() > 700) { ticking = 0; clearTimeout(tickTimer); if ($(sel)) { sfx.played.push('chime'); sfx.play('chime'); } } // el animador las cerró antes de tiempo: sin bocinas, con la campanita de «cerrado» (revisión de la noche: antes quedaba en silencio)
         if (!$(sel)) return;
+        // El Festival: «Terminó la canción · Terminar votación» (sin reloj) también suena con la campanita de votación cerrada
+        // (revisión de la noche: antes quedaba en silencio)
+        const ahora = st.open && !st.clockUntil ? String(st.open.id) : '';
+        if (!first && cantando && !ahora) { sfx.played.push('chime'); sfx.play('chime'); }
+        cantando = ahora;
         // Sonidos: redoble al revelar un lugar y fanfarria al conocerse quién ganó
         const cue = st.phase === 'winner' ? 'win' : st.phase === 'final' && st.final && st.final.drum ? 'drum' : st.phase === 'results' && st.places.length ? `place${st.places.length}` : '';
         if (cue === 'drum') { if (!sfx.rolling()) sfx.roll(true); } else if (sfx.rolling()) sfx.roll(false); // el redoble suena hasta que se revela al ganador

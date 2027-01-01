@@ -158,6 +158,10 @@
     const first = await api('GET', `/api/wheels/${id}`);
     const { questions, fromBank } = first;
     const TAGS = { g: 'Cultura general', m: 'Música', a: 'Arte', f: 'Fácil' };
+    // La Corona de Frida tiene su banco propio (cat 'f' = vida y obra de Frida, 'mx' = cultura de México, todas del mismo nivel): el
+    // panel decía «undefined · Fácil» o «Fácil · Fácil» (revisión de la noche, 2 ene); ahora dice de qué es la pregunta, sin nivel
+    const FRIDA_TAGS = { f: 'Vida y obra de Frida Kahlo', mx: 'Cultura de México' };
+    const qTag = (q) => (first.frida ? FRIDA_TAGS[q.cat] || '' : TAGS[q.cat] ? `${TAGS[q.cat]} · ${q.level === 'f' ? 'Fácil' : 'Medio'}` : '');
     let st = null;
     let lastTurn = null; // para destacar el nombre cuando cambia el turno
     // El panel usa la respuesta de cada botón (11 dic): aunque el aviso en vivo venga atrasado o cortado, el panel queda
@@ -222,7 +226,7 @@
       // La pregunta y su respuesta se muestran al moderador solo con el reloj en marcha
       $('#w-question').innerHTML = !c.active ? (st.tie ? (st.tie.rolling ? '<b>Sorteando el desempate…</b> Mira la pantalla.' : `<b>Hay un empate</b> entre ${window.yJoin(st.tie.names.map(esc))}: mismos aciertos y fallos. Primero desempata por sorteo.`) : st.winner ? `<b>${st.winner.full ? '¡Rosko completo!' : '¡Tenemos ganador!'}</b> ${st.winner.byDraw ? 'Salió elegido en el desempate. ' : ''}La celebración parte sola: en pantalla, la felicitación (después queda abajo al centro). Si fue un error, «Un paso atrás».` : `<span class="muted">Este concursante ya terminó su ${N.obj}.</span>`)
         : !st.runningSince ? '<span class="muted">Pulsa «Iniciar pregunta» para ver la pregunta de esta letra.</span>'
-        : q.q ? `${q.cat ? `<div class="small muted" style="margin-bottom:6px">${TAGS[q.cat]} · ${q.level === 'f' ? 'Fácil' : 'Medio'}</div>` : ''}<div class="w-qtext">${esc(q.q)}</div>${q.a ? `<div class="w-answer"><small>Respuesta</small><b>${esc(q.a)}</b></div>` : ''}` : '<span class="muted">Sin pregunta cargada para esta letra: léela de tu guion.</span>';
+        : q.q ? `${q.cat && qTag(q) ? `<div class="small muted" style="margin-bottom:6px">${qTag(q)}</div>` : ''}<div class="w-qtext">${esc(q.q)}</div>${q.a ? `<div class="w-answer"><small>Respuesta</small><b>${esc(q.a)}</b></div>` : ''}` : '<span class="muted">Sin pregunta cargada para esta letra: léela de tu guion.</span>';
       $('#w-tie').hidden = !st.tie || st.tie.rolling;
       // La Corona de Frida (Cote, 1 ene, diseño aprobado): las cuatro alternativas; el animador toca la que eligió el
       // concursante y en pantalla se pone verde (correcta) o roja (incorrecta). «✔ Correcta» y «✘ Incorrecta» siguen abajo

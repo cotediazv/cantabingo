@@ -72,6 +72,20 @@ test('diseño: la figura no tapa la carta que cae, el ganador grande sin logos e
   assert.match(vu, /· \$\{st\.players\.length\} \$\{st\.players\.length === 1 \? 'inscrito' : 'inscritos'\}<\/b><\/p><button data-act="signup">Cerrar<\/button>/, 'el animador ve cuántos van inscritos');
 });
 
+test('La Corona: el panel dice de qué es la pregunta (antes «undefined · Fácil»); El Festival suena al terminar la canción; títulos y listas', () => {
+  const wu = read('public/wheel-ui.js');
+  assert.match(wu, /const FRIDA_TAGS = \{ f: 'Vida y obra de Frida Kahlo', mx: 'Cultura de México' \};/);
+  assert.match(wu, /\$\{q\.cat && qTag\(q\) \? `<div class="small muted" style="margin-bottom:6px">\$\{qTag\(q\)\}<\/div>` : ''\}/);
+  assert.match(wu, /const qTag = \(q\) => \(first\.frida \? FRIDA_TAGS\[q\.cat\] \|\| '' :/, 'La Corona: la categoría de su banco, sin «undefined»');
+  const FRIDA = require('../../questions-frida.js');
+  assert.deepEqual([...new Set(FRIDA.BANK.map((b) => b.cat))].sort(), ['f', 'mx'], 'las dos categorías del banco tienen su nombre');
+  const vu = read('public/vote-ui.js');
+  assert.match(vu, /const ahora = st\.open && !st\.clockUntil \? String\(st\.open\.id\) : '';/);
+  assert.match(vu, /if \(!first && cantando && !ahora\) \{ sfx\.played\.push\('chime'\); sfx\.play\('chime'\); \}/);
+  assert.match(read('public/styles.css'), /body\.anim #app \.panel > h1:first-child \{ padding-right: 112px; \}/, '«⋯ Opciones» no tapa el título');
+  assert.match(read('public/tema-juegos.css'), /html\.t2 #vg \.vg-list:has\(> div:nth-child\(6\)\) \{ display: grid; grid-template-columns: repeat\(2, auto\);/);
+});
+
 test('con navegador: la tómbola del concurso en el GC queda abajo y la del tablero al centro', async (t) => {
   const br = await lanzar();
   if (!br) { t.skip('sin navegador'); return; }

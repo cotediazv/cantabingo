@@ -5608,3 +5608,6 @@ body.rk-wingrande #venue-mark { display: none !important; }
 /* El ganador del tequilazo en el GC (revisión de la noche): con un nombre largo, «Votó en las 3 votaciones» quedaba cortado a la
    derecha; el nombre toma el espacio que sobra y se achica (fitOneLine), la frase queda entera */
 #vtrago.vtg-gc .vtg-card { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* Celular del animador (revisión de la noche): «⋯ Opciones» (fijo arriba a la derecha) tapaba el final del título del juego
+   («FESTIVAL DEL DES…»); el título deja ese espacio libre y, si no cabe, pasa a la línea de abajo */
+body.anim #app .panel > h1:first-child { padding-right: 112px; }
