@@ -332,3 +332,9 @@ html.t2 body.full #rf .rf-picked.rf-des b { width: auto; font-size: 3vh; }
 
 /* GC: la letra en juego sin latido (Cote, 10 dic: el rosco «tiritaba» en el GC) */
 html.t2 body.obs .wheel g.cur circle { animation: none; stroke-width: 2.2px; }
+
+/* El Rosko y La Corona de Frida fuera de pantalla (Cote, 1 ene: «cuando no esté el rosco en pantalla… tiene que ir siempre
+   el GC. Abajo. Con lo que estamos jugando»): el GC de abajo (el mismo zócalo de los otros juegos, #vg.rk-bar, en wheel-ui.js).
+   En El Rosko empieza a la derecha del QR de abajo a la izquierda; en La Corona, el QR no está en ese momento. */
+html.t2 body.obs.wheel-screen:not(.corona-on) #vg.rk-bar .vg-bar { left: 27vh; }
+#vg.rk-bar { pointer-events: none; }

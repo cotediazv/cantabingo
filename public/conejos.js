@@ -75,7 +75,7 @@
         var cs = getComputedStyle(el);
         var bg = cs.backgroundImage !== 'none' || !TRANSP.test(cs.backgroundColor);
         var bd = (parseFloat(cs.borderTopWidth) > 0 && !TRANSP.test(cs.borderTopColor)) || (parseFloat(cs.borderLeftWidth) > 0 && !TRANSP.test(cs.borderLeftColor)) || (parseFloat(cs.borderBottomWidth) > 0 && !TRANSP.test(cs.borderBottomColor));
-        if (!bg && !bd && !letras(el)) continue;
+        if (!bg && !bd && !letras(el) && !caja(el)) continue;
       }
       if (fuera(el) || !visible(el)) continue;
       out.push([r.left - m, r.top - m, r.right + m, r.bottom + m]);
@@ -86,6 +86,12 @@
   var LETRA = /[A-Za-z0-9\u00C0-\u024F]/;
   function letras(el) {
     for (var k = 0; k < 2; k++) { var c = getComputedStyle(el, k ? '::after' : '::before').content; if (c && c !== 'none' && c !== 'normal' && !/^url\(/.test(c) && LETRA.test(c)) return true; }
+    return false;
+  }
+  // recuadros dibujados con ::before / ::after (p. ej. la tarjeta del sorteo de concursantes, que pinta su fondo así): cuenta
+  // la caja del elemento, para que los monitos no monten sobre el recuadro (Cote, 1 ene: la revisión de la sala mexicana)
+  function caja(el) {
+    for (var k = 0; k < 2; k++) { var ps = getComputedStyle(el, k ? '::after' : '::before'); if (ps.content && ps.content !== 'none' && ps.content !== 'normal' && (ps.backgroundImage !== 'none' || !TRANSP.test(ps.backgroundColor)) && parseFloat(ps.height) > 20) return true; }
     return false;
   }
   function choca(a, list) { for (var i = 0; i < list.length; i++) { var r = list[i]; if (a[0] < r[2] && a[2] > r[0] && a[1] < r[3] && a[3] > r[1]) return true; } return false; }

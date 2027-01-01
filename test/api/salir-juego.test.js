@@ -33,7 +33,8 @@ test('no se puede cargar un rosko nuevo encima de uno en juego, y el sorteo no l
   const ui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
   assert.ok(ui.includes("$('#rf-create').hidden = true; $('#rf-alt').hidden = true;"));
   const cc = await (await fetch(`${srv.url}/cc`)).text();
-  assert.ok(cc.includes("(r.roscoEnJuego ? btn('Volver a El Rosko en juego', 'goRosco', '', 'big primary paso') :"));
+  assert.ok(cc.includes("(r.roscoEnJuego ? btn('Volver a ' + GN + ' en juego', 'goRosco', '', 'big primary paso') :"));
+  assert.ok(cc.includes("var GN = r.frida ? 'La Corona de Frida' : 'El Rosko';")); // «Volver a El Rosko en juego» (sala mexicana: La Corona de Frida, 1 ene)
   assert.ok(cc.includes('if (picked.length && !full && !bt && !r.roscoEnJuego)'));
   // terminado (aquí: borrado), se puede cargar otro
   await srv.admin.post('/api/juego/salir', {});
@@ -143,7 +144,7 @@ test('sin conexión, el panel no sigue (nunca se borra una partida sin el aviso)
 
 test('con un rosko en juego, el sorteo lleva de vuelta al rosko (el panel nunca queda sin salida)', async () => {
   const ui = await (await fetch(`${srv.url}/raffle-ui.js`)).text();
-  assert.ok(ui.includes("'Volver a El Rosko en juego'") && ui.includes('location.hash = `#/ruedactl/${w.id}`'));
+  assert.ok(ui.includes('`Volver a ${G.name} en juego`') && ui.includes('location.hash = `#/ruedactl/${w.id}`'));
   const cc = await (await fetch(`${srv.url}/cc`)).text();
-  assert.ok(cc.includes("btn('Volver a El Rosko en juego', 'goRosco'") && cc.includes("A.goRosco = function () { go('#/rosco'); };"));
+  assert.ok(cc.includes("btn('Volver a ' + GN + ' en juego', 'goRosco'") && cc.includes("A.goRosco = function () { go('#/rosco'); };"));
 });

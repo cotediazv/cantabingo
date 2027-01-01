@@ -495,12 +495,12 @@
   // Casillas de cada figura (las mismas de cc.html), para mostrar la figura en grande al elegirla (Cote, 24 nov)
   var FIGMASK = {"linea":31,"horizontal":31,"vertical":1082401,"diagonal":17043521,"dos-lineas":1023,"esquinas":17825809,"sello":99,"cruz":4357252,"marco":33080895,"cuadro":469440,"diamante":4539716,"piramide":32968704,"piramide-inv":4575,"reloj":32969183,"corazon":4685802,"estrella":18168804,"lleno":33554431,"a":18415150,"b":16301615,"c":32539711,"d":16303663,"e":32554047,"f":1096767,"g":33092671,"h":18415153,"i":32641183,"j":6594847,"k":18128177,"l":32539681,"m":18405233,"n":18667121,"o":15255086,"p":1097263,"q":23385646,"r":18136623,"s":33061951,"t":4329631,"u":33080881,"v":4539953,"w":18732593,"x":18157905,"y":4329809,"z":32575775};
   var FIG = { linea: 'Línea (cualquiera)', horizontal: 'Línea horizontal', vertical: 'Línea vertical', diagonal: 'Diagonal', 'dos-lineas': 'Dos líneas', esquinas: 'Cuatro esquinas', sello: 'Sello (2×2 en una esquina)', cruz: 'Cruz', marco: 'Marco', cuadro: 'Cuadro central', diamante: 'Diamante', piramide: 'Pirámide', 'piramide-inv': 'Pirámide invertida', reloj: 'Reloj de arena', corazon: 'Corazón', estrella: 'Estrella', lleno: 'Cartón lleno' };
-  var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'], carrera: ['🏎️', 'Las 500 Millas'], roskofrida: ['🌺', 'El Rosko de Frida'], despecho: ['💔', 'Festival del Despecho'], verdad: ['🔥', 'La Hora de la Verdad'] }; // (Cote, 27 dic: «Ya, las 500 millas»; los tres últimos, sala mexicana)
+  var GAMES = { bingo: ['🎱', 'Bingo'], rosco: ['🎡', 'El Rosko'], festival: ['🎤', 'El Festival de ' + SHORT[VENUE]], objeto: ['🗳️', 'El objeto más extraño'], desafio: ['🏆', '¿Quién quiere ser ganador?'], carrera: ['🏎️', 'Las 500 Millas'], roskofrida: ['🌺', 'La Corona de Frida'], despecho: ['💔', 'Festival del Despecho'], verdad: ['🔥', 'La Hora de la Verdad'] }; // (Cote, 27 dic: «Ya, las 500 millas»; los tres últimos, sala mexicana)
   // Sala mexicana (Cote, 31 dic): estética mexicana (clase «mx» en <html>, CSS al final de esta página), el bingo se llama
   // «Lotería Enchilada» y los juegos de la sala son los suyos. Lo avisan /api/tema (mx) y el estado del bingo (tematica)
   var MX = false;
   var SALA_JUEGOS_BASE = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
-  var SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke']; // los mismos del panel del animador (31 dic)
+  var SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'La Corona de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke']; // los mismos del panel del animador (31 dic)
   function mxSet(on) {
     on = !!on; if (on === MX) return; MX = on;
     document.documentElement.className = (T2 ? 't2' : '') + (MX ? ' mx' : '');
@@ -1041,7 +1041,7 @@
       if (sig === last) return;
       last = sig;
       var list = r.list || [];
-      var o = '<div class="abs g-title g-over" style="font-size:3.4rem;color:#ffc400">Resultados</div><div class="abs fit g-main" style="top:9rem;font-size:' + tv('5.4', '6.6') + 'rem;font-weight:700">La Trivia del Rosko</div><div class="abs g-box' + tv('', ' fitbox') + '" style="top:19rem;bottom:32rem"><ol class="rows rk sc">';
+      var o = '<div class="abs g-title g-over" style="font-size:3.4rem;color:#ffc400">Resultados</div><div class="abs fit g-main" style="top:9rem;font-size:' + tv('5.4', '6.6') + 'rem;font-weight:700">' + (MX ? 'La Trivia de la Corona' : 'La Trivia del Rosko') + '</div><div class="abs g-box' + tv('', ' fitbox') + '" style="top:19rem;bottom:32rem"><ol class="rows rk sc">';
       if (!list.length) o += '<li style="text-align:center">Responde desde tu celular</li>';
       for (var i = 0; i < list.length && i < 10; i++) o += '<li class="' + (i < 3 ? 'top' : '') + '"><em>' + (i + 1) + '.º</em>' + h(list[i].name) + '<i>' + h(list[i].score) + '</i></li>';
       o += '</ol></div>' + qrFoot();
@@ -1070,7 +1070,7 @@
       var isDes = r.mode !== 'tie' && r.game === 'desafio'; // ¿Quién quiere ser ganador?: el principal y el suplente (pedido de Cote, 25 nov)
       var o = '<div class="abs g-title fit">' + se(isRosco ? '🏆 ¡Ganador de El Rosko!' : r.mode === 'tie' ? 'Desempate del bingo' : isDes ? '🎲 ¿Quién quiere ser ganador? · Sorteo' : '🎲 Sorteo de concursantes') + '</div>';
       if (insc) {
-        var gN = isDes ? '¿Quién quiere ser ganador?' : 'El Rosko';
+        var gN = isDes ? '¿Quién quiere ser ganador?' : r.frida ? 'La Corona de Frida' : 'El Rosko'; // sala mexicana: La Corona de Frida (Cote, 1 ene)
         if (r.signup) o += '<div class="abs r-win' + ((r.picked || []).length ? '' : isDes ? ' pv-insc-mid pv-insc-des' : ' pv-insc-mid') + '" style="top:26rem"><div class="g-sub">Inscripciones abiertas · <b class="pv-insc-clock">' + clock(r.clockUntil - now()) + '</b></div><b class="big fit" style="display:block">' + h(isDes ? gN : '¿Quieres jugar ' + gN + '?') + '</b><div class="g-sub">' + (r.signups || []).length + ((r.signups || []).length === 1 ? ' inscrito' : ' inscritos') + '</div>' +
           // la segunda franja, corta y alineada con la primera; el llamado debajo y el bloque al medio, sin hueco antes del QR (consejo KRB, 26 dic)
           ((r.picked || []).length ? '</div>' : '<div class="mid pv-insc-cta">Inscríbete desde tu celular</div></div>');

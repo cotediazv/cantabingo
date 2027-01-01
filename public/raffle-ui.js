@@ -31,13 +31,13 @@
         </details>
       </div>${BACK_BINGO}`;
     let picked = [];
-    let frida = false; // El Rosko de Frida (sala mexicana, Cote, 31 dic): el mismo sorteo; el rosko se carga con F-R-I-D-A
+    let frida = false; // La Corona de Frida (sala mexicana, Cote, 31 dic): el mismo sorteo; el rosko se carga con F-R-I-D-A
     if (typeof paintGameNav === 'function') paintGameNav(); // el menú de juegos (BACK_BINGO) se completa al entrar
     api('POST', '/api/raffle/open', { game: des ? 'desafio' : 'rosco' }).catch(() => {});
     const load = async () => {
       const [r, p] = await Promise.all([api('GET', '/api/raffle'), api('GET', '/api/people')]);
       picked = r.picked;
-      if (!des && !!r.frida !== frida) { frida = !!r.frida; G.name = frida ? 'El Rosko de Frida' : 'El Rosko'; $('h1').textContent = frida ? 'Sorteo de concursantes · El Rosko de Frida' : 'Sorteo de concursantes'; }
+      if (!des && !!r.frida !== frida) { frida = !!r.frida; G.name = frida ? 'La Corona de Frida' : 'El Rosko'; $('h1').textContent = frida ? 'Sorteo de concursantes · La Corona de Frida' : 'Sorteo de concursantes'; }
       const online = new Set(p.connected);
       $('#rf-count').textContent = `${p.connected.length} conectados ahora · ${p.names.length} en la lista`;
       $('#rf-people').innerHTML = p.names.map((n) => `<div class="row between rf-row ${online.has(n) ? 'on' : 'off'}"><span>${online.has(n) ? '🟢' : '⚪'} ${esc(n)}</span><span class="row" style="gap:6px"><button data-edit="${esc(n)}">✏️ Editar</button><button class="danger" data-drop="${esc(n)}">Quitar</button></span></div>`).join('')
@@ -153,7 +153,7 @@
       delete $('#rf-draw').dataset.vuelve;
       if (!des && r.roscoEnJuego) {
         // y el botón lleva de vuelta al rosko en curso: el panel nunca queda sin salida (consejo KRB, 27 dic)
-        $('#rf-draw').textContent = 'Volver a El Rosko en juego'; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = ''; $('#rf-draw').dataset.signup = ''; $('#rf-draw').dataset.vuelve = '1';
+        $('#rf-draw').textContent = `Volver a ${G.name} en juego`; $('#rf-draw').disabled = false; $('#rf-draw').dataset.load = ''; $('#rf-draw').dataset.signup = ''; $('#rf-draw').dataset.vuelve = '1';
         $('#rf-create').hidden = true; $('#rf-alt').hidden = true;
       }
     };
@@ -231,10 +231,14 @@
     const list = (names) => { $('#rf-list').classList.remove('rf-des'); $('#rf-list').innerHTML = names.map((n, i) => `<span><b>${i + 1}</b>${esc(n)}${window.placeTag(PL[n], 'rf-lplace')}</span>`).join(''); };
     const reveal = (st, celebrate) => {
       const des = st.game === 'desafio'; const at = st.picked.indexOf(st.roll.winner);
-      const kick = st.mode === 'tie' ? (st.roll.game === 'rosco' ? '🏆 ¡Ganador de El Rosko!' : window.bx('🏆 ¡Ganador del bingo!')) : des ? (at > 0 ? `🎉 Reemplazo · participante ${at + 1} de 4` : '🎉 Primer participante') : '🎉 ¡A jugar El Rosko!';
+      const kick = st.mode === 'tie' ? (st.roll.game === 'rosco' ? '🏆 ¡Ganador de El Rosko!' : window.bx('🏆 ¡Ganador del bingo!')) : des ? (at > 0 ? `🎉 Reemplazo · participante ${at + 1} de 4` : '🎉 Primer participante') : `🎉 ¡A jugar ${st.frida ? 'La Corona de Frida' : 'El Rosko'}!`; // sala mexicana: La Corona de Frida (Cote, 1 ene)
       $('#rf-stage').innerHTML = `${celebrate ? confetti() : ''}<div class="rf-card win ${celebrate ? 'pop' : ''}"><span class="rf-kicker">${window.sinEmoji(kick)}</span><span class="rf-name" style="--n:${st.roll.winner.length}">${esc(st.roll.winner)}</span>${window.placeTag((st.places || {})[st.roll.winner], 'rf-place')}</div>`;
       list(st.picked);
     };
+    // La frase grande de la tarjeta («¿Quieres jugar La Corona de Frida?», «Prepárense para subir al escenario») siempre entera:
+    // si no cabe en su línea (en el GC queda a la izquierda del QR), se achica la letra (Cote, 1 ene: revisión de la sala mexicana)
+    const fitSmall = () => { const el = document.querySelector('#rf .rf-name.small'); if (!el) return; el.style.fontSize = ''; const box = el.parentElement; const room = box.clientWidth - parseFloat(getComputedStyle(box).paddingLeft) - parseFloat(getComputedStyle(box).paddingRight); let f = parseFloat(getComputedStyle(el).fontSize); el.style.whiteSpace = 'nowrap'; const one = el.scrollWidth; el.style.whiteSpace = ''; if (document.body.classList.contains('full') || one <= room || !room) return; f = f * room / one * 0.97; el.style.fontSize = `${f.toFixed(1)}px`; };
+    new MutationObserver(() => requestAnimationFrame(fitSmall)).observe($('#rf-stage'), { childList: true });
     const poll = async () => {
       const st = await api('GET', '/api/raffle').catch(() => null);
       if (!st || !$('#rf-title')) return; // la pantalla ya pasó a otro juego mientras llegaba la respuesta
@@ -243,7 +247,7 @@
       $('#rf-title').textContent = st.mode === 'tie' ? 'Desempate' : isDes ? '¿Quién quiere ser ganador? · Sorteo' : 'Sorteo de concursantes';
       // Inscripción desde el celular (Cote, 26 dic: como en El Festival): llamado con el reloj (el QR va en la esquina); si se inscribieron
       // más que los cupos, «Inscripciones cerradas · Sorteamos a los N que participan»; la tómbola es la de El Festival
-      const gName = isDes ? '¿Quién quiere ser ganador?' : st.frida ? 'El Rosko de Frida' : 'El Rosko'; // El Rosko de Frida (sala mexicana, 31 dic)
+      const gName = isDes ? '¿Quién quiere ser ganador?' : st.frida ? 'La Corona de Frida' : 'El Rosko'; // La Corona de Frida (sala mexicana, 31 dic)
       if (st.mode !== 'tie' && st.drawRoll) {
         window.drawRollShow(st.drawRoll, { now: st.now, venue: document.body.dataset.venue || '', head: `${gName} · Sorteo de participantes`, ask: st.drawRoll.picks.length > 1 ? '🎲 ¿Quiénes participan?' : isDes && st.picked.length > 1 ? '🎲 ¿Quién es el reemplazo?' : '🎲 ¿Quién participa?' });
         const left = st.drawRoll.ms - (st.now - st.drawRoll.at);
@@ -263,7 +267,7 @@
         } else {
           const b = st.batch;
           $('#rf-stage').innerHTML = b.names.length > 1 ? `<div class="rf-card win"><span class="rf-kicker">${window.sinEmoji(b.drawn ? '🎲 ¡Ellos participan!' : '🎉 ¡Ellos participan!')}</span><span class="rf-name small">Prepárense para subir al escenario</span></div>`
-            : `<div class="rf-card win"><span class="rf-kicker">${window.sinEmoji(isDes ? (st.picked.indexOf(b.names[0]) > 0 ? `🎉 Reemplazo · participante ${st.picked.indexOf(b.names[0]) + 1} de 4` : '🎉 Primer participante') : '🎉 ¡A jugar El Rosko!')}</span><span class="rf-name" style="--n:${b.names[0].length}">${esc(b.names[0])}</span>${window.placeTag((st.places || {})[b.names[0]], 'rf-place')}</div>`;
+            : `<div class="rf-card win"><span class="rf-kicker">${window.sinEmoji(isDes ? (st.picked.indexOf(b.names[0]) > 0 ? `🎉 Reemplazo · participante ${st.picked.indexOf(b.names[0]) + 1} de 4` : '🎉 Primer participante') : `🎉 ¡A jugar ${gName}!`)}</span><span class="rf-name" style="--n:${b.names[0].length}">${esc(b.names[0])}</span>${window.placeTag((st.places || {})[b.names[0]], 'rf-place')}</div>`;
         }
         list(st.picked);
         return;
@@ -271,7 +275,7 @@
       $('#rf-stage').dataset.i = '';
       if (!st.roll) {
         clearTimeout(spin); spin = null; shownRoll = 0;
-        $('#rf-stage').innerHTML = `<div class="rf-card"><span class="rf-dice">🎲</span><span class="rf-kicker">${st.pool} participantes</span><span class="rf-name small">${isDes ? (st.picked.length ? '¿Quién será el reemplazo?' : '¿Quién será el primer participante?') : '¿Quién jugará El Rosko?'}</span></div>`;
+        $('#rf-stage').innerHTML = `<div class="rf-card"><span class="rf-dice">🎲</span><span class="rf-kicker">${st.pool} participantes</span><span class="rf-name small">${isDes ? (st.picked.length ? '¿Quién será el reemplazo?' : '¿Quién será el primer participante?') : `¿Quién jugará ${gName}?`}</span></div>`;
         list(st.picked);
         return;
       }
@@ -307,7 +311,7 @@
       tick();
     };
     await poll();
-    const timer = setInterval(poll, 700);
+    const timer = setInterval(() => { poll(); fitSmall(); }, 700); // también cuando ya cargaron las letras (la de lotería es más ancha)
     return () => { clearInterval(timer); clearTimeout(spin); sfx.tombola(false); document.body.classList.remove('obs', 'raffle-screen'); };
   };
 })();

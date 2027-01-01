@@ -60,7 +60,7 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
       signup: signupOn(), clockUntil: signupOn() ? r.signupUntil : 0, clockMs: SIGNUP_MS, signupAt: r.signupAt || 0, signups: signups(), away: signups().filter((n) => !on.has(n)), pending: pending(on).length, need: need(),
       overflow: !signupOn() && need() > 0 && pending(on).length > need(), drawRoll: dr, batch: r.batch || null, llaves: (r.llaves || []).filter((n) => r.picked.includes(n)),
       // Con un rosko en juego no se carga otro encima (Cote, 27 dic: «la idea es que no se vuelva a trabar»): el panel no ofrece «Cargar El Rosko»
-      roscoEnJuego: roscoEnJuego(), ...(db.roskoFrida && gameOf(r) === 'rosco' ? { frida: true } : {}) }); // El Rosko de Frida (sala mexicana, 31 dic)
+      roscoEnJuego: roscoEnJuego(), ...(db.roskoFrida && gameOf(r) === 'rosco' ? { frida: true } : {}) }); // La Corona de Frida (sala mexicana, 31 dic)
   });
 
   app.get('/api/people', requireAdmin, (_req, res) => { const on = connectedNames(); res.json({ names: names(), connected: names().filter((n) => on.has(n)) }); });

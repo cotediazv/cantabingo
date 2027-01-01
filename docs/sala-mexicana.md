@@ -1,18 +1,72 @@
-# Sala mexicana (sábados en Frida Kahlo): El Rosko de Frida, Festival del Despecho y La Hora de la Verdad
+# Sala mexicana (sábados en Frida Kahlo): La Corona de Frida, Festival del Despecho y La Hora de la Verdad
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
+
+## La Corona de Frida (Cote, 1 ene) — VIGENTE (rama `claude/corona-de-frida`, sin publicar)
+
+- **Nombre** (Cote, 1 ene: «Ojo que me metí al rosco y todavía se llama el rosco, po. Se llama la corona de Frida.»): el juego
+  que era «El Rosko de Frida» se llama **«La Corona de Frida»** (en mayúsculas donde el diseño pone mayúsculas: «LA CORONA DE
+  FRIDA») en todo lo que se ve de la sala mexicana: menú de juegos del panel y de `/cc`, tablero, GC, `pv.html`, celular,
+  sorteo y votación del juego, «📢 Instrucciones», «📣 Para anunciar», `gameintro.js`, el ganador y los textos del sorteo
+  («¿Quién jugará La Corona de Frida?», «¡A jugar La Corona de Frida!», «¿Quieres jugar La Corona de Frida?»). Su Trivia del
+  público es la **«Trivia de la Corona»**. El botón del panel y de `/cc` es **«📺 Poner corona en pantalla»**. En las salas
+  normales nada cambia: sigue «El Rosko». El id interno sigue `roskofrida` (y `w.frida` en `wheel.js`). Nombre: `FRIDA.NAME`
+  en `questions-frida.js`; en las pantallas, `nm(st)` en `wheel-ui.js` (`window.roskoNm`).
+- **Diseño nuevo del GC y del tablero, aprobado por Cote** (boceto de 1920×1080, medidas exactas; `#corona` en `wheel-ui.js`,
+  CSS al final de `tema-mexicana.css`):
+  1. Círculo de flores reales (`public/img/corona-frida.webp`, el recorte de la corona, 900 px, liviano) con las letras
+     F-R-I-D-A en pantallitas redondas: fucsia con letra amarilla; verde si es correcta, roja si es incorrecta; la letra en turno,
+     más grande y con borde amarillo.
+  2. La pregunta a la izquierda (caja con papel picado arriba, la letra grande y «EMPIEZA CON I» o «CONTIENE LA I»); el lado
+     derecho queda libre para el animador. Si la pregunta es larga, se achica la letra.
+  3. QR chico abajo a la izquierda, con «Escanea el código QR con tu celular».
+  4. Abajo, las cuatro alternativas en una línea, con «ALTERNATIVAS» encima (A, B, C, D). Los celulares (Trivia de la Corona)
+     también tienen cuatro.
+  5. Toda alternativa calza con la letra: si la pregunta dice «empieza», las cuatro empiezan con la letra; si dice «contiene»,
+     las cuatro la contienen. Falsas creíbles pero claramente incorrectas (`questions-frida.js`: 46 preguntas, 3 falsas cada una).
+  6. **Un minuto por participante** (`CORONA_SECONDS`; El Rosko sigue con 2). Los últimos 30 s (no 60) ya no dejan desplegar
+     el ranking: la misma proporción que en El Rosko (`late()`).
+  7. **Empate en correctas: gana quien guardó más tiempo** (en segundos enteros, como se ve en el marcador; `winner.byTime`).
+     Si empatan también en tiempo, Cote no lo ha decidido: queda la pregunta extra de antes.
+  8. Los participantes con los colores de la bandera de México, el rojo cambiado por fucsia: verde, crema y fucsia. El del turno,
+     más grande y con borde amarillo.
+  9. **La respuesta no se muestra**: la alternativa elegida se pone verde con ✔ o roja con ✘. En el panel (plataforma y `/cc`)
+     están las cuatro alternativas (la correcta con borde verde): el animador toca la que eligió el concursante. «✔ Correcta» y
+     «✘ Incorrecta» siguen abajo (con «Incorrecta» sin tocar alternativa, solo la letra se pone roja). Con «Correcta» el reloj se
+     detiene 3 s mientras se ve la alternativa en verde y sigue solo con la letra siguiente (así el concursante no pierde tiempo);
+     «Iniciar pregunta» lo adelanta (`w.result`, `CORONA_RESULT_MS`).
+  10. Con «Pasa»: siguen las alternativas un momento y luego «PASA» grande en fucsia; después quedan solo el marcador y los logos
+      (y abajo el GC con lo que estamos jugando, ver abajo).
+  11. Título arriba «LA CORONA DE FRIDA», amarillo con sombra.
+  12. Márgenes en espejo: 48 px desde todos los bordes, logos incluidos.
+  - En OBS el fondo es transparente; en el tablero, el del tablero mexicano (la corona queda siempre a la vista, con el QR).
+  - **Créditos de las fotos de las flores**: `public/creditos-corona.txt` (en el sitio: `/creditos-corona.txt`), con el enlace y
+    la licencia de cada foto; ninguna es CC BY-SA. No van en el GC.
+- **GC abajo cuando la corona no está en pantalla** (Cote, 1 ene: «Entre medio del rosco, tanto del rosco de Frida como la
+  corona de Frida, cuando no esté el rosco en pantalla, que en ese caso habría que poner corona en pantalla, tiene que ir siempre
+  el GC. Abajo. Con lo que estamos jugando.»): el zócalo de abajo con «Estamos jugando · La Corona de Frida», el turno, la letra y
+  el reloj (`barHTML` en `wheel-ui.js`). Igual en El Rosko normal (`docs/rosko.md`).
+- **Los motivos todo el tiempo** (Cote, 1 ene: «Y tiene que tener los motivos todo el tiempo. Todos los GC. Se supone que eso ya
+  lo habían revisado, ¿no?»): el sorteo de concursantes en el GC y el tablero (título con letra de lotería, tarjeta en noche
+  morada con papel picado, etiquetas magenta; en el tablero el título ya no queda cortado bajo el papel picado), la tómbola entre
+  los inscritos (`#vroll`), el ganador, el ranking y la Trivia de la Corona, y en los otros juegos el recuadro grande del
+  tablero (`#vf .vf-main`) y la etiqueta del zócalo del GC (que cortaba «INSCRIPCIONES ABIERTAS»). Los monitos de relleno ya no
+  montan sobre la tarjeta del sorteo (`conejos.js` cuenta los recuadros pintados con `::before`). En el GC del sorteo, los
+  sorteados de la derecha bajan para no quedar sobre los logos, y la frase grande se achica si no cabe a la izquierda del QR.
+- Pruebas: `test/api/corona-frida.test.js` (nombre, botón, cuatro alternativas con la letra, un minuto, alternativa verde o roja
+  sin mostrar la respuesta, «Pasa», reloj que sigue solo, empate por tiempo, GC abajo) y `test/api/sala-mexicana*.test.js`.
 
 ## Regla principal
 
 - **Copias aparte; los otros juegos no cambian** (Cote, 31 dic: «es tomar la estructura de los juegos que ya hay y es
   modificarlo o sea, hacer una copia, no me vayan a cambiar los otros juegos»). El Rosko, El Festival, El objeto más extraño y
   los demás quedan exactamente igual, y sus pruebas no cambian.
-- **«Tienen que ser dos juegos distintos»** (Cote, 31 dic): El Rosko de Frida y La Hora de la Verdad son juegos separados.
+- **«Tienen que ser dos juegos distintos»** (Cote, 31 dic): La Corona de Frida y La Hora de la Verdad son juegos separados.
 
 ## Juegos de la sala mexicana (Cote, 31 dic, segunda vuelta) — vigente
 
 - **Cinco juegos en Manual, sorteo y votación** (Cote, 31 dic: «Sí, suma los tres»): la Lotería Enchilada (el bingo), El
-  objeto más extraño, El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad (`drawGames()` en `server.js`: sin
+  objeto más extraño, La Corona de Frida, el Festival del Despecho y La Hora de la Verdad (`drawGames()` en `server.js`: sin
   `MX_FUERA` y con `MX_GAMES`; `startGame()` prepara los tres de la sala mexicana también cuando salen en el sorteo o la
   votación). El panel (`.g-mx`), `/cc`, `pv.html` y la presentación antes de votar los muestran.
 - **Fuera**: El Rosko, El Festival de Frida, ¿Quién quiere ser ganador? y Las 500 Millas no aparecen en Manual, sorteo,
@@ -28,14 +82,14 @@
 
 - Al **crear la sala** se marca **«Temática mexicana»** (la misma casilla de la Lotería Enchilada: `s.tematica = 'mexicana'`).
   Sin la temática, la sala es la de siempre y estos juegos no aparecen.
-- Con la temática, la pestaña **«👆 Manual»** del menú de juegos suma tres botones: **🌺 El Rosko de Frida**, **💔 Festival del
+- Con la temática, la pestaña **«👆 Manual»** del menú de juegos suma tres botones: **🌺 La Corona de Frida**, **💔 Festival del
   Despecho** y **🔥 La Hora de la Verdad** (también en `/cc`). **No entran al sorteo ni a la votación del juego** (que en la
   sala mexicana son solo entre la Lotería Enchilada y El objeto más extraño; ver arriba).
 - Servidor: `MX_GAMES` y `salaMx()` en `server.js`; `/api/gamedraw` entrega `mexicana: true, mx: [...]`; `/api/gamedraw/free`
   los acepta solo con la temática. En el panel: clase `g-mx` (ocultos fuera de «Manual»).
 - «¿Seguro que quieres salir del juego?» los reconoce (`enCurso`: `roskofrida`, `despecho`, `verdad`).
 
-## El Rosko de Frida
+## La Corona de Frida (antes «El Rosko de Frida»): reglas de juego
 
 - **Las letras F-R-I-D-A** (Cote: «un rosco de 5 palabras que en el rosco se viera la palabra Frida») con su banco propio
   sobre la vida y obra de Frida Kahlo: `questions-frida.js` (una pregunta por línea: `LETRA|e/c|definición|respuesta|alt|alt`;
@@ -48,11 +102,11 @@
   siempre: respuesta que de verdad empiece con o contenga la letra, única, dato cierto y conocido en Chile; sin marcas ni
   programas de TV. Prueba: `test/api/sala-mexicana.test.js`.
 - **Mismo flujo que El Rosko** (Cote: «la gente se tiene que inscribir. Luego… elegimos tres participantes… También está la
-  trivia»): inscripción, sorteo de 3 concursantes (el sorteo dice «El Rosko de Frida»), el juego y la Trivia para las mesas.
+  trivia»): inscripción, sorteo de 3 concursantes (el sorteo dice «La Corona de Frida»), el juego y la Trivia para las mesas.
 - **Completar las 5 no gana al tiro** (Cote, 31 dic: «la persona que responde las cinco respuestas no gana inmediatamente. Le
   da paso a la siguiente»): juegan los 3 su turno completo.
 - **Gana quien tiene más correctas** (Cote: «el que hace más respuestas correctas gana»).
-- **Empate: pregunta extra para cada empatado** (Cote: «si las tres personas empatan, se hace otra pregunta para cada uno»; si
+- **Empate: pregunta extra para cada empatado** (desde el 1 ene, solo si empatan también en tiempo: ver arriba; Cote: «si las tres personas empatan, se hace otra pregunta para cada uno»; si
   empatan dos, «Pregunta extra»), y se repite hasta que quede uno. Siguen empatados los que acertaron (si nadie acierta o
   aciertan todos, siguen todos). Sin tómbola. En el panel, la pregunta y la respuesta grandes; se responde con «✔ Correcta» y
   «✘ Incorrecta» de abajo (`xhit` / `xmiss`). En el tablero y el GC sale «Pregunta extra» con el nombre.
@@ -61,7 +115,7 @@
 ## Festival del Despecho
 
 - El Festival de siempre con la variante `despecho` (`vote.js`): se llama **«Festival del Despecho»** en todo lo que se ve.
-- **Siempre «Festival del Despecho» en la sala mexicana** (Cote, 31 dic: «ES FESTIVAL DEL DESPECHO»): con la sala mexicana abierta, todo concurso de karaoke pasa a la variante `despecho` (`mxDespecho()` en `vote.js`, con `salaMx` que le pasa `server.js`), entre por donde entre (Manual, «Nuevo concurso», el panel de siempre o un enlace viejo). El cartón del GC (`cartonInfo()`) también dice «Festival del Despecho», y el de El Rosko de Frida, «El Rosko de Frida». Nunca «El Festival de Frida». Prueba: `test/api/sala-mexicana-simulada.test.js`.
+- **Siempre «Festival del Despecho» en la sala mexicana** (Cote, 31 dic: «ES FESTIVAL DEL DESPECHO»): con la sala mexicana abierta, todo concurso de karaoke pasa a la variante `despecho` (`mxDespecho()` en `vote.js`, con `salaMx` que le pasa `server.js`), entre por donde entre (Manual, «Nuevo concurso», el panel de siempre o un enlace viejo). El cartón del GC (`cartonInfo()`) también dice «Festival del Despecho», y el de La Corona de Frida, «La Corona de Frida». Nunca «El Festival de Frida». Prueba: `test/api/sala-mexicana-simulada.test.js`.
 - **30 canciones sugeridas, y cada persona puede escribir la suya** (Cote, 31 dic: «no borres la lista de 30 canciones.
   Queda como lista de sugerencias y se agrega que cada persona pueda escribir alguna canción»). En el celular: arriba
   «Sugerencias de despecho» (al elegir una, llena canción y artista) y abajo canción y artista para escribir, como en El
@@ -88,8 +142,8 @@
 ## Temática en los GC y tableros de los seis juegos (31 dic)
 
 Cote: «REVISEN TODOS LOS GC Y TABLERO DE LOS JUEGOS, QUE TENGAN TODOS LA TEMATICA». Con la clase `mx` (`tema-mexicana.css`, al final):
-- **Tablero** (El objeto más extraño, Festival del Despecho y La Hora de la Verdad en `#vf`; El Rosko de Frida en `#pw`; Karaoke en `#kf`): el contenido baja para no quedar bajo el papel picado de arriba; títulos en letra de lotería en cempasúchil; el QR de arriba a la derecha (`.join-qr.tr`) también baja.
-- **GC de OBS** (`#vg`, `#kg`): el zócalo en noche morada con el papel picado colgando sobre él, como en la Lotería Enchilada; lo que va encima (QR, lista, notas) sube para no quedar tapado. El Rosko de Frida en OBS: la tarjeta de la pregunta con papel picado arriba.
+- **Tablero** (El objeto más extraño, Festival del Despecho y La Hora de la Verdad en `#vf`; La Corona de Frida en `#pw`; Karaoke en `#kf`): el contenido baja para no quedar bajo el papel picado de arriba; títulos en letra de lotería en cempasúchil; el QR de arriba a la derecha (`.join-qr.tr`) también baja.
+- **GC de OBS** (`#vg`, `#kg`): el zócalo en noche morada con el papel picado colgando sobre él, como en la Lotería Enchilada; lo que va encima (QR, lista, notas) sube para no quedar tapado. La Corona de Frida en OBS: la tarjeta de la pregunta con papel picado arriba.
 - **Nombres enteros** con las letras mexicanas, más anchas: La Hora de la Verdad vuelve a ajustar los nombres cuando cargan las letras; el GC del karaoke, en la sala mexicana, los achica hasta caber (`fitOneLine`).
 - **Monitos de relleno** también en la pantalla del karaoke (tablero y `pv.html`), solo en la sala mexicana.
 
@@ -127,7 +181,7 @@ normal queda igual (capturas antes y después sin diferencias, salvo la direcci�
 
 ## Pruebas
 
-- `test/api/sala-mexicana.test.js`: banco de Frida, el Rosko de Frida (completar no gana, más correctas, empate a tres con
+- `test/api/sala-mexicana.test.js`: banco de Frida, La Corona de Frida (completar no gana, más correctas, empate a tres con
   preguntas extra repetidas), El Rosko normal igual, los juegos solo en Manual y con la temática, el Festival del Despecho
   (nombre, canción escrita por cada uno) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate);
   la sala mexicana sin El Rosko, El Festival, ¿Quién quiere ser ganador? ni Las 500 Millas (Manual, sorteo, votación y
@@ -140,6 +194,8 @@ normal queda igual (capturas antes y después sin diferencias, salvo la direcci�
 - Lo único que choca es el final de `public/styles.css` (las dos ramas agregan CSS al final): se dejan los dos bloques.
 
 ## Historia
+
+- Hasta el 1 ene: el juego se llamaba «El Rosko de Frida», con 2 minutos por participante, tres alternativas en los celulares, la respuesta correcta en pantalla al acertar o fallar, el GC de El Rosko (rueda con el centro libre y la pregunta a la derecha) y, si empataban en correctas, pregunta extra de inmediato. Reemplazado por La Corona de Frida (arriba).
 
 - 31 dic: el sorteo y la votación de la sala mexicana eran solo entre la Lotería Enchilada y El objeto más extraño (presentación de 4 láminas); El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad, solo en Manual. Cambiado el mismo día: los cinco en todas partes.
 

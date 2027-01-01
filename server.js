@@ -223,7 +223,7 @@ const currentGame = (s) => {
   if (st === 'rueda') {
     const w = Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0];
     // Termina con el ganador aceptado y el de la Trivia ya mostrado (pedido de Cote: el ganador de la Trivia sale sí o sí)
-    return w && !(w.winAccepted && (w.crowd || {}).winner) ? { game: w.frida ? 'roskofrida' : 'rosco', wheel: w.id } : null; // (roskofrida: El Rosko de Frida, sala mexicana)
+    return w && !(w.winAccepted && (w.crowd || {}).winner) ? { game: w.frida ? 'roskofrida' : 'rosco', wheel: w.id } : null; // (roskofrida: La Corona de Frida, sala mexicana)
   }
   if (st === 'sorteo') { // el desempate (del bingo o de El Rosko) usa el mismo sorteo
     const r = db.raffle || {};
@@ -1281,7 +1281,7 @@ app.post('/api/llave', (req, res) => {
   if (!llaveJuego[fam]) return fail(res, 409, `${LLAVE_TXT[fam]} todavía no recibe participantes por QR`);
   const err = llaveJuego[fam]({ sid, token, name: pl.name });
   if (err) return fail(res, 409, err);
-  res.json({ ok: true, juego: fam, nombre: LLAVE_TXT[fam], name: pl.name });
+  res.json({ ok: true, juego: fam, nombre: fam === 'rosco' && salaMx() ? 'La Corona de Frida' : LLAVE_TXT[fam], name: pl.name }); // sala mexicana: La Corona de Frida (Cote, 1 ene)
 });
 const raffleApi = require('./raffle.js')({ roscoEnJuego: () => !!roscoRef && roscoRef.inPlay(), placeOf, app, db, save, requireAdmin, fail, setStage, refreshAll, connectedNames, festejo, notify: () => { Object.values(db.sessions).forEach((s) => broadcast(s)); aviso(); } }); // aviso(): las pantallas leen al instante la inscripción
 
@@ -1484,7 +1484,7 @@ app.get('/api/consola', requireAdmin, async (_req, res) => {
     const c = await lightApi.carteleraOf(v).catch(() => null);
     return {
       venue: v,
-      main: isMain ? { name: main.name, stage: db.stage || 'bingo', stageName: (db.stage || 'bingo') === 'bingo' && !bingoStarted(main) ? 'Sala abierta (QR para entrar)' : ((db.stage || 'bingo') === 'bingo' && temaMx(main) ? LOTERIA.NOMBRE : STAGE_NAMES[db.stage || 'bingo'] || db.stage), players: Object.keys(main.players || {}).length } : null,
+      main: isMain ? { name: main.name, stage: db.stage || 'bingo', stageName: (db.stage || 'bingo') === 'bingo' && !bingoStarted(main) ? 'Sala abierta (QR para entrar)' : ((db.stage || 'bingo') === 'bingo' && temaMx(main) ? LOTERIA.NOMBRE : db.stage === 'rueda' && temaMx(main) ? 'La Corona de Frida' : STAGE_NAMES[db.stage || 'bingo'] || db.stage), players: Object.keys(main.players || {}).length } : null,
       light: light.open ? { ...light, stageName: STAGE_NAMES[light.stage] || light.stage } : null,
       block: c ? { current: c.current, next: c.next, show: c.show } : null,
       karaoke: karaoke.nowOf(v),
@@ -1508,7 +1508,7 @@ agendaApi = require('./agenda.js')({ glosaHoy: (v) => lightApi.hoyOf(v), reloj: 
 const DRAW_GAMES = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; // El Gran Premio desde el 13 dic (Cote: «agregar a los juegos disponibles»)
 // Sala mexicana (sábados en Frida Kahlo; Cote, 31 dic: «tienen que ser dos juegos distintos»… «no me vayan a cambiar los
 // otros juegos»): con la temática mexicana elegida al crear la sala (s.tematica, la misma marca de la Lotería), «Manual»
-// suma El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad. Solo en Manual: el sorteo y la votación del
+// suma La Corona de Frida, el Festival del Despecho y La Hora de la Verdad. Solo en Manual: el sorteo y la votación del
 // juego siguen con DRAW_GAMES, sin cambios. Sin la temática, nada cambia.
 const MX_GAMES = ['roskofrida', 'despecho', 'verdad'];
 const salaMx = () => Object.values(db.sessions).some((s) => s.tematica === 'mexicana');
@@ -1517,7 +1517,7 @@ const salaMx = () => Object.values(db.sessions).some((s) => s.tematica === 'mexi
 // (drawGames); sin la temática, DRAW_GAMES de siempre
 const MX_FUERA = ['rosco', 'festival', 'desafio', 'carrera'];
 // Cote, 31 dic: «Sí, suma los tres»: en la sala mexicana, el sorteo y la votación ofrecen cinco juegos: la Lotería Enchilada,
-// El objeto más extraño, El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad
+// El objeto más extraño, La Corona de Frida, el Festival del Despecho y La Hora de la Verdad
 const drawGames = () => (salaMx() ? [...DRAW_GAMES.filter((x) => !MX_FUERA.includes(x)), ...MX_GAMES] : DRAW_GAMES);
 db.gameDraw ||= { played: [], last: null };
 if (!db.gameDraw.rule2) { db.gameDraw.played = db.gameDraw.last ? [db.gameDraw.last.game] : []; db.gameDraw.rule2 = true; }
@@ -1622,7 +1622,7 @@ app.post('/api/gamedraw/free', requireAdmin, (req, res) => {
   const game = String((req.body || {}).game);
   if (!drawGames().includes(game) && !(MX_GAMES.includes(game) && salaMx())) return fail(res, 400, 'Juego no válido');
   salirDe(game); // las partidas a medias de los otros juegos se borran (el panel ya preguntó)
-  // Sala mexicana (31 dic): El Rosko de Frida es el sorteo de concursantes de El Rosko con la marca de Frida; el Festival del
+  // Sala mexicana (31 dic): La Corona de Frida es el sorteo de concursantes de El Rosko con la marca de Frida; el Festival del
   // Despecho, un Festival con su variante; La Hora de la Verdad, su propio juego
   if (game === 'roskofrida') { if (!roscoRef.inPlay()) { raffleApi.fresh(); db.roskoFrida = true; } }
   if (game === 'despecho') { startContest('despecho'); setStage('voto'); }
@@ -1893,10 +1893,10 @@ const cartonInfo = () => {
   } else if (st === 'rueda') {
     out.title = 'El Rosko';
     const w = Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0];
-    if (w && w.frida && w.name) out.title = w.name; // El Rosko de Frida (sala mexicana, 31 dic)
+    if (w && w.frida && w.name) out.title = w.name; // La Corona de Frida (sala mexicana; antes «La Corona de Frida»)
     if (w) {
       const c = w.players[w.turn];
-      out.big = c ? c.name : 'El Rosko'; out.small = c ? 'Es el turno de' : '';
+      out.big = c ? c.name : out.title; out.small = c ? 'Es el turno de' : '';
       for (const x of w.players) out.lines.push(`${x.name}: ${x.status.filter((y) => y === 'hit').length} aciertos · ${Math.ceil(Math.max(0, x.remainingMs) / 1000)} s`);
     }
   } else if (st === 'voto') {
