@@ -91,6 +91,9 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       toReveal: s.phase === 'results' ? Math.max(0, s.rank.length - 2 - s.revealed) : 0,
       final: s.final ? { players: finalists(), open: !!s.final.open, closed: !!s.final.closed, drum: !!s.final.drum } : null,
       tie: s.phase === 'winner' && s.tie ? s.tie : null, // empate en la gran final: por qué ganó
+      // el tequilazo para el público (sala mexicana; Cote, 1 ene): el sorteo hecho, o si se puede hacer y entre cuántos
+      trago: s.trago && s.phase === 'winner' ? { at: s.trago.at, ms: s.trago.ms, pool: s.trago.pool, winner: s.trago.winner, place: s.trago.place, n: s.trago.n, of: s.trago.of, todas: s.trago.todas, entre: s.trago.entre } : null,
+      tragoPuede: tragoOn(s) && !s.trago ? (({ of, max, todas, tokens }) => (tokens.length ? { entre: tokens.length, n: max, of, todas } : null))(tragoPool(s)) : null,
       winner: s.phase === 'winner' && s.winner ? { no: no(by(s.winner)), name: by(s.winner).name, place: placeOf(by(s.winner).name), thing: by(s.winner).thing || '', ...(karaoke() ? scoreOf(by(s.winner)) : { score: null }) } : null, winAt: s.winAt || 0,
       second: s.phase === 'winner' && karaoke() && s.rank[1] && by(s.rank[1]) ? { no: no(by(s.rank[1])), name: by(s.rank[1]).name, place: placeOf(by(s.rank[1]).name), thing: by(s.rank[1]).thing || '', ...scoreOf(by(s.rank[1])) } : null,
     };
@@ -105,6 +108,7 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
       out.mine = s.final && (s.final.open || s.final.closed) ? s.final.votes[token] || null : s.open ? (by(s.open).votes[token] || null) : null;
       const own = s.players.find((p) => p.by === token); // si esta persona se inscribió para participar
       out.me = own ? { no: no(own), thing: own.thing || '' } : null;
+      out.tragoMe = !!(s.trago && s.phase === 'winner' && s.trago.token === token); // ganó el tequilazo (su celular le avisa)
     }
     res.json(out);
   });
@@ -359,6 +363,36 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
     reset: (s) => { db.vote = blank(s.mode, s.variante); return null; }, // el concurso nuevo es del mismo tipo (también el Festival del Despecho)
   };
 
+  // Un tequilazo para el público (Cote, 1 ene: «siempre que hayan juegos con votación del público y que requieran varias
+  // votaciones, entre todas las personas que participen de todas las votaciones, al final hacemos un sorteo entre todo el
+  // público y le regalamos un trago. un tequilazo, no sé.»). Por ahora solo en la sala mexicana. Con el ganador del concurso ya
+  // anunciado se sortea a una persona entre quienes votaron en todas las votaciones (la nota de cada participante y, en El objeto
+  // más extraño, la gran final). Los participantes del concurso no entran (no pueden votar por sí mismos). Si nadie votó en todas,
+  // entre quienes votaron en más; si nadie votó, no hay sorteo.
+  const TRAGO_MS = 5000; // lo que gira la tómbola en pantalla
+  const nombreDe = (token) => { for (const ss of Object.values(db.sessions || {})) { const pl = (ss.players || {})[token]; if (pl) return pl.name; } return ''; };
+  const tragoPool = (s) => {
+    const rondas = s.players.filter((p) => p.done).map((p) => p.votes || {});
+    if (s.mode !== 'karaoke' && s.final && s.final.closed) rondas.push(s.final.votes || {});
+    const fuera = new Set(s.players.map((p) => p.by).filter(Boolean)); // los participantes del concurso no entran
+    const n = {};
+    for (const r of rondas) for (const t of Object.keys(r)) if (!fuera.has(t) && nombreDe(t)) n[t] = (n[t] || 0) + 1;
+    const max = Math.max(0, ...Object.values(n));
+    return { of: rondas.length, max, todas: max > 0 && max === rondas.length, tokens: max ? Object.keys(n).filter((t) => n[t] === max) : [] };
+  };
+  const tragoOn = (s) => salaMx() && s.phase === 'winner' && !!s.winner;
+  actions.trago = (s) => {
+    if (!tragoOn(s)) return salaMx() ? 'Primero revela al ganador del concurso' : 'El tequilazo es solo en la sala mexicana';
+    if (s.trago) return 'El tequilazo ya se sorteó';
+    const P = tragoPool(s);
+    if (!P.tokens.length) return 'Nadie votó: no hay a quién sortear';
+    const tok = P.tokens[crypto.randomInt(P.tokens.length)]; const name = nombreDe(tok);
+    const pool = P.tokens.map(nombreDe); for (let i = pool.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    s.trago = { at: Date.now(), ms: TRAGO_MS, pool: pool.slice(0, 60), winner: name, token: tok, place: placeOf(name), n: P.max, of: P.of, todas: P.todas, entre: P.tokens.length };
+    require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', TRAGO_MS); // luces
+    setTimeout(() => { if (v().trago && v().trago.at === s.trago.at) changed(); }, TRAGO_MS + 50).unref(); // al salir el nombre, los celulares se enteran
+    return null;
+  };
   app.post('/api/vote/host', requireAdmin, (req, res) => {
     const b = req.body || {};
     const run = actions[String(b.action)];

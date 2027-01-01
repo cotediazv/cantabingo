@@ -71,7 +71,7 @@
       const box = $('#vc-body');
       if (!box || !st) return;
       setClock(st);
-      const sig = JSON.stringify([st.mode, st.title, st.max, st.phase, st.signup, st.players, st.open, st.onstage, st.counts, st.places, st.next, st.final, st.tally, st.winner, st.tie, st.sample, st.overflow]);
+      const sig = JSON.stringify([st.mode, st.title, st.max, st.phase, st.signup, st.players, st.open, st.onstage, st.counts, st.places, st.next, st.final, st.tally, st.winner, st.tie, st.sample, st.overflow, st.trago, st.tragoPuede]);
       if (sig === last) return;
       last = sig;
       if (document.activeElement !== $('#vc-title')) $('#vc-title').value = st.title;
@@ -159,11 +159,21 @@
       $('#vc-panel').hidden = st.phase === 'winner';
       // Pedido de Cote (21 nov): con el ganador anunciado, su nombre y su nota grandes para anunciarlo
       const vw = $('#vc-win');
-      const vwKey = st.phase === 'winner' && st.winner ? JSON.stringify([st.winner, st.second, st.tie]) : '';
+      const tg = st.trago; // el fin de la tómbola, en la hora de este equipo
+      const tgEnd = !tg ? 0 : window.__tgEnd && window.__tgEnd.at === tg.at ? window.__tgEnd.end : (window.__tgEnd = { at: tg.at, end: Date.now() + tg.ms - (st.now - tg.at) }).end;
+      const tgOut = !!tg && Date.now() >= tgEnd; // ya salió el nombre en pantalla
+      if (tg && !tgOut) { clearTimeout(window.__tgT); window.__tgT = setTimeout(() => { last = ''; paint(); }, tgEnd - Date.now() + 250); }
+      const vwKey = st.phase === 'winner' && st.winner ? JSON.stringify([st.winner, st.second, st.tie, st.tragoPuede, tg ? tg.at : 0, tgOut]) : '';
       if (vw && vw.dataset.k !== vwKey) {
         vw.dataset.k = vwKey;
         vw.hidden = !vwKey;
-        vw.innerHTML = vwKey ? window.annHtml(`🏆 Ganó ${title(st)}`, [st.winner.name], [st.winner.thing || '', isK(st) && st.winner.score != null ? `Nota ${note(st.winner.score, st.winner.dec)}` : '',
+        // Un tequilazo para el público (sala mexicana; Cote, 1 ene: «al final hacemos un sorteo entre todo el público y le
+        // regalamos un trago. un tequilazo»): el botón verde y, ya sorteado, «📣 Para anunciar» con el nombre
+        const tp = st.tragoPuede;
+        const tragoHtml = tg ? (tgOut ? window.annHtml('🍹 Un tequilazo para el público', [tg.winner], [tg.place ? `📍 ${tg.place}` : '', tg.todas ? `Votó en las ${tg.of} votaciones` : `Votó en ${tg.n} de ${tg.of} votaciones (nadie votó en todas)`, 'Que se acerque a nuestro escenario'])
+          : window.annHtml('🍹 Un tequilazo para el público', [], ['🎲 Sorteando en pantalla…']))
+          : tp ? `<button class="primary big paso" data-act="trago">🍹 Sortear un tequilazo entre los que votaron en todas</button><p class="muted small vc-trago">${tp.todas ? `${tp.entre === 1 ? '1 persona votó' : `${tp.entre} personas votaron`} en las ${tp.of} votaciones.` : `Nadie votó en las ${tp.of} votaciones: se sortea entre ${tp.entre === 1 ? 'la persona que votó' : `las ${tp.entre} que votaron`} en más (${tp.n} de ${tp.of}).`} Los participantes no entran.</p>` : '';
+        vw.innerHTML = vwKey ? tragoHtml + window.annHtml(`🏆 Ganó ${title(st)}`, [st.winner.name], [st.winner.thing || '', isK(st) && st.winner.score != null ? `Nota ${note(st.winner.score, st.winner.dec)}` : '',
           st.second ? `2.º lugar: ${st.second.name} · nota ${note(st.second.score, st.second.dec)}` : '', st.tie ? `${st.tie.title}. ${st.tie.why}` : '']) : '';
       }
       window.setNavFold((st.signup || st.players.length > 0) && st.phase !== 'winner');
@@ -176,6 +186,7 @@
       if (b.dataset.act === 'reset') { if (await act('reset')) await ensureMode(); return; }
       act(b.dataset.act, { id: b.dataset.id, on: !!b.dataset.on, mode: b.dataset.mode });
     };
+    $('#vc-win').onclick = (e) => { const b = e.target.closest('[data-act="trago"]'); if (b && !b.disabled) { b.disabled = true; act('trago'); } }; // 🍹 el tequilazo (sala mexicana)
     $('#vc-body').onchange = (e) => { if (e.target.id === 'vc-max') act('max', { max: e.target.value }); };
     $('#vc-title').onchange = (e) => act('title', { title: e.target.value });
     $('#vc-reset').onclick = () => { if (window.confirm('¿Borrar este concurso y empezar uno nuevo?')) act('reset'); };
@@ -199,12 +210,18 @@
       const st = await api('GET', `/api/vote?sid=${encodeURIComponent(sid)}&token=${encodeURIComponent(token)}`).catch(() => null);
       if (!st || !box || box.hidden) return;
       setClock(st);
-      const sig = JSON.stringify([st.rev, st.mine, st.me]);
+      const sig = JSON.stringify([st.rev, st.mine, st.me, st.tragoMe, st.trago ? st.now - st.trago.at >= st.trago.ms : 0]);
       if (sig === shown) return;
       shown = sig;
       const head = `<div class="pvote-head"><b>${icon(st)} ${esc(title(st))}</b></div>`;
       let body;
-      if (st.phase === 'winner') body = `<div class="pvote-win">🏆 ${badge('1.º')}${esc(st.winner.name)}${thing(st.winner)}<small>¡Ganó ${esc(title(st))}!</small>${st.tie ? `<small class="pvote-tie">${esc(st.tie.title)}. ${esc(st.tie.why)}.</small>` : ''}</div>`;
+      // el tequilazo para el público (sala mexicana; Cote, 1 ene): mientras gira, «mira la pantalla»; después, a quien ganó se le avisa
+      const tg = st.phase === 'winner' && st.trago; const tgOut = tg && st.now - tg.at >= tg.ms;
+      const tragoP = !tg ? '' : !tgOut ? '<p class="pvote-wait vtg-wait">🍹 Sorteamos un tequilazo entre los que votaron en todas.<br>¡Mira la pantalla!</p>'
+        : st.tragoMe ? `<div class="pvote-in vtg-me">🍹 ¡Ganaste un tequilazo!<small>Votaste en ${tg.todas ? 'todas las votaciones' : `${tg.n} de ${tg.of} votaciones`}. Acércate a nuestro escenario</small></div>`
+          : `<p class="pvote-ask vtg-otro">🍹 Un tequilazo para<b>${esc(tg.winner)}</b></p>`;
+      if (tg && !tgOut) setTimeout(() => { shown = ''; }, Math.max(0, tg.ms - (st.now - tg.at)) + 100); // al salir el nombre, se vuelve a dibujar
+      if (st.phase === 'winner') body = tragoP + `<div class="pvote-win">🏆 ${badge('1.º')}${esc(st.winner.name)}${thing(st.winner)}<small>¡Ganó ${esc(title(st))}!</small>${st.tie ? `<small class="pvote-tie">${esc(st.tie.title)}. ${esc(st.tie.why)}.</small>` : ''}</div>`;
       else if (st.phase === 'final' && st.final.drum) body = '<p class="pvote-wait">🥁 ¡Redoble de tambores!<br>Mira la pantalla para conocer al ganador.</p>';
       else if (st.phase === 'final' && st.final.open) {
         body = `<p class="pvote-ask">Gran final<b>¿Quién quieres que gane?</b></p>
@@ -307,6 +324,7 @@
       if (!alive || !st) return;
       setClock(st);
       voteRoll(st);
+      tragoShow(st);
       const celebrating = st.winner && st.now - st.winAt < CELEBRATE_MS;
       const s = JSON.stringify([st.rev, celebrating]);
       if (s === last) return;
@@ -316,7 +334,44 @@
     };
     tick();
     const timer = setInterval(tick, 1000);
-    return () => { alive = false; clearInterval(timer); };
+    return () => { alive = false; clearInterval(timer); const tgEl = document.getElementById('vtrago'); if (tgEl) tgEl.remove(); tgKey = ''; document.body.classList.remove('vtg-on'); };
+  };
+  // Un tequilazo para el público (sala mexicana; Cote, 1 ene): la tómbola de siempre (con su sonido) y después, unos 20 s, el
+  // nombre de quien se lo ganó, con su lugar, encima de la pantalla del ganador (tablero y GC)
+  const TRAGO_VER_MS = 20000;
+  let tgKey = '';
+  const tragoShow = (st) => {
+    const tg = st.phase === 'winner' && st.trago; const since = tg ? st.now - tg.at : 0;
+    const gc = document.body.classList.contains('obs');
+    if (tg && since < tg.ms) {
+      const had = document.getElementById('vroll');
+      window.drawRollShow({ at: tg.at, ms: tg.ms, pool: tg.pool, picks: [tg.winner] }, { now: st.now, venue: st.venue, head: `${title(st)} · Un tequilazo para el público`, ask: '🍹 ¿Quién se gana un tequilazo?' });
+      const vr = document.getElementById('vroll');
+      if (gc && vr && vr !== had) { vr.classList.add('vr-trago'); franja(vr.querySelector('.vr-card')); } // en el GC, abajo (Cote, 1 ene: «ya no más sobre las cabezas»)
+    }
+    const on = tg && since >= tg.ms - 300 && since < tg.ms + TRAGO_VER_MS;
+    const key = on ? `${tg.at}` : '';
+    let el = document.getElementById('vtrago');
+    // en el GC, mientras se ve la tómbola o el nombre, la franja de abajo se reemplaza (no se ven las dos)
+    document.body.classList.toggle('vtg-on', !!(gc && tg && since < tg.ms + TRAGO_VER_MS));
+    if (!key) { if (el) el.remove(); tgKey = ''; return; }
+    if (el && key === tgKey) return;
+    tgKey = key;
+    if (!el) { el = document.createElement('div'); el.id = 'vtrago'; document.body.appendChild(el); }
+    el.className = `th-${st.venue}${gc ? ' vtg-gc' : ''}`;
+    el.innerHTML = `<div class="confetti">${confetti()}</div><div class="vtg-card"><small class="vtg-t">${esc(title(st))} · Un tequilazo para el público</small><span class="vtg-ico">🍹</span>
+      <b class="vtg-name">${esc(tg.winner)}</b>${tg.place ? `<span class="vtg-place">${window.placeTag ? window.placeTag(tg.place) : esc(tg.place)}</span>` : ''}
+      <span class="vtg-sub">${tg.todas ? `Votó en las ${tg.of} votaciones` : `Votó en ${tg.n} de ${tg.of} votaciones`}</span></div>`;
+    if (gc) franja(el.querySelector('.vtg-card'));
+    const nm = el.querySelector('.vtg-name'); if (nm && window.fitOneLine) window.fitOneLine(nm, 24);
+  };
+  // En el GC de OBS la tómbola y el nombre van abajo, justo donde está la franja del GC (sin tapar el QR ni los logos y con la
+  // parte alta y media libre para la cámara; Cote, 1 ene: «si tengo una cámara mostrando personas, no le podéis poner un nombre
+  // encima»). Se mide la franja; si no está, la hoja de estilos deja la tarjeta abajo con las mismas medidas.
+  const franja = (card) => {
+    const bar = document.querySelector('#vg .vg-bar'); const r = bar && bar.getBoundingClientRect();
+    if (!card || !r || !r.height) return;
+    Object.assign(card.style, { position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, bottom: 'auto', right: 'auto' });
   };
   const confetti = () => {
     const colors = ['#ffc400', '#0a9a94', '#ff7a1a', '#2338a8', '#56b04c', '#e8262e', '#ffffff'];
