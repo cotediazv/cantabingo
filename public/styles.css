@@ -5591,3 +5591,20 @@ body.obs #vroll.vr-trago li::before { content: ""; }
 #vtrago.vtg-gc .vtg-name { grid-column: 2; grid-row: 2; max-width: 100%; font-size: 8vh; }
 #vtrago.vtg-gc .vtg-place { grid-column: 3; grid-row: 2; justify-self: end; align-self: start; }
 #vtrago.vtg-gc .vtg-sub { grid-column: 3; grid-row: 1; justify-self: end; font-size: 3vh; white-space: nowrap; }
+
+/* La tómbola de los inscritos en el GC de OBS, abajo (revisión de la noche, 2 ene; Cote: «ya no más sobre las cabezas»; «Ordenado,
+   siempre ordenado»): en el lugar de la franja del GC (vote-ui.js la mide: window.vrAbajo); arriba el título en una línea y abajo
+   los nombres en una fila, enteros (se achican si no caben). Arriba y al medio queda libre para la cámara. El tablero sigue con la
+   tarjeta al centro. */
+body.obs #vroll.vr-abajo { display: block; }
+body.obs #vroll.vr-abajo .vr-card { position: fixed; left: 2.8vw; right: 17vw; bottom: 6vh; height: 16vh; min-width: 0; max-width: none; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 1vh; padding: 1vh 2.4vh; overflow: hidden; text-align: left; }
+body.obs #vroll.vr-abajo small { display: inline; font-size: 1.8vh; white-space: nowrap; }
+body.obs #vroll.vr-abajo b { display: block; margin: 0; font-size: 3.6vh; line-height: 1.05; white-space: nowrap; }
+body.obs #vroll.vr-abajo ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1vh; }
+body.obs #vroll.vr-abajo li { padding: .9vh 1.2vh; font-size: 3.4vh; text-align: center; white-space: nowrap; overflow: hidden; }
+html.mx body.obs #vroll.vr-abajo .vr-card { padding-top: 1vh; background: linear-gradient(180deg, #3d1544, #2a0f2e); border-top: .6vh solid #e4007c; }
+/* El ganador de El Rosko y La Corona en grande en el GC (6 s): los logos de arriba no se montan sobre la tarjeta (revisión de la noche) */
+body.rk-wingrande #venue-mark { display: none !important; }
+/* El ganador del tequilazo en el GC (revisión de la noche): con un nombre largo, «Votó en las 3 votaciones» quedaba cortado a la
+   derecha; el nombre toma el espacio que sobra y se achica (fitOneLine), la frase queda entera */
+#vtrago.vtg-gc .vtg-card { grid-template-columns: auto minmax(0, 1fr) auto; }

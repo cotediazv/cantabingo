@@ -453,18 +453,23 @@
     const stopClocks = startClocks(() => st);
     const WIN_HOLD_MS = 15000;
     let winTimer = null;
-    const leave = () => { document.body.classList.remove('corona-on'); clearTimeout(crT); removeEventListener('resize', crFit); const pw = $('#pw'); if (pw) pw.classList.remove('pw-idle'); rankV.hide(); clearTimeout(shrinkTimer); clearTimeout(tickTimer); clearTimeout(winTimer); document.body.classList.remove('wheel-screen', 'obs'); };
+    const leave = () => { document.body.classList.remove('corona-on', 'rk-wingrande'); clearTimeout(crT); removeEventListener('resize', crFit); const pw = $('#pw'); if (pw) pw.classList.remove('pw-idle'); rankV.hide(); clearTimeout(shrinkTimer); clearTimeout(tickTimer); clearTimeout(winTimer); document.body.classList.remove('wheel-screen', 'obs'); };
     // Efectos de sonido del tablero del DJ: acierto, fallo, paso y ganador
     let heard = null;
+    let celebrado = 0; // La Corona: el aviso «completó La Corona de Frida» que ya sonó
     const soundFor = (s) => {
       const sum = (what) => s.players.reduce((n, c) => n + c.status.filter((x) => x === what).length, 0);
       const now = { hit: sum('hit'), miss: sum('miss'), pass: sum('pass'), win: !!s.winner };
       const was = heard;
       heard = now;
       if (!was || !sfx.aqui()) return; // el primer estado no suena; suena en el tablero y en el GC (Cote, 1 ene)
-      const gc = !document.body.classList.contains('full'); // en el GC el fallo y el paso ya suenan con su aviso (scheduleFlash): no dos veces
+      const gc = !document.body.classList.contains('full') && !s.frida; // en el GC de El Rosko el fallo y el paso ya suenan con su aviso (scheduleFlash): no dos veces; La Corona no tiene ese aviso, así que suenan aquí (revisión de la noche: en el GC no sonaban)
       const name = now.win && !was.win ? 'win' : now.hit > was.hit ? 'hit' : gc ? '' : now.miss > was.miss ? 'miss' : now.pass > was.pass ? 'pass' : '';
       if (name) { sfx.played.push(name); sfx.play(name); }
+      // La Corona: completó las cinco letras (Cote, 2 ene: «tienes que hacer una celebración, tirar papelitos»): con los papelitos,
+      // el «ta-dá» de celebración, después de la campanita del acierto (revisión de la noche: no tenía sonido propio)
+      const av = s.aviso && s.aviso.kind === 'corona' ? s.aviso.at : 0;
+      if (av && av !== celebrado) { celebrado = av; setTimeout(() => { sfx.played.push('tada'); sfx.play('tada'); }, 450); }
     };
     // Reloj sonoro del tablero del DJ: tic-tac mientras corre el tiempo, cada vez más rápido,
     // y una alarma cuando se agota.
@@ -714,6 +719,7 @@
     addEventListener('resize', crFit);
     const onWheel = (s) => {
       st = s;
+      if (!s.winner || s.rank || s.crowdWinner || s.crowdPodium) document.body.classList.remove('rk-wingrande');
       // La Corona de Frida: su diseño propio en el GC y en el tablero horizontal (el tablero vertical sigue con el ranking)
       const fullNow = document.body.classList.contains('full');
       const corona = st.frida && !st.winner && !st.crowdWinner && !st.crowdPodium && !(kind === 'rueda' && fullNow && innerHeight > innerWidth);
@@ -813,6 +819,7 @@
         // En OBS la pantalla completa dura 6 s; después baja sola al cartel, aunque el animador no haya aceptado aún
         const sinceWin = st.now - (st.wonAt || st.now);
         const low = kind === 'obs' && !full && sinceWin >= 6000; // el ganador ya no se acepta (Cote, 27 nov): siempre 6 s en grande
+        document.body.classList.toggle('rk-wingrande', kind === 'obs' && !full && !low); // los logos de arriba no se montan sobre la tarjeta grande (revisión de la noche)
         clearTimeout(shrinkTimer);
         if (kind === 'obs' && !full && !low) shrinkTimer = setTimeout(() => onWheel({ ...st, now: st.now + (6000 - sinceWin) + 50 }), 6000 - sinceWin + 50);
         // A los 15 s de aceptar al ganador se retira todo: OBS queda limpio y el tablero del DJ pasa al QR

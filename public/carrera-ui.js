@@ -1609,6 +1609,7 @@
     const el = document.createElement('div'); el.id = 'vroll'; el.className = `th-${st.venue} ${full ? 'vr-full' : 'vr-gc'}`;
     el.innerHTML = `<div class="vr-card"><small>${esc(nm())} · ${esc(r.t || 'Sorteo de pilotos')}</small><b>${window.sinEmoji ? window.sinEmoji('🎲 ¿Quiénes corren?') : '🎲 ¿Quiénes corren?'}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
     document.body.appendChild(el); document.body.classList.add('vroll-on');
+    if (!full && window.vrAbajo) window.vrAbajo(el); // en el GC, abajo, nunca sobre las cabezas (revisión de la noche, 2 ene)
     const snd = typeof sfx !== 'undefined' && sfx.aqui(full) && !/[?&]mudo=1/.test(location.search) && sfx.tombola; // el tablero y el GC (Cote, 1 ene)
     if (snd) { sfx.unlock(); sfx.tombola(true); } // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
     const lis = el.querySelectorAll('li');

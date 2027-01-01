@@ -415,7 +415,7 @@ function speak(text) {
 function subscribe(sid, onState, onGone, asAdmin = false, token = '') {
   const query = asAdmin ? `?admin=${encodeURIComponent(store.get('adminToken') || '')}` : token ? `?token=${encodeURIComponent(token)}` : '';
   const es = window.liveES(`/api/sessions/${sid}/events${query}`,
-    (e) => { const st = JSON.parse(e.data); if (st.closed) { es.close(); onGone(); } else { window.marcaMx(st.tematica === 'mexicana'); onState(st); if (!asAdmin) window.figSplash(st); } }, // sala mexicana: su estética (31 dic)
+    (e) => { const st = JSON.parse(e.data); if (st.closed) { es.close(); onGone(); } else { window.marcaMx(st.tematica === 'mexicana'); onState(st); if (!asAdmin) { window.figSplash(st); window.figYa(st); window.lotSonido(st); } } }, // sala mexicana: su estética (31 dic)
     () => { fetch(`/api/sessions/${sid}`).then((r) => { if (r.status === 404) { es.close(); onGone(); } }).catch(() => {}); });
   return () => es.close();
 }
@@ -439,11 +439,12 @@ window.figSplash = (st, again) => {
   }
   const left = again ? FIG_MS : FIG_MS - ((st.now || Date.now()) - st.figAt);
   if (left < 600) return;
+  if (again && (window.__bingoN || 0) > (st.drawn || []).length) return; // mientras esperaba la cortina ya salió una carta: no tapa el juego
   window.__figShown = st.figAt;
   window.__figLast = st;
   const grid = (m) => figCells(st, m);
   const el = document.createElement('div');
-  el.id = 'figsplash'; el.className = `th-${st.theme || 'frida'}${temaMx(st) ? ' fs-mx4' : ''}`;
+  el.id = 'figsplash'; el.className = `th-${st.theme || 'frida'}${temaMx(st) ? ' fs-mx4' : ''}`; el.dataset.n = String((st.drawn || []).length);
   el.innerHTML = `<div class="fs-card"><small>${window.bx('La figura de este bingo', temaMx(st))}</small><div class="fs-grid">${grid(P.variants[0])}</div><b>${esc(P.name)}</b></div>`;
   document.body.appendChild(el);
   let k = 0;
@@ -451,6 +452,32 @@ window.figSplash = (st, again) => {
   setTimeout(() => { el.classList.add('fs-out'); }, left - 400);
   setTimeout(() => { clearInterval(t); el.remove(); }, left);
 };
+// La figura en grande no tapa el juego (revisión de la noche, 2 ene): si sale una carta o un número mientras la figura está en
+// pantalla (en el GC la figura espera a que pase la cortina de KRB Stage, y el animador ya puede estar sacando cartas), la figura
+// se va y se ve la carta que cae. Antes la figura volvía a tapar el GC de la Lotería con la carta ya cayendo.
+window.figYa = (st) => {
+  const n = (st && st.drawn ? st.drawn.length : 0); window.__bingoN = n;
+  const fs = document.getElementById('figsplash');
+  if (!fs || !(n > Number(fs.dataset.n || 0)) || fs.classList.contains('fs-out')) return;
+  fs.classList.add('fs-out'); setTimeout(() => fs.remove(), 400);
+};
+// Sonidos de la Lotería Enchilada (revisión de la noche, 2 ene: «ponle sonidos a lo que creas que falte»): el tablero no sonaba
+// con cada carta (el GC ya tiene el remolino y la moneda de la carta que cae, Cote 2 ene: esos quedan solo en el GC) y ni el
+// tablero ni el GC sonaban al salir «¡Lotería!». Ahora: en el tablero, la moneda con cada carta nueva; en el tablero y el GC, la
+// fanfarria de ganador cuando aparece «¡Lotería!». Solo en la sala mexicana (el bingo de las salas normales queda igual). El
+// primer estado no suena (pantalla recién abierta a mitad de juego).
+window.lotSonido = (() => {
+  let visto = null;
+  return (st) => {
+    if (!st || st.tematica !== 'mexicana' || typeof sfx === 'undefined') return;
+    const now = { round: st.round, n: (st.drawn || []).length, win: !!st.celebrate };
+    const was = visto; visto = now;
+    if (!was || was.round !== now.round || !sfx.aqui()) return;
+    const full = document.body.classList.contains('full');
+    if (now.win && !was.win) { sfx.played.push('win'); sfx.play('win'); return; }
+    if (full && now.n > was.n && !now.win) { sfx.played.push('moneda'); sfx.play('moneda'); }
+  };
+})();
 // Enlaces fijos: siempre llevan a la sesión activa, así el QR no cambia de una partida a otra
 // La sala se llama «Tarde de juegos» / «Noche de juegos» (orden 15, 28 nov; antes «Los Juegos de Frida»); dentro del bingo,
 // el juego sigue llamándose «El Bingo de Frida»: se arma con el local de la sala (theme), no con su nombre

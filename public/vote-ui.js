@@ -16,6 +16,16 @@
     ['img/loteria/relleno/guitarra.webp', 1, 53, 12, -12], ['img/loteria/43.webp', 15, 48, 17, -6], ['img/loteria/47.webp', 35, 53, 17, 7], ['img/loteria/25.webp', 55, 47, 17, -8], ['img/loteria/34.webp', 75, 52, 17, 5]];
   const collageHTML = (s) => `<div class="oc-wall">${OC.map(([src, x, y, w, r], i) => `<img class="oc-i" src="${src}" alt="" style="--x:${x}%;--y:${y}%;--w:${w}%;--r:${r}deg;--d0:${(i * 0.09).toFixed(2)}s;--d:${(0.6 + (i % 5) * 0.35).toFixed(2)}s;--t:${(2.6 + (i % 3) * 0.5).toFixed(1)}s">`).join('')}</div>
     <b class="oc-cap">${esc(s.main)}</b><span class="oc-sub">${esc(s.sub)}</span>`;
+  // La gran final: los dos nombres enteros, cada uno en su línea, y la frase; la letra se achica hasta que quepan a lo ancho y a lo
+  // alto (GC: fitDuel, contra la franja; tablero: contra su recuadro). Revisión de la noche, 2 ene: en el tablero un nombre largo
+  // ocupaba tres líneas y el segundo nombre quedaba cortado abajo.
+  window.fitDuelEl = (d, limH) => {
+    if (!d || !d.isConnected) return;
+    const main = d.parentElement; d.style.fontSize = '';
+    let f = parseFloat(getComputedStyle(d).fontSize) || 40;
+    const over = () => d.scrollWidth > d.clientWidth + 1 || main.scrollHeight > Math.min(main.clientHeight, limH ? limH() : Infinity) + 1 || Array.prototype.some.call(d.querySelectorAll('.vd-n'), (x) => x.offsetWidth > d.clientWidth + 1);
+    for (let i = 0; i < 60 && over() && f > 10; i++) { f *= 0.95; d.style.fontSize = `${f.toFixed(1)}px`; }
+  };
   const versus = (st) => st.final.players.map((p) => `<i class="vd-n">${esc(p.name)}</i>`).join(' <em>vs</em> '); // cada nombre en su recuadro (así se mide entero)
   const CELEBRATE_MS = 6000;
   // Reloj del llamado a participar: cada pantalla lo lleva con su propia hora, a partir de lo que dice el servidor
@@ -104,7 +114,7 @@
         if (rolling) step = '<button class="primary big paso" disabled>🎲 Sorteando en pantalla…</button>'; // la tómbola sigue girando: no se sube a nadie todavía
         else if (st.open && isK(st)) step = `${who(st.open, `🎤 Cantando · 🗳️ votación abierta · ${st.counts[st.open.id] || 0} votos`)}<button class="primary big paso" data-act="close">🏁 Terminó la canción · Terminar votación</button>`; // El Festival (Cote, 23 nov): se vota durante la canción, sin tiempo
         else if (st.open) step = `${who(st.open, `🗳️ Votación abierta · <span class="v-clock">${clockText()}</span> · ${st.counts[st.open.id] || 0} votos`)}<button class="primary big paso" data-act="close">Cerrar votación</button>`;
-        else if (st.signup) step = `<div class="vc-signup on barra-abajo"><p><b>📲 Inscripciones abiertas · <span class="v-clock">${clockText()}</span></b></p><button data-act="signup">Cerrar</button></div>`;
+        else if (st.signup) step = `<div class="vc-signup on barra-abajo"><p><b>📲 Inscripciones abiertas · <span class="v-clock">${clockText()}</span> · ${st.players.length} ${st.players.length === 1 ? 'inscrito' : 'inscritos'}</b></p><button data-act="signup">Cerrar</button></div>`; // cuántos van, como en La Hora de la Verdad y El Rosko (revisión de la noche)
         else if (!st.players.length) step = '<button class="primary big paso" data-act="signup" data-on="1">📲 Abrir inscripciones</button>';
         else if (st.overflow) step = `<button class="primary big paso" data-act="draw">🎲 Sortear los ${st.max} que ${isK(st) ? 'cantan' : 'participan'} (se inscribieron ${st.players.length})</button>`;
         else if (next && isK(st)) step = `${st.onstage && st.onstage.id === next.id ? who(next, '🎤 En el escenario') : soon(voted ? 'Ya viene el siguiente participante' : 'Primer participante')}<button class="primary big paso" data-act="open" data-id="${next.id}">🎤 Iniciar participante</button>`; // un solo botón: parte la canción y la votación
@@ -300,6 +310,7 @@
     el.id = 'vroll'; el.className = `th-${st.venue} ${full ? 'vr-full' : 'vr-gc'}`;
     el.innerHTML = `<div class="vr-card"><small>${esc(o.head)}</small><b>${window.sinEmoji(o.ask)}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
     document.body.appendChild(el); document.body.classList.add('vroll-on');
+    if (!full && o.abajo !== false) window.vrAbajo(el); // en el GC, abajo, nunca sobre las cabezas (Cote, 2 ene; revisión de la noche)
     const snd = sfx.aqui(full) && !/[?&]mudo=1/.test(location.search); // el tablero y también el GC (Cote, 1 ene)
     if (snd) { sfx.unlock(); sfx.tombola(true); } // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
     const lis = el.querySelectorAll('li');
@@ -308,13 +319,27 @@
       // mientras gira, un nombre que ya salió no se repite en la fila que gira (consejo KRB, 26 dic)
       const out = r.picks.slice(0, k); const free = r.pool.filter((x) => !out.includes(x));
       lis.forEach((li, i) => {
-        if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; } } else if (i === k) { li.className = 'spin'; li.textContent = free[Math.floor(Math.random() * free.length)] || '·'; }
+        if (i < k) { if (!li.classList.contains('ok')) { li.classList.add('ok'); li.textContent = r.picks[i]; if (el.classList.contains('vr-abajo') || el.classList.contains('vr-trago')) window.fitOneLine(li, 10); } } else if (i === k) { li.className = 'spin'; li.textContent = free[Math.floor(Math.random() * free.length)] || '·'; if (el.classList.contains('vr-abajo') || el.classList.contains('vr-trago')) window.fitOneLine(li, 10); }
       });
       if (t >= r.ms) {
         clearInterval(spin); if (snd) { sfx.tombola(false); sfx.play('win'); }
         el.classList.add('vr-out'); document.body.classList.remove('vroll-on'); setTimeout(() => el.remove(), 450);
       }
     }, 70);
+  };
+  // La tómbola de los inscritos en el GC de OBS (revisión de la noche, 2 ene; Cote, 1 y 2 ene: «ya no más sobre las cabezas… si
+  // tengo una cámara mostrando personas, no le podéis poner un nombre encima»; «Ordenado, siempre ordenado»): en vez de la tarjeta
+  // al centro de la pantalla, va abajo, en el lugar de la franja del GC (la tarjeta de abajo del sorteo de concursantes o la
+  // franja del concurso), con los nombres en una fila; cada nombre entero, achicado si es largo. El tablero no cambia.
+  window.vrAbajo = (el) => {
+    if (!el || !document.body.classList.contains('obs')) return;
+    const bar = [...document.querySelectorAll('#rf-stage .rf-card, #vg .vg-bar')].find((x) => x.getBoundingClientRect().height > 0);
+    el.classList.add('vr-abajo');
+    const card = el.querySelector('.vr-card'); if (!card) return;
+    if (!bar) return; // sin franja a la vista: la medida fija de abajo (styles.css)
+    const r = bar.getBoundingClientRect();
+    Object.assign(card.style, { position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${Math.max(r.height, innerHeight * 0.16)}px`, bottom: 'auto', right: 'auto' });
+    if (r.height < innerHeight * 0.16) card.style.top = `${r.bottom - innerHeight * 0.16}px`;
   };
   const follow = (paint) => {
     let last = '';
@@ -345,7 +370,7 @@
     const gc = document.body.classList.contains('obs');
     if (tg && since < tg.ms) {
       const had = document.getElementById('vroll');
-      window.drawRollShow({ at: tg.at, ms: tg.ms, pool: tg.pool, picks: [tg.winner] }, { now: st.now, venue: st.venue, head: `${title(st)} · Un tequilazo para el público`, ask: '🍹 ¿Quién se gana un tequilazo?' });
+      window.drawRollShow({ at: tg.at, ms: tg.ms, pool: tg.pool, picks: [tg.winner] }, { now: st.now, venue: st.venue, head: `${title(st)} · Un tequilazo para el público`, ask: '🍹 ¿Quién se gana un tequilazo?', abajo: false });
       const vr = document.getElementById('vroll');
       if (gc && vr && vr !== had) { vr.classList.add('vr-trago'); franja(vr.querySelector('.vr-card')); } // en el GC, abajo (Cote, 1 ene: «ya no más sobre las cabezas»)
     }
@@ -445,7 +470,7 @@
       paint(st, first) {
         total = Math.max(5500, st.clockMs || 90000);
         if (st.clockUntil && st.clockUntil !== ticking) { ticking = st.clockUntil; tickLoop(); }
-        if (!st.clockUntil && ticking && clockLeft() > 700) { ticking = 0; clearTimeout(tickTimer); } // el animador las cerró antes de tiempo: sin bocinas
+        if (!st.clockUntil && ticking && clockLeft() > 700) { ticking = 0; clearTimeout(tickTimer); if ($(sel)) { sfx.played.push('chime'); sfx.play('chime'); } } // el animador las cerró antes de tiempo: sin bocinas, con la campanita de «cerrado» (revisión de la noche: antes quedaba en silencio)
         if (!$(sel)) return;
         // Sonidos: redoble al revelar un lugar y fanfarria al conocerse quién ganó
         const cue = st.phase === 'winner' ? 'win' : st.phase === 'final' && st.final && st.final.drum ? 'drum' : st.phase === 'results' && st.places.length ? `place${st.places.length}` : '';
@@ -467,13 +492,9 @@
     // La gran final (Cote, 2 ene: «Ojo en el GC al momento de hacer el desempate entre el primero y segundo»: los nombres largos en
     // tres líneas, uno cortado, y la frase cortada abajo): cada nombre en una línea y la letra se achica hasta que los dos nombres
     // y la frase quepan enteros en la franja («Ordenado, siempre ordenado»)
-    const fitDuel = () => {
-      const d = $('#vg .vg-main > b.vg-duel'); if (!d) return;
-      const main = d.parentElement; d.style.fontSize = '';
-      let f = parseFloat(getComputedStyle(d).fontSize) || 40;
-      const over = () => d.scrollWidth > d.clientWidth + 1 || main.scrollHeight > main.clientHeight + 1 || Array.prototype.some.call(d.querySelectorAll('.vd-n'), (x) => x.offsetWidth > d.clientWidth + 1);
-      for (let i = 0; i < 60 && over() && f > 10; i++) { f *= 0.95; d.style.fontSize = `${f.toFixed(1)}px`; }
-    };
+    // (revisión de la noche: también contra el alto de la franja, que es la que recorta; antes el primer nombre quedaba bajo el papel
+    // picado y «Votación cerrada» cortada abajo)
+    const fitDuel = () => { const d = $('#vg .vg-main > b.vg-duel'); const bar = d && d.closest('.vg-bar'); window.fitDuelEl(d, bar ? () => bar.clientHeight * 0.9 : null); };
     const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b:not(.vg-duel), #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); fitDuel(); };
     const snd = votoSonidos('#vg'); // los mismos sonidos del tablero (Cote, 1 ene)
     const stop = follow((st, celebrating, first) => {
@@ -532,7 +553,7 @@
           <div class="vf-qr">${qr(joinUrl())}<b>Escanea el código QR con tu celular</b></div>
           ${side ? `<div class="vf-list"><small>${st.phase === 'voting' ? 'Participantes' : 'Resultados'}</small>${side}</div>` : ''}
         </aside>`;
-      const fitAll = () => { if ($('#vf') === box) box.querySelectorAll('.vf-top > b, .vf-main > small, .vf-main > b, .vf-main > span, .vf-main > i').forEach((el) => window.fitOneLine(el)); }; // cada línea en su línea (el título también: «El Festival de Mercado Kennedy»)
+      const fitAll = () => { if ($('#vf') === box) { box.querySelectorAll('.vf-top > b, .vf-main > small, .vf-main > b:not(.vg-duel), .vf-main > span, .vf-main > i').forEach((el) => window.fitOneLine(el)); window.fitDuelEl(box.querySelector('.vf-main > b.vg-duel')); } }; // cada línea en su línea (el título también: «El Festival de Mercado Kennedy»)
       fitAll();
       whenFonts(fitAll);
     });

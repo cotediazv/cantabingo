@@ -353,3 +353,7 @@ html.t2 body.obs.wheel-screen .join-qr.bl .qr { width: 11vh; height: 11vh; }
 #pw .pw-aviso b { font-size: 1.2em; text-transform: uppercase; }
 #pw .pw-aviso span { font-size: .55em; font-weight: 700; }
 html.t2 #vg.rk-aviso .vg-main b { color: var(--t-foco, #ffc400); }
+/* Aviso «Se le acabó el tiempo a…» en el tablero (revisión de la noche, 2 ene): «Se le acabó el tiempo a» y «✔ correctas · ✘
+   incorrectas · ¡Felicitaciones!» quedaban de unos 16 px, muy chicos para leer en la tele; ahora más grandes */
+#pw .pw-aviso small { font-size: .78em; }
+#pw .pw-aviso span { font-size: .8em; }

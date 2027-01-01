@@ -197,6 +197,37 @@
     const off = window.onAviso ? window.onAviso(tick) : () => {};
     return () => { alive = false; clearInterval(timer); off(); };
   };
+  // Sonidos de La Hora de la Verdad (revisión de la noche, 2 ene: «ponle sonidos a lo que creas que falte»; antes solo sonaba la
+  // fanfarria del ganador): el mismo reloj suave de la inscripción que en El objeto y el Festival (con las bocinas si se acaba el
+  // tiempo; la campanita si el animador la cierra antes), la campanita al entrar cada pregunta, el golpe al abrir la votación y al
+  // empate. La tocan el tablero y el GC (cada uno una vez); el primer estado (pantalla recién abierta) no suena.
+  const vdSonidos = () => {
+    let antes = null; let tickT = null; let flip = false; let tickKey = 0;
+    const tick = () => {
+      clearTimeout(tickT); tickT = null;
+      if (!tickKey) return;
+      const left = clockEnd - Date.now();
+      if (left <= 0) { tickKey = 0; sfx.played.push('alarm'); sfx.play('alarm'); return; }
+      sfx.ticks++; sfx.play(flip ? 'softTock' : 'softTick'); flip = !flip;
+      const rate = left <= 5000 ? 5 : 1 + 4 * Math.min(1, Math.max(0, (90000 - left) / 85000));
+      tickT = setTimeout(tick, Math.min(1000 / rate, left + 30));
+    };
+    const play = (x) => { sfx.played.push(x); sfx.play(x); };
+    return {
+      paint(st) {
+        const v = st.vote || {};
+        const now = { q: st.cur ? `${st.cur.num}|${st.cur.q}` : '', open: v.open ? `${v.round || 1}|${(v.among || []).join()}` : '', tie: v.tie ? JSON.stringify(v.tie.rows.map((r) => r.id)) : '', insc: st.signup ? st.clockUntil || 1 : 0 };
+        const was = antes; antes = now;
+        if (now.insc && now.insc !== tickKey) { tickKey = now.insc; if (was) tick(); else tickKey = 0; }
+        if (!now.insc && tickKey) { const early = clockEnd - Date.now() > 700; tickKey = 0; clearTimeout(tickT); if (early) play('chime'); }
+        if (!was) return;
+        if (now.q && now.q !== was.q) play('chime');
+        else if (now.open && now.open !== was.open) play('hit');
+        else if (now.tie && now.tie !== was.tie) play('hit');
+      },
+      stop() { tickKey = 0; clearTimeout(tickT); },
+    };
+  };
   const winHTML = (st) => { const r = st.vote.result; return `<div class="bwin th-${st.venue}"><div class="bwin-card"><span class="bwin-sub">${esc(TITLE)}</span><span class="vwin-cup">🏆</span>
     <div class="bwin-names"><span><b ${n(`${r.name}...`)}>${esc(r.name)}</b>${r.place ? `<small>${esc(r.place)}</small>` : ''}</span></div>
     <span class="bwin-sub">¡Le creen más! Gana el premio</span></div></div>`; };
@@ -204,14 +235,14 @@
   // Tablero del local (pantalla completa): las piezas de El Festival (#vf), con la pregunta en grande
   views.verdadFull = async () => {
     app.innerHTML = '<div id="vf" class="vd-full"></div>';
-    let heard = false;
+    let heard = false; const snd = vdSonidos();
     const FIT = '.vf-top > b, .vf-main > small, .vf-main > b, .vf-main > span, .vd-fit, .vk-list li';
     const stop = follow((st, roll, win) => {
       const box = $('#vf');
       if (!box) return;
       const s = sceneOf(st);
       if (win && !heard) { sfx.played.push('win'); sfx.play('win'); }
-      heard = win;
+      heard = win; snd.paint(st);
       const side = st.phase === 'insc' && st.players.length && !s.list ? st.players.map((p) => `<div><em>·</em><p><b ${n(p.name)}>${esc(p.name)}</b>${p.place ? `<span>${esc(p.place)}</span>` : ''}</p></div>`).join('') : '';
       box.className = `th-${st.venue} vd-full${s.cands ? ' vd-vote' : ''}`;
       box.innerHTML = `${win ? winHTML(st) : ''}
@@ -227,7 +258,7 @@
       fitAll(box, FIT);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('#vf') === box) fitAll(box, FIT); }); // con las letras mexicanas ya cargadas, los nombres enteros
     });
-    return () => { stop(); };
+    return () => { stop(); snd.stop(); };
   };
 
   // GC de OBS: el zócalo de El Festival (#vg), abajo, sin tapar a quien está en cámara. Los nombres en juego van en fila
@@ -235,13 +266,13 @@
   views.verdadGC = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="vg"></div><div id="vg-win"></div>';
-    let heard = false;
+    let heard = false; const snd = vdSonidos();
     const FIT = '.vg-main > b, .vg-side > b, .vd-fit';
     const stop = follow((st, roll, win) => {
       const box = $('#vg');
       if (!box) return;
       if (win && !heard) { sfx.played.push('win'); sfx.play('win'); } // la fanfarria del tablero también en el GC (Cote, 1 ene)
-      heard = win;
+      heard = win; snd.paint(st);
       $('#vg-win').innerHTML = '';
       const s = sceneOf(st);
       const sub = s.q || s.sub || '';
@@ -255,6 +286,6 @@
       box.innerHTML = html;
       if (window.t2 && window.t2()) { fitAll(box, FIT); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('#vg') === box) fitAll(box, FIT); }); } // los nombres enteros, también con las letras mexicanas
     });
-    return () => { stop(); document.body.classList.remove('obs', 'gc-screen'); };
+    return () => { stop(); snd.stop(); document.body.classList.remove('obs', 'gc-screen'); };
   };
 })();
