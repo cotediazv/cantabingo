@@ -247,7 +247,11 @@ test('canal: el botón «GC del juego» pone el GC de OBS de los juegos encima d
   const html = await (await fetch(`${srv.url}/canal`)).text();
   assert.match(html, /<iframe id="juego" class="capa fuera" src="about:blank" allowtransparency="true"/);
   assert.match(html, /#juego \{[^}]*color-scheme: dark;/);
-  assert.match(html, /f\.setAttribute\('src', '\/#\/escena'\)/);
+  assert.match(html, /f\.setAttribute\('src', '\/index\.html#\/escena'\)/);
+  // en tv.krbstage.cl «/» lleva a la señal; index.html no (así el GC no abre la señal dentro de sí misma)
+  const tvGet = (ruta) => new Promise((ok, mal) => { const u = new URL(srv.url); require('http').get({ hostname: u.hostname, port: u.port, path: ruta, headers: { host: 'tv.krbstage.cl' } }, (r) => { r.resume(); ok(r.statusCode); }).on('error', mal); });
+  assert.equal(await tvGet('/'), 302);
+  assert.equal(await tvGet('/index.html'), 200);
   assert.match(html, /capa\('logos', g\.logo !== false && !g\.juego\)/);
   const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
   assert.match(ctl, /id="jg-on"[^>]*>Poner GC del juego</);
