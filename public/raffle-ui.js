@@ -311,7 +311,7 @@
       tick();
     };
     await poll();
-    const timer = setInterval(poll, 700);
+    const timer = setInterval(() => { poll(); fitSmall(); }, 700); // también cuando ya cargaron las letras (la de lotería es más ancha)
     return () => { clearInterval(timer); clearTimeout(spin); sfx.tombola(false); document.body.classList.remove('obs', 'raffle-screen'); };
   };
 })();
