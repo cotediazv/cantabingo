@@ -1040,7 +1040,8 @@ window.fitRankList = (bs, min = 14) => {
 };
 window.fitRankNames = (root) => {
   if (!root) return;
-  const run = () => root.querySelectorAll('.rank-ann-list, #an-rank ol').forEach((ol) => window.fitRankList([...ol.querySelectorAll('li > b')]));
+  // la lista corta de La Corona (2 ene): cada nombre entero en una línea, y solo se achica el que no cabe
+  const run = () => root.querySelectorAll('.rank-ann-list, #an-rank ol').forEach((ol) => { if (ol.closest('.rank-ann-corta')) ol.querySelectorAll('li > b').forEach((b) => window.fitOneLine(b, 8)); else window.fitRankList([...ol.querySelectorAll('li > b')]); });
   run(); requestAnimationFrame(run);
 };
 window.fitOneLine = (el, min = 9) => {

@@ -427,3 +427,16 @@ html.mx.t2 #vg .vg-tag.vg-tag-desp b { font: 400 2.5vh/1.1 var(--mx-slab); color
 /* GC de la Lotería: el QR fucsia (Cote, 2 ene: «el QR debería ser color fucsia, man»): el mismo recuadro de antes (verde), ahora en
    el fucsia del tema, con el código oscuro encima (se lee: probado con jsQR sobre la captura completa del GC) */
 html.t2 #gc.gc-lot .gc-qr { background: #e4007c; }
+
+/* ---------- Revisión de todas las pantallas de la sala mexicana (Cote, 2 ene: «tiene que tener los motivos todo el tiempo.
+   Todos los GC»): lo que seguía en negro ---------- */
+/* Sorteo del próximo juego (#jd) y votación del próximo juego (#gv), en el GC y en el tablero: noche morada con papel picado arriba */
+html.mx.t2 #jd .jd-card, html.mx.t2 #jd.jd-gc .jd-card, html.mx.t2 #gv .gv-card { padding-top: 7.6vh; border-color: #6e2f73; background: var(--mx-papel) repeat-x 0 0 / auto 4.6vh, linear-gradient(160deg, rgba(61, 21, 68, .97), rgba(42, 15, 46, .97)); }
+html.mx.t2 #jd .jd-card::before, html.mx.t2 #gv .gv-card::before { top: 4.6vh; background: linear-gradient(90deg, #e4007c, #ffb400 25%, #00a6a6 50%, #d7263d 75%, #2e9e4f); }
+html.mx.t2 #jd.jd-gc .jd-card { padding-top: 6.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 3.8vh, linear-gradient(160deg, rgba(61, 21, 68, .97), rgba(42, 15, 46, .97)); }
+html.mx.t2 #jd.jd-gc .jd-card::before { top: 3.8vh; }
+html.mx.t2 #jd .jd-roll, html.mx.t2 #jd .jd-win { font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 #gv.gv-gc .gv-card { padding-top: 6.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 3.8vh, linear-gradient(160deg, rgba(61, 21, 68, .97), rgba(42, 15, 46, .97)); }
+html.mx.t2 #gv.gv-gc .gv-card::before { top: 3.8vh; }
+/* Celular: las tarjetas en noche morada (antes casi negras) con el borde de arriba magenta */
+html.mx.t2 body[data-view="jugar"] :is(.panel, .now, .pvote, .prosco, .pkar) { background: linear-gradient(180deg, #43184d, #2a0f2e); border-color: #6e2f73; border-top-color: #e4007c; }

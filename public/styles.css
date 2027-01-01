@@ -5505,3 +5505,5 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
 .w-aviso i { font-style: normal; opacity: .85; }
 /* «(tirar chaya)» bajo el botón con que se confirma o revela al ganador: solo un recordatorio para el animador (Cote, 2 ene) */
 button small.chaya { display: block; margin-top: 2px; font-size: .62em; font-weight: 700; opacity: .85; letter-spacing: .02em; }
+/* Al terminar un juego el GC pasa a la franja de la sala de juegos (#si, con su QR grande): el QR chico del juego no se duplica (2 ene) */
+body.obs:has(#pw #si) #join-qr, body.obs:has(#gc #si) #join-qr { display: none !important; }

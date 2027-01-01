@@ -300,6 +300,9 @@
       $('#w-rank').classList.toggle('on', !!st.rank);
       $('#w-rank').classList.toggle('due', !!st.rankDue); // paso obligatorio cada 2 rondas (pedido de Cote, 21 nov)
       if (st.rankDue && !st.runningSince) $('#w-question').innerHTML = `<b>📊 Terminaron ${st.rankEvery || 2} rondas.</b> Antes de la próxima pregunta, despliega el ranking de la ${N.trivia} en pantalla (botón de abajo).`;
+      // La Corona con el ranking desplegado (Cote, 2 ene: «que se vean los botones para seguir en la misma pantalla»): sin el recuadro
+      // «Pulsa Iniciar pregunta…», así «Recoger ranking» queda a la vista con la lista corta
+      $('#w-question').hidden = !!(st.frida && st.rank && !st.runningSince && !st.aviso);
       $('#w-ranklist').hidden = true; // el ranking desplegado va arriba, grande (pedido de Cote, 21 nov)
       const rk = $('#w-rankann');
       const rkKey = st.rank ? JSON.stringify([st.rank, st.rankPlayers, !!(st.crowdWinner || st.winner)]) : '';
