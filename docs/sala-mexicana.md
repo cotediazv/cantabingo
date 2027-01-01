@@ -93,6 +93,38 @@ Cote: «REVISEN TODOS LOS GC Y TABLERO DE LOS JUEGOS, QUE TENGAN TODOS LA TEMATI
 - **Nombres enteros** con las letras mexicanas, más anchas: La Hora de la Verdad vuelve a ajustar los nombres cuando cargan las letras; el GC del karaoke, en la sala mexicana, los achica hasta caber (`fitOneLine`).
 - **Monitos de relleno** también en la pantalla del karaoke (tablero y `pv.html`), solo en la sala mexicana.
 
+## GC de la Lotería Enchilada: igual al boceto aprobado (Cote, 1 ene) — vigente
+
+Cote, 1 ene, sobre el boceto animado que aprobó: «Que quede igual como el que está en la pantalla.» Se rehízo con HTML y CSS
+reales sobre el GC transparente de OBS (no es una imagen; el video del boceto era solo de referencia). Solo el GC de la
+Lotería de la sala mexicana (clase `gc-lot` en `#gc`, `bingo-gc.js`; CSS al final de `tema-mexicana.css`); el GC del bingo
+normal queda igual (capturas antes y después sin diferencias, salvo la dirección del QR de prueba).
+- **La carta grande y entera** (la lámina de la última carta que salió) sobre el panel de participantes, a la derecha, con su
+  borde de abajo alineado con el borde de abajo del GC (la franja).
+- **Las dos láminas anteriores chiquititas**, a la izquierda de la grande, encima de la franja, en vez de los números.
+- **Un destello en vez del salto a negro**: la lámina nueva se carga antes de animar y las cartas se quedan entre un aviso y
+  otro (`lotKeep`), así no se recargan ni se cortan.
+- **Transición entretenida**: la carta nueva cae girando, rebota y salta papel picado (34 papelitos); la anterior se achica y
+  se va a quedar con las chiquititas; la más vieja se va. Mismas curvas y tiempos del boceto (clases `lot-in`, `lot-ou`,
+  `lot-mv`, `lot-by`, `lot-on`, `lot-ss`; destello y papel picado a los 600 ms). También la primera carta cae así. Al abrir el
+  GC a mitad de juego, después de la celebración o con una ronda nueva, las cartas quedan puestas sin animación.
+- **El QR verde, más chico**, a la izquierda, arriba de las banderitas del papel picado, sin superponerse. «Escanea el código
+  QR con tu celular y participa» sigue en la franja. Probado que se lee (jsQR sobre la captura).
+- **El bloque de la izquierda («FIGURA · CARTÓN LLENO») cambia de color recién donde termina «Cartón lleno»**, para que
+  «LOTERÍA ENCHILADA» no quede apretada; el título y la frase, del tamaño y en el lugar del boceto.
+- **Participantes**: la carta tapa el panel de participantes, como en el boceto; el número de participantes queda a la vista en
+  una pestaña chica pegada arriba del QR. El texto libre de abajo del GC (`gc.bottom`) no se ve en la Lotería (queda bajo la
+  carta, como en el boceto).
+- **«Canta y Gana» en Frida** (Cote, 1 ene: la franja debe decir «Canta y Gana», no «Tarde de juegos»): el nombre de la sala
+  sale de la sala creada; el servidor le pone a la sala de Frida el nombre automático «Tarde de juegos» (`nombreSala()` en
+  `server.js`, aunque se escriba «Tarde de juegos» o «Los Juegos de Frida»); un nombre escrito a mano se respeta. En el GC de
+  la Lotería, ese nombre sale en el cartel del QR grande: en la sala mexicana de Frida, con el nombre automático, dice «Canta
+  y Gana» (`salaLot()`). La franja de siempre dice «Lotería Enchilada».
+- **El ganador**: «¡Lotería!» a pantalla completa y el cartel de abajo, igual que antes; el nombre del cartel ahora se achica
+  hasta caber entero con la letra mexicana (antes, un nombre largo como «María José González» quedaba cortado).
+- Prueba: `test/api/bingo-mexicano.test.js` (medidas, animaciones y tiempos del boceto, solo con `gc-lot`, y de dónde sale el
+  nombre de la sala).
+
 ## Pruebas
 
 - `test/api/sala-mexicana.test.js`: banco de Frida, el Rosko de Frida (completar no gana, más correctas, empate a tres con

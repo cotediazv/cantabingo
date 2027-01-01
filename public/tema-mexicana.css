@@ -136,3 +136,71 @@ html.mx.t2 body.obs .obs-question { background: var(--mx-papel) repeat-x 0 0 / a
 html.mx.t2 #vg .vg-qr, html.mx.t2 #vg .vg-list, html.mx.t2 #vg .vk-card { bottom: 29vh; }
 html.mx.t2 #kg .kg-qr { bottom: 30vh; }
 html.mx.t2 body.full .join-qr.tr { top: 7vh; }
+
+/* ---------- GC de OBS de la Lotería Enchilada, como el boceto que aprobó Cote (1 ene: «Que quede igual como el que está en la
+   pantalla.»). Clase gc-lot en #gc (bingo-gc.js, solo en la sala mexicana); el GC del bingo normal no cambia. Medidas del
+   boceto (1920x1080) pasadas a vh. El fondo del GC sigue transparente. ---------- */
+/* La carta grande y entera (la lámina de la última carta) sobre el panel de participantes, a la derecha, con su borde de abajo
+   alineado con el de la franja */
+#gc.gc-lot .lot { position: absolute; right: 5vh; bottom: 6vh; z-index: 3; width: 37.51vh; height: 51.29vh; pointer-events: none; }
+#gc.gc-lot .lot.lot-sin { display: none; }
+#gc.gc-lot .lot-g { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; border-radius: 2.67vh; }
+#gc.gc-lot .lot-a { z-index: 5; }
+#gc.gc-lot .lot-h { z-index: 3; opacity: 0; }
+/* Las dos anteriores, chiquititas, a la izquierda de la grande y encima de la franja (en vez de los números) */
+#gc.gc-lot .lot-c { position: absolute; top: 17.03vh; z-index: 2; width: 9.6vh; height: 13.16vh; overflow: hidden; border-radius: .71vh; }
+#gc.gc-lot .lot-p { left: -11.73vh; }
+#gc.gc-lot .lot-o { left: -22.58vh; }
+#gc.gc-lot .lot-g img, #gc.gc-lot .lot-c img { display: block; width: 100%; height: 100%; }
+#gc.gc-lot .lot-vacia { visibility: hidden; }
+#gc.gc-lot .lot .lc { box-sizing: border-box; width: 100%; height: 100%; font-size: 5vh; }
+#gc.gc-lot .lot-c .lc { font-size: 1.3vh; }
+/* El destello (en vez del salto a negro), detrás de la carta, y el papel picado que salta desde el centro de la carta */
+#gc.gc-lot .lot-f { position: absolute; left: 50%; top: 50%; z-index: 4; width: 71.11vh; height: 71.11vh; margin: -35.56vh 0 0 -35.56vh; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0, #fff6cf 30%, rgba(255, 200, 70, .8) 48%, rgba(255, 180, 40, 0) 70%); }
+#gc.gc-lot .lot-s { position: absolute; left: 17.96vh; top: 23.96vh; z-index: 6; width: 1.78vh; height: 2.67vh; opacity: 0; }
+/* Las animaciones del boceto, con las mismas curvas y tiempos: la nueva cae girando y rebota (lot-in); la anterior se achica y
+   se va con las chiquititas (lot-ou); la chiquitita corre un lugar (lot-mv); la más vieja se va (lot-by); destello (lot-on) y
+   papel picado (lot-ss) */
+#gc.gc-lot .lot-in { animation: lotN 1.15s linear both; }
+@keyframes lotN {
+  0% { transform: perspective(160vh) translateY(-99.56vh) rotateY(-1080deg) rotate(-14deg); }
+  55% { transform: perspective(160vh) translateY(0) rotateY(0) rotate(0) scale(1.06, .9); }
+  68% { transform: perspective(160vh) translateY(-5.33vh) rotateY(0) rotate(3deg) scale(.98, 1.04); }
+  82% { transform: perspective(160vh) translateY(0) rotateY(0) rotate(-1.5deg) scale(1.03, .96); }
+  100% { transform: none; }
+}
+#gc.gc-lot .lot-ou { animation: lotU .6s ease-in-out both; }
+@keyframes lotU { 0% { opacity: 1; transform: none; } 100% { opacity: 1; transform: translate(-25.69vh, -2.04vh) rotate(-360deg) scale(.256); } }
+#gc.gc-lot .lot-mv { animation: lotM .6s ease-in-out both; }
+@keyframes lotM { 100% { transform: translateX(-10.84vh); } }
+#gc.gc-lot .lot-by { animation: lotY .5s ease-in both; }
+@keyframes lotY { 100% { opacity: 0; transform: translate(-8.89vh, 7.11vh) rotate(-60deg) scale(.3); } }
+#gc.gc-lot .lot-on { animation: lotF .7s ease-out; }
+@keyframes lotF { 0% { opacity: 0; transform: scale(.3); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3); } }
+#gc.gc-lot .lot-ss { animation: lotS 1.5s cubic-bezier(.1, .7, .4, 1); }
+@keyframes lotS { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); } }
+html.t2 #gc.gc-lot.t2-entra .lot { animation: t2sube .5s cubic-bezier(.2, .9, .2, 1) .6s both; }
+/* La franja llega hasta el borde derecho (la carta grande va encima del panel de participantes, que no se dibuja) */
+html.t2 #gc.gc-lot .gc-bottom { display: none; }
+html.t2 #gc.gc-lot .gc-top { grid-area: 1 / 2 / 3 / 4; }
+/* El bloque de la izquierda («FIGURA · CARTÓN LLENO») cambia de color recién donde termina «Cartón lleno», para que «LOTERÍA
+   ENCHILADA» no quede apretada */
+html.t2 #gc.gc-lot .gc-figure { min-width: 0; padding-right: 5.3vh; }
+html.t2 #gc.gc-lot .gc-figure b.long { width: min-content; max-width: none; }
+/* El QR verde, más chico, a la izquierda, arriba de las banderitas del papel picado, sin superponerse (la frase «Escanea el
+   código QR con tu celular» va en la franja) */
+html.t2 #gc.gc-lot .gc-qr { left: 5vh; bottom: 27.96vh; width: 18.52vh; padding: .75vh; background: #5ccc80; isolation: isolate; }
+html.t2 #gc.gc-lot .gc-qr .qr { mix-blend-mode: multiply; }
+/* Los participantes: una pestaña chica pegada arriba del QR */
+html.t2 #gc.gc-lot .gc-people, html.t2 #gc.gc-lot:has(> .gc-bottom:empty) .gc-people { position: absolute; grid-area: auto; left: 5vh; bottom: 46.48vh; z-index: 2; box-sizing: border-box; width: 18.52vh; margin: 0; padding: .75vh .6vh;
+  display: flex; justify-content: center; align-items: baseline; gap: .7vh; align-self: auto; background: #2a0f2e; font: 700 1.35vh/1 var(--t-mono); letter-spacing: .14em; color: #fff3dc; }
+html.t2 #gc.gc-lot .gc-people b, html.t2 #gc.gc-lot:has(> .gc-bottom:empty) .gc-people b { font: 400 2.1vh/1 var(--mx-slab); letter-spacing: 0; color: #ffb400; }
+html.t2 #gc.gc-lot .gc-people .t2-emo { display: none; }
+/* El título y la frase de la franja, del tamaño y en el lugar del boceto */
+html.t2 #gc.gc-lot .gc-top { padding-top: 1.1vh; padding-left: 9.8vh; gap: 1.2vh; }
+html.mx.t2 #gc.gc-lot .gc-title { font-size: 6.72vh; }
+html.mx.t2 #gc.gc-lot .gc-sub { font-size: 2.89vh; }
+/* «¡Ya comienza la lotería!» (antes de la primera carta), encima del papel picado, a la altura de las chiquititas */
+html.t2 #gc.gc-lot .gc-draw { bottom: 27.13vh; }
+html.t2 #gc.gc-lot .gc-soon { margin-bottom: 0; }

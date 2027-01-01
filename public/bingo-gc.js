@@ -41,6 +41,97 @@
     return () => { removeEventListener('resize', fit); window.removeEventListener('tema', fit); document.body.classList.remove('obs', 'gc-screen'); };
   };
 
+  // ---------- GC de la Lotería Enchilada (sala mexicana), como el boceto que aprobó Cote (1 ene: «Que quede igual como el
+  // que está en la pantalla.»): la carta grande y entera (la lámina de la última carta) sobre el panel de participantes, a la
+  // derecha, con su borde de abajo alineado con el de la franja; las dos anteriores chiquititas a su izquierda, encima de la
+  // franja (en vez de los números); un destello en vez del salto a negro y la entrada entretenida: la carta nueva cae girando,
+  // rebota y salta papel picado; la anterior se achica y se va a quedar con las chiquititas (mismas curvas y tiempos del
+  // boceto: clases lot-in, lot-ou, lot-mv, lot-by, lot-on y lot-ss en tema-mexicana.css). Las cartas son nodos que se quedan
+  // entre un dibujo y otro (lotKeep): así la animación no se corta cuando llega otro aviso y la lámina no se recarga.
+  const LOT_COLORES = ['#e1007e', '#ffb014', '#00a6a6', '#2ea04f', '#e0303c', '#fff'];
+  const lotNuevo = () => {
+    const el = document.createElement('div');
+    el.className = 'lot';
+    let papel = '';
+    for (let k = 0; k < 34; k++) { // 34 papelitos en círculo, como el boceto (ahí en vw; aquí en vh, ×16/9)
+      const a = (k * Math.PI) / 17; const v = (13 + ((k * 7) % 11)) * 16 / 9;
+      papel += `<i class="lot-s" style="background:${LOT_COLORES[k % 6]};--x:${(Math.cos(a) * v).toFixed(2)}vh;--y:${(Math.sin(a) * v + 64 / 9).toFixed(2)}vh;--r:${k % 2 ? 700 : -600}deg"></i>`;
+    }
+    el.innerHTML = `<div class="lot-c lot-o"></div><div class="lot-c lot-p"></div><div class="lot-g lot-h"></div><div class="lot-f"></div><div class="lot-g lot-a"></div>${papel}`;
+    const q = (c) => el.querySelector(`.${c}`);
+    return { el, o: q('lot-o'), p: q('lot-p'), h: q('lot-h'), f: q('lot-f'), a: q('lot-a'), papel: Array.prototype.slice.call(el.querySelectorAll('.lot-s')), cur: [0, 0, 0], timers: [] }; // cur: sin cartas (la primera también cae)
+  };
+  // Pone la lámina de la carta n en su caja (sin volver a cargarla si ya es la misma); sin lámina, el marco con número y nombre
+  const lotPon = (box, n, st) => {
+    const L = window.LOTERIA;
+    if (!n) { box.innerHTML = ''; box.setAttribute('data-n', ''); box.classList.add('lot-vacia'); return; }
+    box.classList.remove('lot-vacia');
+    if (box.getAttribute('data-n') === String(n)) return;
+    box.setAttribute('data-n', String(n));
+    if (L.LAMINA && L.tiene(n, st.loteriaImgs)) {
+      let img = box.firstChild;
+      if (!img || img.tagName !== 'IMG') { box.innerHTML = '<img alt="">'; img = box.firstChild; }
+      img.src = L.img(n); img.alt = L.nombre(n);
+    } else { box.innerHTML = L.html(n, 'lot-marco', st.loteriaImgs, '', L.etiqueta(n)); L.ajusta(box); }
+  };
+  // Vuelve a poner una animación desde el principio (como r() del boceto)
+  const lotRe = (x, c) => { x.classList.remove(c); void x.offsetWidth; x.classList.add(c); };
+  const lotQuieto = (lot) => {
+    lot.timers.forEach(clearTimeout); lot.timers = [];
+    [lot.o, lot.p, lot.h, lot.a, lot.f].forEach((x) => x.classList.remove('lot-in', 'lot-ou', 'lot-mv', 'lot-by', 'lot-on'));
+    lot.papel.forEach((x) => x.classList.remove('lot-ss'));
+  };
+  // Dibuja las tres cartas (o = antepenúltima, p = penúltima, a = la última). Si salió una carta nueva justo después de la que
+  // se veía (también la primera), va la animación del boceto (T()); si no (GC recién abierto a mitad de juego, carta borrada,
+  // vuelta de la celebración), quedan puestas de una.
+  const lotCartas = (lot, st, fresh) => {
+    const d = st.drawn; const n = d.length;
+    const quiero = [d[n - 3] || 0, d[n - 2] || 0, d[n - 1] || 0];
+    const antes = lot.cur;
+    lot.cur = quiero;
+    const anima = fresh && antes[2] === quiero[1] && antes[1] === quiero[0]; // también la primera carta (también justo después del QR grande)
+    if (!anima) {
+      lotQuieto(lot);
+      lotPon(lot.o, quiero[0], st); lotPon(lot.p, quiero[1], st); lotPon(lot.a, quiero[2], st);
+      return;
+    }
+    const T = () => {
+      if (lot.cur !== quiero) return; // llegó otra carta mientras cargaba la lámina
+      lotQuieto(lot);
+      lotPon(lot.h, antes[2], st); lotRe(lot.h, 'lot-ou'); // la que estaba se achica y se va con las chiquititas
+      lotRe(lot.p, 'lot-mv'); lotRe(lot.o, 'lot-by'); // las chiquititas corren un lugar; la más vieja se va
+      lotPon(lot.a, quiero[2], st); lotRe(lot.a, 'lot-in'); // la nueva cae girando y rebota
+      lot.timers.push(setTimeout(() => { lotRe(lot.f, 'lot-on'); lot.papel.forEach((x) => lotRe(x, 'lot-ss')); }, 600)); // destello y papel picado
+      lot.timers.push(setTimeout(() => {
+        lotPon(lot.p, quiero[1], st); lotPon(lot.o, quiero[0], st);
+        lot.p.classList.remove('lot-mv'); lot.o.classList.remove('lot-by');
+        lot.timers.push(setTimeout(() => { lot.h.classList.remove('lot-ou'); }, 120));
+      }, 640));
+    };
+    // La lámina nueva se carga antes de empezar: así no hay salto a negro (como máximo se espera 0,8 s)
+    const L = window.LOTERIA;
+    if (!(L.LAMINA && L.tiene(quiero[2], st.loteriaImgs))) { T(); return; }
+    let listo = false;
+    const ya = () => { if (!listo) { listo = true; T(); } };
+    const pre = new Image(); pre.onload = ya; pre.onerror = ya; pre.src = L.img(quiero[2]);
+    lot.timers.push(setTimeout(ya, 800));
+  };
+  // Como setKeepQr, pero sin sacar del GC las cartas de la Lotería (sacar un nodo y volver a ponerlo reinicia su animación)
+  const lotKeep = (el, html, keep) => {
+    const old = {};
+    Array.prototype.forEach.call(el.querySelectorAll('img.qr'), (i) => { old[i.getAttribute('src')] = i; });
+    Array.prototype.slice.call(el.childNodes).forEach((c) => { if (c !== keep) el.removeChild(c); });
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    Array.prototype.forEach.call(tmp.querySelectorAll('img.qr'), (q) => { const o = old[q.getAttribute('src')]; if (o && q.parentNode) { q.parentNode.replaceChild(o, q); delete old[q.getAttribute('src')]; } });
+    if (keep.parentNode !== el) el.appendChild(keep);
+    while (tmp.firstChild) el.insertBefore(tmp.firstChild, keep);
+  };
+  // El nombre de la sala en el GC de la Lotería: en Frida la sala mexicana es «Canta y Gana» (Cote, 1 ene: la franja debe decir
+  // «Canta y Gana», no «Tarde de juegos»). El servidor le pone a la sala de Frida el nombre automático «Tarde de juegos»
+  // (nombreSala en server.js); un nombre escrito a mano al crear la sala se respeta.
+  const salaLot = (st) => (st.tematica === 'mexicana' && st.theme === 'frida' && /^(?:(?:Tarde|Noche) de juegos|Los Juegos de|El Bingo de)\b/i.test(String(st.name || '').trim()) ? 'Canta y Gana' : st.name);
+
   views.gc = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="gc"></div>';
@@ -54,7 +145,8 @@
     const FULL_MS = 6000; // cuánto dura la celebración a pantalla completa
     let bigShown = false;
     let inPlay = false; // diseño nuevo: las piezas entran con movimiento solo la primera vez que se dibuja el bingo
-    const leave = () => { clearTimeout(winTimer); clearTimeout(shrinkTimer); if (off) off(); off = null; sid = null; lastCount = -1; winShown = null; bigShown = false; inPlay = false; };
+    let lot = null; // las cartas de la Lotería Enchilada (sala mexicana), que se quedan entre un dibujo y otro
+    const leave = () => { clearTimeout(winTimer); clearTimeout(shrinkTimer); if (lot) lotQuieto(lot); lot = null; if (off) off(); off = null; sid = null; lastCount = -1; winShown = null; bigShown = false; inPlay = false; };
 
     // Diseño nuevo: se parte del tamaño que da su CSS (en el anterior, de 6 y 4 vh como siempre)
     const fitTop = () => {
@@ -88,6 +180,7 @@
       // Con ganadores: se retira la gráfica y queda la celebración a pantalla completa
       if (st.celebrate) {
         bigShown = false; inPlay = false;
+        if (lot) { lotQuieto(lot); lot = null; } // la celebración ocupa el GC; después las cartas vuelven sin animación
         // Ganador ya confirmado: la celebración se recoge a un cartel abajo al centro, para dejar ver la cámara
         // A los 15 s de confirmado, el cartel se retira y el GC queda limpio
         const left = st.winConfirmed ? 15000 - (st.now - st.winConfirmedAt) : Infinity;
@@ -108,23 +201,29 @@
             const w = st.results.filter((r) => r.validated && !seen.has(r.cardNo) && seen.add(r.cardNo));
             $('#gc').className = `th-${st.theme}`;
             $('#gc').innerHTML = `<div class="gc-winlow ${w.length > 1 ? 'many' : ''} ${st.winConfirmed ? '' : 'hold'}"><span class="gc-winlow-tag">${window.bx('¡Bingo!', mx)} · ${w.length > 1 ? 'Ganadores' : 'Ganador'}</span>
-              <b style="--n:${w.slice(0, 4).map((r) => r.name || 'Participante').join(' · ').length}">${w.slice(0, 4).map((r) => esc(r.name || 'Participante')).join(' · ')}</b>
+              <b${mx ? '' : ` style="--n:${w.slice(0, 4).map((r) => r.name || 'Participante').join(' · ').length}"`}>${w.slice(0, 4).map((r) => esc(r.name || 'Participante')).join(' · ')}</b>
               <small>${w.length > 1 ? esc(bingoName(st.name, st.theme, st.tematica)) : `Cartón #${st.startNumber + w[0].cardNo - 1}${w[0].place ? ` · ${esc(w[0].place)}` : ''} · ${esc(pat.name)}`}</small></div>`;
+            if (mx) { // Lotería: con la letra mexicana, más ancha, el nombre se achica hasta caber entero (nunca cortado). Sin --n, para
+              // que fitNames (app.js), que mide contra el ancho del cartel y no contra su columna, no le devuelva la letra grande
+              const fitWin = () => { const b = $('#gc .gc-winlow > b'); if (!b) return; b.style.fontSize = ''; let f = parseFloat(getComputedStyle(b).fontSize); const lim = innerWidth - innerHeight * 0.05; for (let i = 0; i < 40 && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > lim + 1) && f > 9; i++) { f *= 0.96; b.style.fontSize = `${f.toFixed(1)}px`; } };
+              fitWin(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWin);
+            }
           } else $('#gc').innerHTML = winScreenHTML(st);
         }
         return;
       }
       winShown = null; clearTimeout(winTimer); clearTimeout(shrinkTimer);
-      $('#gc').className = `th-${st.theme}`; // colores según el local
+      $('#gc').className = `th-${st.theme}${mx ? ' gc-lot' : ''}`; // colores según el local (gc-lot: GC de la Lotería Enchilada)
       // Antes de empezar: cartel con el QR en grande para que la gente entre
       if (st.bigQr) {
         inPlay = false;
+        if (lot) { lotQuieto(lot); lot = null; }
         lastCount = st.drawn.length;
         const count = st.players === 1 ? '1 participante ya está dentro' : `${st.players} participantes ya están dentro`;
         // Se dibuja una sola vez; después solo se actualiza el contador, para que el cartel no salte
         if (!bigShown || !$('.gc-big-count')) {
           bigShown = true;
-          $('#gc').innerHTML = `<div class="gc-big-wrap"><div class="gc-big"><b class="gc-big-title">${esc(st.name)}</b>
+          $('#gc').innerHTML = `<div class="gc-big-wrap"><div class="gc-big"><b class="gc-big-title">${esc(mx ? salaLot(st) : st.name)}</b>
             <div class="gc-big-qr">${qr(joinUrl())}</div>
             <span class="gc-big-text">Escanea el código QR con tu celular, pon tu nombre, apellido y participa</span>
             <span class="gc-big-count"></span></div></div>`;
@@ -133,21 +232,30 @@
         return;
       }
       bigShown = false;
-      setKeepQr($('#gc'), `
+      const html = `
         <header class="gc-top"><b class="gc-title">${esc(bingoName(st.name, st.theme, st.tematica))}</b>${st.gc.top ? `<span class="gc-sub">${esc(st.gc.top)}</span>` : ''}</header>
         <div class="gc-bunting">${bunting}</div>
         <div class="gc-people"><span class="t2-emo">👥</span> <b>${st.players}</b> ${st.players === 1 ? 'participante' : 'participantes'}</div>
         ${nextUpHTML()}
         <div class="gc-qr">${qr(joinUrl())}</div>
         <footer class="gc-bottom">${st.gc.bottom ? `<span class="gc-msg">${rich(st.gc.bottom)}</span>` : ''}</footer>
-        <div class="gc-draw">
+        ${mx ? (st.drawn.length ? '' : `<div class="gc-draw"><div class="gc-soon">${window.bx('¡Ya comienza<br>el bingo!', mx)}</div></div>`) : `<div class="gc-draw">
           ${st.drawn.length ? `<div class="gc-ballwrap ${fresh ? 'pop' : ''}">${ballHTML(st, current, 'gcball')}</div>` : `<div class="gc-soon">${window.bx('¡Ya comienza<br>el bingo!', mx)}</div>`}
           <div class="gc-prev" hidden>${st.drawn.slice(-5, -1).map((v) => ballHTML(st, v, 'gcprev')).join('')}</div>
-        </div>
+        </div>`}
         <div class="gc-figure${/^figura\b/i.test(pat.name) ? ' fig-sola' : ''}">
           <div class="gc-grid${mx ? ' grid4' : ''}">${figure}</div>
           <b class="${pat.name.length > 10 ? 'long' : ''}">${esc(pat.name)}</b>
-        </div>`); // sin volver a cargar el QR (no se va a blanco con cada bolita)
+        </div>`;
+      if (mx) { // Lotería Enchilada: las cartas se quedan (lotKeep) y se animan como en el boceto
+        if (!lot) lot = lotNuevo();
+        lotKeep($('#gc'), html, lot.el);
+        lot.el.classList.toggle('lot-sin', !st.drawn.length);
+        lotCartas(lot, st, fresh);
+      } else {
+        if (lot) { lotQuieto(lot); lot = null; }
+        setKeepQr($('#gc'), html); // sin volver a cargar el QR (no se va a blanco con cada bolita)
+      }
       // La frase de la franja de arriba se achica hasta caber completa (pedido de Cote: que no se corte con «…»)
       // El título también (ej. «El Bingo de Mercado Kennedy»), antes que la frase, que usa el espacio que él deja
       fitTop();

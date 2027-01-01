@@ -299,3 +299,68 @@ test('tablero: la casilla de cada carta que ya salió se llena con su lámina (C
   assert.match(css, /html\.mx #gc \.gc-big-wrap > \.gc-big, html\.mx\.t2 #fb \.gc-big-wrap > \.gc-big \{ background: var\(--mx-papel\)/);
   assert.match(css, /html\.mx #fb \.fb-idle-auto \{ display: none; \}/, 'sin el autito de Las 500 Millas en la sala mexicana');
 });
+
+// GC de la Lotería Enchilada como el boceto aprobado (Cote, 1 ene: «Que quede igual como el que está en la pantalla.»)
+test('GC de la Lotería: la carta grande sobre el panel de participantes, las dos anteriores chiquititas, destello y animaciones del boceto (Cote, 1 ene)', () => {
+  const root = path.join(__dirname, '..', '..', 'public');
+  const gc = fs.readFileSync(path.join(root, 'bingo-gc.js'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'tema-mexicana.css'), 'utf8');
+  // solo en la sala mexicana: la clase gc-lot sale de la temática; el bingo normal sigue con su bolita y sus números
+  assert.match(gc, /\$\('#gc'\)\.className = `th-\$\{st\.theme\}\$\{mx \? ' gc-lot' : ''\}`/);
+  assert.match(gc, /<div class="gc-prev" hidden>\$\{st\.drawn\.slice\(-5, -1\)\.map\(\(v\) => ballHTML\(st, v, 'gcprev'\)\)\.join\(''\)\}<\/div>/);
+  assert.match(gc, /setKeepQr\(\$\('#gc'\), html\)/, 'el GC normal se dibuja como siempre');
+  // la grande, la anterior que se achica, las dos chiquititas, el destello y 34 papelitos
+  for (const c of ['lot-o', 'lot-p', 'lot-h', 'lot-f', 'lot-a', 'lot-s']) assert.match(gc, new RegExp(`class="[^"]*${c}`), c);
+  assert.match(gc, /for \(let k = 0; k < 34; k\+\+\)/);
+  assert.match(gc, /const quiero = \[d\[n - 3\] \|\| 0, d\[n - 2\] \|\| 0, d\[n - 1\] \|\| 0\]/, 'la última y las dos anteriores');
+  // sin salto a negro: la lámina nueva se carga antes de animar y las cartas no se vuelven a crear con cada aviso
+  assert.match(gc, /const pre = new Image\(\); pre\.onload = ya; pre\.onerror = ya; pre\.src = L\.img\(quiero\[2\]\);/);
+  assert.match(gc, /lotKeep\(\$\('#gc'\), html, lot\.el\)/);
+  assert.match(gc, /if \(c !== keep\) el\.removeChild\(c\)/);
+  // el orden y los tiempos del boceto: la anterior se achica, las chiquititas corren, la nueva cae; a los 600 ms destello y
+  // papel picado; a los 640 ms quedan las chiquititas nuevas
+  assert.match(gc, /lotRe\(lot\.h, 'lot-ou'\)[\s\S]*lotRe\(lot\.p, 'lot-mv'\); lotRe\(lot\.o, 'lot-by'\)[\s\S]*lotRe\(lot\.a, 'lot-in'\)[\s\S]*lotRe\(lot\.f, 'lot-on'\); lot\.papel\.forEach\(\(x\) => lotRe\(x, 'lot-ss'\)\); \}, 600\)\)[\s\S]*\}, 640\)\)/);
+  // las mismas curvas y tiempos del boceto
+  assert.match(css, /#gc\.gc-lot \.lot-in \{ animation: lotN 1\.15s linear both; \}/);
+  assert.match(css, /0% \{ transform: perspective\(160vh\) translateY\(-99\.56vh\) rotateY\(-1080deg\) rotate\(-14deg\); \}/, 'cae girando');
+  assert.match(css, /55% \{ transform: perspective\(160vh\) translateY\(0\) rotateY\(0\) rotate\(0\) scale\(1\.06, \.9\); \}/, 'rebota');
+  assert.match(css, /#gc\.gc-lot \.lot-ou \{ animation: lotU \.6s ease-in-out both; \}/);
+  assert.match(css, /translate\(-25\.69vh, -2\.04vh\) rotate\(-360deg\) scale\(\.256\)/, 'se achica justo al lugar de la chiquitita');
+  assert.match(css, /#gc\.gc-lot \.lot-mv \{ animation: lotM \.6s ease-in-out both; \}/);
+  assert.match(css, /#gc\.gc-lot \.lot-by \{ animation: lotY \.5s ease-in both; \}/);
+  assert.match(css, /#gc\.gc-lot \.lot-on \{ animation: lotF \.7s ease-out; \}/);
+  assert.match(css, /#gc\.gc-lot \.lot-ss \{ animation: lotS 1\.5s cubic-bezier\(\.1, \.7, \.4, 1\); \}/);
+  // medidas del boceto (1920x1080): la grande alineada abajo con la franja (6vh) y al borde derecho (5vh), entera (450:615)
+  assert.match(css, /#gc\.gc-lot \.lot \{ position: absolute; right: 5vh; bottom: 6vh; z-index: 3; width: 37\.51vh; height: 51\.29vh;/);
+  assert.ok(Math.abs(37.51 / 51.29 - 450 / 615) < 0.002, 'la carta grande tiene la forma de la lámina: se ve entera');
+  assert.match(css, /#gc\.gc-lot \.lot-c \{ position: absolute; top: 17\.03vh; z-index: 2; width: 9\.6vh; height: 13\.16vh;/);
+  // el QR verde, más chico, arriba del papel picado; «Escanea el código QR con tu celular» sigue en la franja
+  assert.match(css, /html\.t2 #gc\.gc-lot \.gc-qr \{ left: 5vh; bottom: 27\.96vh; width: 18\.52vh; padding: \.75vh; background: #5ccc80; isolation: isolate; \}/);
+  assert.match(css, /html\.t2 #gc\.gc-lot \.gc-qr \.qr \{ mix-blend-mode: multiply; \}/);
+  // el bloque de la izquierda termina donde termina «Cartón lleno»
+  assert.match(css, /html\.t2 #gc\.gc-lot \.gc-figure b\.long \{ width: min-content; max-width: none; \}/);
+  // los participantes siguen a la vista (pestaña arriba del QR)
+  assert.match(css, /html\.t2 #gc\.gc-lot \.gc-people, html\.t2 #gc\.gc-lot:has\(> \.gc-bottom:empty\) \.gc-people \{ position: absolute;/);
+  // todo lo nuevo del GC va con gc-lot: el GC del bingo normal no cambia
+  const nuevo = css.slice(css.indexOf('GC de OBS de la Lotería Enchilada'));
+  for (const regla of nuevo.split('\n').filter((l) => /\{/.test(l) && /#gc/.test(l))) assert.match(regla, /#gc\.gc-lot/, regla);
+  // el nombre del ganador entero, con la letra mexicana más ancha
+  assert.match(gc, /<b\$\{mx \? '' : ` style="--n:/);
+  assert.match(gc, /const fitWin = \(\) =>/);
+});
+
+test('GC de la Lotería en Frida: «Canta y Gana», no «Tarde de juegos» (el nombre automático de la sala de Frida; Cote, 1 ene)', async () => {
+  const gc = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'bingo-gc.js'), 'utf8');
+  assert.match(gc, /st\.tematica === 'mexicana' && st\.theme === 'frida' && \/\^\(\?:\(\?:Tarde\|Noche\) de juegos\|Los Juegos de\|El Bingo de\)\\b\/i\.test\(String\(st\.name \|\| ''\)\.trim\(\)\) \? 'Canta y Gana' : st\.name/);
+  assert.match(gc, /<b class="gc-big-title">\$\{esc\(mx \? salaLot\(st\) : st\.name\)\}<\/b>/);
+  // de dónde sale: el servidor le pone a la sala de Frida el nombre automático «Tarde de juegos» (aunque se escriba otro
+  // nombre «de siempre»); un nombre escrito a mano se respeta y el GC lo muestra tal cual
+  for (const [escrito, queda] of [['Tarde de juegos', 'Tarde de juegos'], ['Los Juegos de Frida', 'Tarde de juegos'], ['Canta y Gana', 'Canta y Gana']]) {
+    const project = await srv.admin.post('/api/projects', { name: escrito, theme: 'frida', count: 30, format: 'numbers', values: 75, headers: 'BINGO', freeCenter: false, startNumber: 1 });
+    const { id: sid } = await srv.admin.post(`/api/projects/${project.id}/session`, { name: escrito, theme: 'frida', patterns: ['lleno'], tematica: 'mexicana' });
+    const st = await host(sid);
+    assert.equal(st.name, queda, escrito);
+    assert.equal(st.tematica, 'mexicana');
+    await close(sid);
+  }
+});
