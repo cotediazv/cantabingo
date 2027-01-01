@@ -5503,3 +5503,5 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
 .w-aviso small { font-weight: 800; color: #ffc400; }
 .w-aviso b { font-size: 1.4rem; }
 .w-aviso i { font-style: normal; opacity: .85; }
+/* «(tirar chaya)» bajo el botón con que se confirma o revela al ganador: solo un recordatorio para el animador (Cote, 2 ene) */
+button small.chaya { display: block; margin-top: 2px; font-size: .62em; font-weight: 700; opacity: .85; letter-spacing: .02em; }

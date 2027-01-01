@@ -9,7 +9,7 @@
   // Número del participante (orden en que se anotó), para que el animador pueda decir «la número 3»
   const badge = (x) => (x ? `<u class="v-no">${x}</u>` : '');
   const nm = (p) => `${badge(p.no)}${esc(p.name)}`;
-  const versus = (st) => st.final.players.map((p) => esc(p.name)).join(' <em>vs</em> ');
+  const versus = (st) => st.final.players.map((p) => `<i class="vd-n">${esc(p.name)}</i>`).join(' <em>vs</em> '); // cada nombre en su recuadro (así se mide entero)
   const CELEBRATE_MS = 6000;
   // Reloj del llamado a participar: cada pantalla lo lleva con su propia hora, a partir de lo que dice el servidor
   let clockEnd = 0;
@@ -402,7 +402,17 @@
     let swap = null;
     let sceneKey = '';
     // Diseño nuevo: los nombres van siempre enteros; si con la letra nueva alguno no cabe en su línea, se achica
-    const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b, #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); };
+    // La gran final (Cote, 2 ene: «Ojo en el GC al momento de hacer el desempate entre el primero y segundo»: los nombres largos en
+    // tres líneas, uno cortado, y la frase cortada abajo): cada nombre en una línea y la letra se achica hasta que los dos nombres
+    // y la frase quepan enteros en la franja («Ordenado, siempre ordenado»)
+    const fitDuel = () => {
+      const d = $('#vg .vg-main > b.vg-duel'); if (!d) return;
+      const main = d.parentElement; d.style.fontSize = '';
+      let f = parseFloat(getComputedStyle(d).fontSize) || 40;
+      const over = () => d.scrollWidth > d.clientWidth + 1 || main.scrollHeight > main.clientHeight + 1 || Array.prototype.some.call(d.querySelectorAll('.vd-n'), (x) => x.offsetWidth > d.clientWidth + 1);
+      for (let i = 0; i < 60 && over() && f > 10; i++) { f *= 0.95; d.style.fontSize = `${f.toFixed(1)}px`; }
+    };
+    const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b:not(.vg-duel), #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); fitDuel(); };
     const snd = votoSonidos('#vg'); // los mismos sonidos del tablero (Cote, 1 ene)
     const stop = follow((st, celebrating, first) => {
       snd.paint(st, first);
@@ -415,7 +425,7 @@
         ? `<div class="vg-list"><small>Inscritos <b>${st.players.length}/${st.max}</b></small>${st.players.map((p) => `<div><p><b>${nm(p)}</b>${p.thing ? `<span>${esc(p.thing)}</span>` : ''}</p></div>`).join('')}</div>` : '';
       const html = celebrating ? '' : `${s.notes ? `<div class="vk-card">${notesHTML(st, 'vk-notes')}</div>` : ''}${s.list ? `<div class="vk-card"><ol class="vk-list">${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}${s.tie ? `<div class="vk-card vk-tie"><b>${esc(s.tie.title)}</b><span>${esc(s.tie.why)}</span></div>` : ''}${roster}${s.qr || true ? `<div class="vg-qr">${qr(joinUrl())}<b>Escanea el código QR con tu celular</b></div>` : ''}
         <div class="vg-bar">
-          <div class="vg-tag"><small>${esc(title(st))}</small><b>${tagText(st, s)}</b></div>
+          <div class="vg-tag${st.variante === 'despecho' ? ' vg-tag-desp' : ''}"><small>${esc(title(st))}</small><b>${tagText(st, s)}</b></div>
           <div class="vg-main ${s.featured ? 'featured' : ''}">${s.duel ? `<b class="vg-duel" ${n(st.final.players.map((p) => `${p.name}...`).join(' vs '))}>${versus(st)}</b>` : `<b ${n(s.no ? `${s.main}...` : s.main)}>${badge(s.no)}${esc(s.main)}</b>`}${s.sub ? `<span ${n(s.sub)}>${esc(s.sub)}</span>` : ''}</div>
           ${s.notes ? '<div class="vg-side"><small>Notas</small><b>8 s</b></div>' : s.clock ? `<div class="vg-side score"><small>${esc(s.clock)}</small><b class="v-clock">${clockText()}</b></div>` : s.score != null ? `<div class="vg-side score"><small>Nota</small><b>${note(s.score, s.dec)}</b></div>` : `<div class="vg-side"><small ${n(s.side[0])}>${esc(s.side[0])}</small><b ${n(s.side[1])}>${esc(s.side[1])}</b></div>`}
         </div>`;

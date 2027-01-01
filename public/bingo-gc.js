@@ -30,6 +30,19 @@
   window.SALA_JUEGOS = ['Bingo', 'El Rosko', 'El Festival', 'El objeto más extraño', '¿Quién quiere ser ganador?', 'Las 500 Millas'];
   window.SALA_JUEGOS_BASE = window.SALA_JUEGOS; // sala mexicana (31 dic): marcaMx() pone sus juegos (SALA_JUEGOS_MX, en app.js)
   if (window.SALA_MX) window.SALA_JUEGOS = window.SALA_JUEGOS_MX;
+  // La franja «Te invitamos a jugar en la Sala de juegos» (con el QR y los juegos), también al terminar un juego (Cote, 2 ene: «Y al
+  // terminar un juego, tiene que mantenerse el GC y cambiar a la sala de juegos»): window.gcSalaFin(el) la pone dentro de la
+  // pantalla del juego que terminó (en vez de dejar el GC en blanco), con el título entero (se achica si no cabe)
+  const siHTML = (theme) => `<div id="si" class="th-${theme || 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
+      <div class="si-band"><b class="si-title">Te invitamos a jugar en la Sala de juegos</b>
+        <div class="si-games">${window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`;
+  const siFit = () => { const t = $('#si .si-title'); if (!t) return; t.style.fontSize = ''; let f = parseFloat(getComputedStyle(t).fontSize); for (let i = 0; i < 40 && t.scrollWidth > t.clientWidth + 1; i++) { f *= 0.96; t.style.fontSize = `${f.toFixed(1)}px`; } };
+  window.gcSalaFin = (el) => {
+    if (!el) return;
+    if (el.querySelector('#si')) return; // ya está
+    el.innerHTML = siHTML(document.body.dataset.venue || 'frida');
+    siFit(); requestAnimationFrame(siFit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(siFit);
+  };
   views.salaInvita = async () => {
     document.body.classList.add('obs', 'gc-screen');
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
@@ -199,8 +212,9 @@
         // A los 15 s de confirmado, el cartel se retira y el GC queda limpio
         const left = st.winConfirmed ? 15000 - (st.now - st.winConfirmedAt) : Infinity;
         clearTimeout(winTimer);
-        if (left <= 0) { winShown = 'gone'; $('#gc').innerHTML = ''; return; }
-        if (st.winConfirmed) winTimer = setTimeout(() => { winShown = 'gone'; $('#gc').innerHTML = ''; }, left);
+        // (2 ene) y después, en vez del GC limpio, la franja de la sala de juegos: «tiene que mantenerse el GC y cambiar a la sala de juegos»
+        if (left <= 0) { if (winShown !== 'gone') { winShown = 'gone'; window.gcSalaFin($('#gc')); } return; }
+        if (st.winConfirmed) winTimer = setTimeout(() => { winShown = 'gone'; window.gcSalaFin($('#gc')); }, left);
         // Sin confirmar todavía: la pantalla completa dura 6 s y después baja sola al cartel, que se queda
         // hasta que el animador confirme (ahí cuenta sus 15 s) o siga jugando.
         const sinceWin = st.now - (st.celebrateAt || 0);

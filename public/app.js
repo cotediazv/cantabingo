@@ -1238,7 +1238,9 @@ async function hostConsole(p) {
     $('#win-actions').hidden = !pending || rolling;
     $('#confirmwin').hidden = tied && !tieDone;
     $('#win-actions').classList.toggle('single', tied && !tieDone);
-    $('#confirmwin').textContent = '✔ Confirmar ganador';
+    // «(tirar chaya)» bajo el botón, como recordatorio para el animador (Cote, 2 ene: «debajo del botón, por entre paréntesis,
+    // tirar chaya»), en la Lotería Enchilada; el botón hace lo mismo de siempre
+    { const html = temaMx(st) ? '✔ Confirmar ganador<small class="chaya">(tirar chaya)</small>' : '✔ Confirmar ganador'; if ($('#confirmwin').innerHTML !== html) $('#confirmwin').innerHTML = html; }
     $('#tie-hint').hidden = !(tied && !st.tieWinner);
     $('#win-confirmed').hidden = !confirmed;
     // Pedido de Cote (20 nov): con el ganador aceptado, desaparece todo lo del bingo y queda solo lo que viene (el menú

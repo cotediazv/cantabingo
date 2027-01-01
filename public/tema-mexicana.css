@@ -418,3 +418,8 @@ html.mx.t2 #vg.rk-aviso .vg-tag small, html.mx.t2 #vg.rk-aviso .vg-tag b { color
 .rosco-winlow.crn-winlow, html.t2 .rosco-winlow.crn-winlow { padding-left: 18vh; }
 .rosco-winlow.crn-winlow .crn-wl { position: absolute; left: 2.4vh; bottom: 1vh; width: 13.2vh; height: 13.3vh; }
 html.t2 .rosco-winlow.crn-winlow .rosco-winlow-tag { margin-left: -18vh; padding-left: 18vh; }
+/* GC del Festival del Despecho (Cote, 2 ene: «Festival del Despecho… tiene que ser más grande en el GC»): en la pestaña fucsia de la
+   izquierda, «FESTIVAL DEL DESPECHO» grande (letra de lotería, en dos líneas) y el estado («Votación abierta», etc.) más chico debajo */
+html.mx.t2 #vg .vg-tag.vg-tag-desp { gap: .9vh; }
+html.mx.t2 #vg .vg-tag.vg-tag-desp small { font: 400 4.3vh/1.02 var(--mx-titulo); letter-spacing: .01em; opacity: 1; color: #fff; text-wrap: balance; }
+html.mx.t2 #vg .vg-tag.vg-tag-desp b { font: 400 2.5vh/1.1 var(--mx-slab); color: #ffe14a; }

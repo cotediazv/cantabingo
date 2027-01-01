@@ -257,7 +257,10 @@
       const pd = st.crowdPodium;
       if (!st.crowdWinner) {
         const label = !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador';
-        if ($('#w-crowd').textContent !== label) $('#w-crowd').textContent = label;
+        // el toque que revela al gran ganador (el del premio del público; el ganador del juego sale solo): «(tirar chaya)» abajo,
+        // como recordatorio (Cote, 2 ene: «Tanto en el rosco como en la corona de Frida»)
+        const lhtml = pd && pd.next !== 2 ? `${esc(label)}<small class="chaya">(tirar chaya)</small>` : esc(label);
+        if ($('#w-crowd').innerHTML !== lhtml) $('#w-crowd').innerHTML = lhtml;
         if (pd) $('#w-crowd-res').innerHTML = window.annHtml(`🏅 ${N.trivia}`, pd.places.slice().reverse().map((x) => `${x.place}.º lugar: ${x.name}`), [pd.places.map((x) => `${x.name}: ${many(x.score, 'punto', 'puntos')}`).join(' · ')]);
       }
       const cwRoll = st.crowdWinner && !st.crowdWinner.none && st.crowdWinner.rollMs && Date.now() + (st.now ? st.now - Date.now() : 0) - st.crowdWinner.at < st.crowdWinner.rollMs;
@@ -751,6 +754,7 @@
           wonBy = `${key}|gone`;
           $('#pw').innerHTML = full ? `<div id="fb"><div class="fb-idle"><b><i>KRB Stage</i> Sala de juegos</b><div class="fb-idle-qr">${qr(joinUrl())}</div>
             <small>Escanea el código QR con tu celular y prepárate</small></div></div>` : '';
+          if (!full && window.gcSalaFin) window.gcSalaFin($('#pw')); // terminó todo (también la Trivia): el GC pasa a la sala de juegos (Cote, 2 ene)
         };
         if (left <= 0) { if (wonBy !== `${key}|gone`) gone(); return; }
         // La «tómbola» antes del nombre (pedido de Cote, 24 nov): redoble y los mejores pasando, cada vez más lento

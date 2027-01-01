@@ -729,7 +729,7 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
       }
       stopAuto(s);
       s.confirmedAt = Date.now();
-      festejo('final'); // la cortina y el confeti en el GC
+      festejo('final'); // el confeti en el GC, al tiro (sin la cortina desde el 2 ene)
       require('./momentos.js').emit('bingo_ganador_confirmado'); require('./momentos.js').emitLater('premio_entrega', PREMIO_MS);
       // Quien no fue confirmado queda fuera: el cartel muestra solo al ganador aceptado
       for (const r of s.results) if (!r.confirmed) r.dismissed = true;
@@ -995,13 +995,15 @@ let capaFire = () => {};
 const PREMIO_MS = 9000;
 // Antes del ganador final de cada juego, la cortina (pedido de Cote, 25 nov: «esa transición quisiera que la usáramos al
 // momento de cargar un juego, siempre, y antes de dar el ganador final»): primero la cortina y, cuando sale, el confeti
-// (la capa muestra un efecto a la vez). festejo('final') = cortina + confeti; festejo() = solo confeti
+// (la capa muestra un efecto a la vez). Desde el 2 ene (Cote: «cuando se despliega el ganador, aparece KRB Stage encima, no, no, que
+// no aparezca KRB Stage encima, por favor. Nunca.»): en ningún juego va la cortina antes del ganador; festejo('final') y festejo()
+// son el confeti al tiro (así tampoco vuelve la figura completa de la Lotería tras la cortina, antes de la chaya)
 let festejoT = null;
 const festejo = (kind) => {
   const s = Object.values(db.sessions)[0]; if (!s) return;
   const v = s.theme || 'frida';
   clearTimeout(festejoT);
-  if (kind === 'final') { capaFire(v, 'cortina'); festejoT = setTimeout(() => capaFire(v, 'confeti'), 3500); } else capaFire(v, 'confeti');
+  capaFire(v, 'confeti'); // (kind 'final': antes la cortina y el confeti 3,5 s después; ya no)
 };
 // Al cargar un juego, siempre, la cortina (pedido de Cote, 25 nov): cuando la pantalla pasa a otro juego. El sorteo de
 // concursantes es parte de El Rosko (o de ¿Quién quiere ser ganador?) y el desempate, del juego que desempata

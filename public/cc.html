@@ -79,6 +79,7 @@
   .ann .rk { margin: 10px 0 4px; text-align: left; }
   .ann .rk p { margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; background: #1d1838; font-size: 22px; font-weight: bold; overflow: hidden; }
   .ann .rk p.top { font-size: 26px; background: #3a2f08; }
+  button small.chaya { display: block; margin-top: 2px; font-size: 13px; font-weight: bold; opacity: .85; } /* «(tirar chaya)» (2 ene) */
   .rk-corta .rk p, .rk-corta .rk p.top { margin: 0 0 4px; padding: 5px 10px; font-size: 18px; white-space: nowrap; text-overflow: clip; } /* La Corona: 3 primeros, en una línea (2 ene) */
   .ann .rk em { font-style: normal; color: #ffc400; margin-right: 8px; }
   .ann .rk i { float: right; font-style: normal; color: #ffc400; margin-left: 10px; }
@@ -645,7 +646,7 @@ views.bingo = function () {
           else if (w.length > 1 && !tieDone) o += '<p>Sorteando el desempate en pantalla…</p>';
           else {
             if (st.tieWinner) o += '<p>Ganador del desempate: <b>' + h(st.tieWinner.name) + '</b></p>' + btn('🎲 Volver a desempatar', 'tieBingo', '');
-            o += '<div class="row">' + btn('✔ Confirmar ganador', 'host', d('x', 'confirmwin'), 'half ok') + btn('▶ Seguir jugando', 'host', d('x', 'keepplaying'), 'half') + '</div>';
+            o += '<div class="row">' + btn('✔ Confirmar ganador' + (st.tematica === 'mexicana' ? '<small class="chaya">(tirar chaya)</small>' : ''), 'host', d('x', 'confirmwin'), 'half ok') + btn('▶ Seguir jugando', 'host', d('x', 'keepplaying'), 'half') + '</div>';
           }
           o += '</div>';
         }
@@ -855,7 +856,7 @@ function renderRosco(w) {
     // los resultados del público y al ranking; en El Rosko sigue igual
     if (w.winner && !(w.frida && (w.crowdPodium || w.crowdWinner || w.rank))) o += ann('🏆 Premio mayor · ' + (w.winner.full ? '¡Completó el rosko!' : 'Ganó ' + GN), [w.winner.name], [many(w.winner.hits, 'acierto', 'aciertos') + ' · ' + many(w.winner.misses, 'fallo', 'fallos') + (w.winner.byDraw ? ' · salió en el desempate' : '') + (w.winner.byTime ? ' · empate en correctas: ganó por más tiempo guardado' : '')]);
     if (!w.crowdWinner && w.canUndo) o += btn('⬅️ Un paso atrás (si el ganador fue un error)', 'wheel', d('x', 'undo'), 'wback'); // ya no hay «Aceptar ganador» (Cote, 27 nov)
-    if (!w.crowdWinner) o += podAnn(w.crowdPodium, TR) + (ANIM ? btn(podLabel(w.crowdPodium), 'crowdBoth', '', 'big primary paso') : btn(podLabel(w.crowdPodium), 'wheel', d('x', 'crowdwin'), 'big primary'));
+    if (!w.crowdWinner) o += podAnn(w.crowdPodium, TR) + (ANIM ? btn(podLabel(w.crowdPodium, 1), 'crowdBoth', '', 'big primary paso') : btn(podLabel(w.crowdPodium, 1), 'wheel', d('x', 'crowdwin'), 'big primary'));
     else o += w.crowdWinner.none ? ann('🏅 ' + TR, ['Nadie sumó puntos'], ['Jugaron ' + many(w.crowdWinner.players, 'persona', 'personas')]) : ann('🏅 Premio especial · Ganó la ' + TR, [w.crowdWinner.name], [many(w.crowdWinner.score, 'punto', 'puntos') + ' · ' + many(w.crowdWinner.hits, 'acierto', 'aciertos'), 'Jugaron ' + many(w.crowdWinner.players, 'persona', 'personas')]);
   }
   if (!(w.rankDue && !w.rank) && (w.rankReady || w.rank)) o += btn(w.rank ? '🏅 Recoger ranking (está en pantalla)' : w.rankLate ? '🔒 Últimos 60 segundos: el ranking se revela al final' : '🏅 Desplegar ranking de la Trivia (top 10)', 'roscoRank', '', 'big' + (w.rank ? ' on' : ''), !w.rank && w.rankLate); // con el ranking obligatorio, un solo botón (el de arriba)
@@ -1224,7 +1225,7 @@ function podAnn(pd, trivia) {
   for (var j = 0; j < pd.places.length; j++) sub.push(pd.places[j].name + ': ' + many(pd.places[j].score, 'punto', 'puntos'));
   return ann('🏅 ' + trivia, lines, [sub.join(' · ')]);
 }
-function podLabel(pd) { return !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador'; }
+function podLabel(pd, chaya) { return !pd ? '🏅 Resultados del público: lugares y ganador' : pd.next === 2 ? '🥈 Revelar el 2.º lugar' : '🏆 Revelar al gran ganador' + (chaya ? '<small class="chaya">(tirar chaya)</small>' : ''); } // chaya: El Rosko y La Corona (Cote, 2 ene)
 // Sorteo del participante (uno a la vez, hasta 4): el que salió y confirmó sube al escenario; si es un reemplazo, entra
 // en la partida y sigue desde la pregunta en que quedó el anterior
 function sorteoDes() {
