@@ -286,7 +286,7 @@ const temaMx = (g) => !!g && g.tematica === 'mexicana' && !!window.LOTERIA;
 // el GC, el celular y los paneles; el bingo se llama «Lotería Enchilada» en todo lo que se ve (bx). Lo avisan el servidor
 // (/api/tema → mx, en tema.js), el estado de la sala (tematica) y /api/gamedraw (mexicana). Sin la sala mexicana, nada cambia.
 window.SALA_MX = document.documentElement.classList.contains('mx'); // (index.html la pone antes de dibujar, si la última vez estaba)
-window.SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke']; // los mismos del panel del animador (Cote, 31 dic: «…la hora de la verdad y karaoke»)
+window.SALA_JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'La Corona de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke']; // los mismos del panel del animador (Cote, 31 dic: «…la hora de la verdad y karaoke»)
 window.marcaMx = (on) => {
   on = !!on;
   if (window.SALA_JUEGOS_BASE) window.SALA_JUEGOS = on ? window.SALA_JUEGOS_MX : window.SALA_JUEGOS_BASE; // los juegos al lado del QR
@@ -1051,15 +1051,17 @@ window.ROSCO_HOWTO = [
   '<b>Premio mayor</b> para el que gana El Rosko.',
   '<b>Premio especial</b> para el ganador del público que juega la Trivia del Rosko.',
 ];
-// El Rosko de Frida (sala mexicana, Cote, 31 dic): las mismas instrucciones con sus reglas (todos juegan su rosko; gana quien
-// tenga más correctas; si empatan, pregunta extra). Las usan el panel (wheel-ui.js) y los celulares
+// La Corona de Frida (sala mexicana, Cote, 31 dic y 1 ene): las mismas instrucciones con sus reglas (todos juegan su corona;
+// gana quien tenga más correctas; si empatan, quien guardó más tiempo; si también, pregunta extra). Las usan el panel
+// (wheel-ui.js) y los celulares
 window.FRIDA_HOWTO = [
-  '3 participantes, con las letras F-R-I-D-A: preguntas sobre Frida Kahlo y lo más conocido de México.',
+  '3 participantes, con las letras F-R-I-D-A: preguntas sobre Frida Kahlo y lo más conocido de México, con cuatro alternativas.',
+  '1 minuto para cada participante.',
   'Todos juegan desde las mesas.',
-  'Los 3 juegan su rosko, aunque alguien complete las 5 letras.',
-  'Gana quien tenga <b>más respuestas correctas</b>. Si hay empate, <b>pregunta extra</b> para cada empatado, hasta que haya ganador.',
-  '<b>Premio mayor</b> para el que gana El Rosko de Frida.',
-  '<b>Premio especial</b> para el ganador del público que juega la Trivia del Rosko.',
+  'Los 3 juegan su corona, aunque alguien complete las 5 letras.',
+  'Gana quien tenga <b>más respuestas correctas</b>. Si hay empate, gana quien guardó <b>más tiempo</b>; si también empatan en tiempo, <b>pregunta extra</b> para cada empatado.',
+  '<b>Premio mayor</b> para el que gana La Corona de Frida.',
+  '<b>Premio especial</b> para el ganador del público que juega la Trivia de la Corona.',
 ];
 // Inscripción de El Rosko y ¿Quién quiere ser ganador? (Cote, 26 dic: como en El Festival, la gente se anota sola desde el
 // celular; si hay más anotados que cupos, sorteo entre ellos). TEXTOS DEL CELULAR EN UN SOLO LUGAR: para cambiar lo que dice
@@ -1427,8 +1429,10 @@ views.jugar = async (sid) => {
     return play;
   };
   const drawRosco = () => {
-    if (!rosco) { $('#prosco').innerHTML = '<p class="muted">Cargando El Rosko…</p>'; return; }
+    if (!rosco) { $('#prosco').innerHTML = '<p class="muted">Cargando…</p>'; return; }
     const c = rosco.players[rosco.turn];
+    // La Corona de Frida (sala mexicana; Cote, 1 ene: «Se llama la corona de Frida»): su nombre y el de su Trivia
+    const GN = rosco.frida ? 'La Corona de Frida' : 'El Rosko'; const TR = rosco.frida ? 'Trivia de la Corona' : 'Trivia del Rosko';
     const reveal = ''; // en el celular no se muestra la respuesta correcta: solo si la propia alternativa fue verde o roja
     // Pedido de Cote (21 nov): el ganador de la Trivia del Rosko también en los celulares (y si es esta persona, ¡ganaste!)
     const cw0 = rosco.crowdWinner;
@@ -1436,13 +1440,13 @@ views.jugar = async (sid) => {
     const cwRollLeft = cw0 && !cw0.none && cw0.rollMs ? cw0.rollMs - ((rosco.now || Date.now()) - cw0.at) : 0;
     if (cwRollLeft > 200) { clearTimeout(window.__pcwT); window.__pcwT = setTimeout(() => { if (rosco && rosco.crowdWinner === cw0) { rosco = { ...rosco, now: (rosco.now || Date.now()) + cwRollLeft + 100 }; drawRosco(); } }, cwRollLeft + 100); }
     const cw = cwRollLeft > 200 ? null : cw0;
-    const crowdWin = cwRollLeft > 200 ? '<div class="prosco-win">🥁 Trivia del Rosko<small>¡Ya viene el ganador! Mira la pantalla</small></div>' : cw ? (cw.none ? '<div class="prosco-win">🏅 Trivia del Rosko<small>Esta vez nadie sumó puntos</small></div>'
-      : `<div class="prosco-win">🏅 ${esc(cw.name)}<small>${String(cw.name).toLowerCase() === String(me.name || '').toLowerCase() ? '¡Ganaste la Trivia del Rosko!' : '¡Ganó la Trivia del Rosko!'} ${cw.score} puntos</small></div>`)
+    const crowdWin = cwRollLeft > 200 ? `<div class="prosco-win">🥁 ${TR}<small>¡Ya viene el ganador! Mira la pantalla</small></div>` : cw ? (cw.none ? `<div class="prosco-win">🏅 ${TR}<small>Esta vez nadie sumó puntos</small></div>`
+      : `<div class="prosco-win">🏅 ${esc(cw.name)}<small>${String(cw.name).toLowerCase() === String(me.name || '').toLowerCase() ? `¡Ganaste la ${TR}!` : `¡Ganó la ${TR}!`} ${cw.score} puntos</small></div>`)
       // los lugares del público antes del ganador, como en El Festival (Cote, 27 dic)
-      : rosco.crowdPodium ? (function (x) { return `<div class="prosco-win">${x.place === 2 ? '🥈' : '🥉'} ${esc(x.name)}<small>${x.place}.º lugar de la Trivia del Rosko · ¡Ya viene el ganador! Mira la pantalla</small></div>`; }(rosco.crowdPodium.places[rosco.crowdPodium.places.length - 1])) : '';
-    const body = crowdWin + (rosco.winner ? `<div class="prosco-win">🏆 ${esc(rosco.winner.name)}<small>${rosco.winner.full ? '¡Completó el rosko!' : '¡Ganó El Rosko!'}</small></div>`
+      : rosco.crowdPodium ? (function (x) { return `<div class="prosco-win">${x.place === 2 ? '🥈' : '🥉'} ${esc(x.name)}<small>${x.place}.º lugar de la ${TR} · ¡Ya viene el ganador! Mira la pantalla</small></div>`; }(rosco.crowdPodium.places[rosco.crowdPodium.places.length - 1])) : '';
+    const body = crowdWin + (rosco.winner ? `<div class="prosco-win">🏆 ${esc(rosco.winner.name)}<small>${rosco.winner.full ? '¡Completó el rosko!' : `¡Ganó ${GN}!`}</small></div>`
       : rosco.tie ? `<div class="prosco-wait">Empate entre ${window.yJoin(rosco.tie.names.map(esc))}. Se define por sorteo.</div>`
-      : rosco.extra ? `<div class="prosco-wait">Empate entre ${window.yJoin(rosco.extra.names.map(esc))}: pregunta extra para cada uno. ¡Mira la pantalla!</div>` // El Rosko de Frida (31 dic)
+      : rosco.extra ? `<div class="prosco-wait">Empate entre ${window.yJoin(rosco.extra.names.map(esc))}: pregunta extra para cada uno. ¡Mira la pantalla!</div>` // La Corona de Frida (31 dic)
       : rosco.finished ? '<div class="prosco-wait">Juego terminado</div>'
       : `<div class="prosco-q"><span class="prosco-letter">${esc(rosco.letters[c.current])}</span>
           <p>${rosco.question ? esc(rosco.question) : '<span class="muted">Esperando la siguiente pregunta…</span>'}</p></div>`);
@@ -1453,10 +1457,10 @@ views.jugar = async (sid) => {
       ${mine && !inTop ? `<div class="you"><em>${mine.rank}.º</em><span>${esc(me.name)}</span><b>${mine.score}</b></div>` : ''}</div>` : '';
     // Pedido de Cote (21 nov): al desplegar el ranking de la Trivia (botón del animador), también sale en todos los celulares
     const meName = String(me.name || '').toLowerCase();
-    const rankBox = rosco.rank ? `<div class="pcrowd-rank"><small>🏅 Trivia del Rosko · Top 10</small><b>${rosco.crowdWinner || rosco.winner ? 'Resultados finales' : 'Resultados parciales'}</b>
+    const rankBox = rosco.rank ? `<div class="pcrowd-rank"><small>🏅 ${TR} · Top 10</small><b>${rosco.crowdWinner || rosco.winner ? 'Resultados finales' : 'Resultados parciales'}</b>
       ${rosco.rank.length ? rosco.rank.map((t, i) => `<div class="${String(t.name).toLowerCase() === meName ? 'me' : ''}"><em>${i + 1}.º</em><span>${esc(t.name)}</span><b>${t.score}</b></div>`).join('') : '<p class="muted">Todavía nadie suma puntos</p>'}
       ${mine && mine.rank > 10 && mine.score > 0 ? `<div class="you"><em>${mine.rank}.º</em><span>${esc(me.name)}</span><b>${mine.score}</b></div>` : ''}</div>` : '';
-    $('#prosco').innerHTML = `<div class="prosco-head big"><b>Trivia del Rosko</b><span></span><span class="prosco-clock" id="prosco-clock">${rosco.winner || rosco.finished ? '' : fmtClock(roscoLeft())}</span></div>
+    $('#prosco').innerHTML = `<div class="prosco-head big"><b>${TR}</b><span></span><span class="prosco-clock" id="prosco-clock">${rosco.winner || rosco.finished ? '' : fmtClock(roscoLeft())}</span></div>
       ${rankBox}${body}${reveal}${crowdHTML()}
       ${top}`;
     window.fitTopNames($('#prosco'));
@@ -1629,8 +1633,8 @@ views.jugar = async (sid) => {
         const myState = myName ? (r.confirm || {})[myName] : null;
         // El mismo sorteo sirve para El Rosko y para ¿Quién quiere ser ganador? (principal y suplente; pedido de Cote, 25 nov)
         const des = r.game === 'desafio';
-        const gName = des ? '¿Quién quiere ser ganador?' : r.frida ? 'El Rosko de Frida' : 'El Rosko'; // El Rosko de Frida (sala mexicana, 31 dic)
-        const trivia = des ? 'la Trivia del Ganador' : 'la Trivia del Rosko';
+        const gName = des ? '¿Quién quiere ser ganador?' : r.frida ? 'La Corona de Frida' : 'El Rosko'; // La Corona de Frida (sala mexicana, 31 dic)
+        const trivia = des ? 'la Trivia del Ganador' : r.frida ? 'la Trivia de la Corona' : 'la Trivia del Rosko';
         const role = (i) => `${i + 1}.º`;
         const myRole = myName && des && picked.indexOf(myName) > 0 ? ' como reemplazo' : '';
         head = r.signup ? `📲 Inscripciones · ${gName}` : `🎲 Sorteo de concursantes · ${gName}`;
@@ -1647,7 +1651,7 @@ views.jugar = async (sid) => {
                     : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
           (rolling || dRolling ? '<p class="pvote-wait">🎲 Sorteando en pantalla…</p>' : '') +
           (seen.length ? `<div class="pact-list"><small>Ya salieron</small>${seen.map((n, i) => `<p><em>${role(i)}</em><span>${esc(n)}</span><i>${(r.confirm || {})[n] === 'ok' ? '✅' : '⏳'}</i></p>`).join('')}</div>` : '') +
-          `<p class="pact-next">Después: <b>${des ? '🏆' : '🎡'} ${gName}</b> · y tú juegas ${trivia} desde el celular</p>`;
+          `<p class="pact-next">Después: <b>${des ? '🏆' : r.frida ? '🌺' : '🎡'} ${gName}</b> · y tú juegas ${trivia} desde el celular</p>`;
       }
     } else if (k === 'juego') {
       const g = await api('GET', '/api/gamedraw').catch(() => null);
@@ -1672,11 +1676,11 @@ views.jugar = async (sid) => {
         : `<p class="pvote-ask">¡Tenemos ganador!${names.map((n) => `<b>${esc(n)}</b>`).join('')}</p>`) +
         '<p class="pact-next">Ya viene el próximo juego</p>';
     } else if (k === 'rueda') {
-      head = '🎡 El Rosko';
+      head = temaMx(st) ? '🌺 La Corona de Frida' : '🎡 El Rosko'; // sala mexicana (Cote, 1 ene: «Se llama la corona de Frida»)
       body = '<p class="pvote-wait">Ya viene el sorteo de concursantes: ¡puedes salir elegido para participar en nuestro escenario!</p>';
     } else {
       head = `🎮 ${st.theme === 'evento' ? `Los Juegos de ${venueShort()}` : (st.name || window.salaNombre(st.theme))}`; // Noche / Tarde de juegos (orden 15)
-      body = `<p class="pvote-ask">¡Ya estás en la sala!<b>Mira la pantalla: ya viene el próximo juego</b></p><p class="pact-next">${temaMx(st) ? 'Lotería Enchilada, El objeto más extraño, El Rosko de Frida, Festival del Despecho o La Hora de la Verdad' : 'Bingo, El Rosko, El Festival o El objeto más extraño'}</p>`; // sala mexicana (31 dic): sus juegos
+      body = `<p class="pvote-ask">¡Ya estás en la sala!<b>Mira la pantalla: ya viene el próximo juego</b></p><p class="pact-next">${temaMx(st) ? 'Lotería Enchilada, El objeto más extraño, La Corona de Frida, Festival del Despecho o La Hora de la Verdad' : 'Bingo, El Rosko, El Festival o El objeto más extraño'}</p>`; // sala mexicana (31 dic): sus juegos
     }
     const html = `<div class="pvote-head"><b>${esc(head)}</b></div>${body}`;
     if (html !== actShown) { actShown = html; box.innerHTML = html; }
@@ -1746,11 +1750,11 @@ views.jugar = async (sid) => {
       const r = await api('GET', '/api/raffle').catch(() => null);
       if (!r || howtoKey !== key) return;
       const des = r.game === 'desafio';
-      phoneHowto(`${des ? '¿Quién quiere ser ganador?' : r.frida ? 'El Rosko de Frida' : 'El Rosko'} · Inscripciones`, window.INSC_HOWTO(des));
-    } else if (key.startsWith('rosco')) { // El Rosko de Frida (sala mexicana, 31 dic): sus instrucciones
+      phoneHowto(`${des ? '¿Quién quiere ser ganador?' : r.frida ? 'La Corona de Frida' : 'El Rosko'} · Inscripciones`, window.INSC_HOWTO(des));
+    } else if (key.startsWith('rosco')) { // La Corona de Frida (sala mexicana, 31 dic): sus instrucciones
       const wc = await api('GET', '/api/wheel-current').catch(() => null);
       const fr = !!(wc && (wc.wheels || []).some((x) => x.id === st.roscoId && x.frida));
-      if (howtoKey === key) phoneHowto(fr ? 'El Rosko de Frida' : 'El Rosko', fr ? window.FRIDA_HOWTO : window.ROSCO_HOWTO);
+      if (howtoKey === key) phoneHowto(fr ? 'La Corona de Frida' : 'El Rosko', fr ? window.FRIDA_HOWTO : window.ROSCO_HOWTO);
     }
     else if (key.startsWith('verdad')) { const v = await api('GET', '/api/verdad').catch(() => null); if (howtoKey === key) phoneHowto('La Hora de la Verdad', window.VERDAD_HOWTO(v ? v.max : 1)); } // sala mexicana (31 dic)
     else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
@@ -2757,7 +2761,7 @@ const GAME_INFO = (venue) => ({
   objeto: { icon: '🗳️', name: 'El objeto más extraño', href: '#/votoctl/objeto' },
   desafio: { icon: '🏆', name: '¿Quién quiere ser ganador?', href: '#/desafioctl' },
   // Sala mexicana (sábados en Frida; Cote, 31 dic): solo en «Manual» y solo si la sala se creó con la temática mexicana
-  roskofrida: { icon: '🌺', name: 'El Rosko de Frida', href: '#/sorteoctl' },
+  roskofrida: { icon: '🌺', name: 'La Corona de Frida', href: '#/sorteoctl' },
   despecho: { icon: '💔', name: 'Festival del Despecho', href: '#/votoctl/despecho' },
   verdad: { icon: '🔥', name: 'La Hora de la Verdad', href: '#/verdadctl' },
   carrera: { icon: '🏁', name: 'Las 500 Millas', href: '#/carreractl' }, // (Cote, 27 dic: «Ya, las 500 millas») // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic) // entre los juegos disponibles desde el 13 dic (Cote)
@@ -2785,7 +2789,7 @@ function activitiesNav(current, opts = {}) {
     // la votación (solo se ve en «Manual») y no cambia la pantalla de la sala de juegos
     // Sala mexicana (sábados en Frida; Cote, 31 dic: «tienen que ser dos juegos distintos»… «no me vayan a cambiar los otros
     // juegos»): tres juegos más, solo en «Manual» y solo si la sala se creó con la temática mexicana (paintGameNav los muestra)
-    ['roskofrida', '<a class="btn g-mx" data-game="roskofrida" href="#/sorteoctl" hidden><span>🌺</span>El Rosko de Frida</a>'],
+    ['roskofrida', '<a class="btn g-mx" data-game="roskofrida" href="#/sorteoctl" hidden><span>🌺</span>La Corona de Frida</a>'],
     ['despecho', '<a class="btn g-mx" data-game="despecho" href="#/votoctl/despecho" hidden><span>💔</span>Festival del Despecho</a>'],
     ['verdad', '<a class="btn g-mx" data-game="verdad" href="#/verdadctl" hidden><span>🔥</span>La Hora de la Verdad</a>'],
     ['karaoke', '<a class="btn g-kar" data-kar-light href="#/karaokectl"><span>🎤</span>Karaoke</a>'],
@@ -3687,7 +3691,7 @@ window.qrSala = (() => {
   // La dirección de la sala: la del público si se eligió una en el Centro de control; si no, la raíz de este mismo sitio
   // (no /animador: el QR del teléfono del animador lleva a la sala, no al ingreso del animador)
   const url = () => { const c = codes[famOf(location.hash)]; return `${window.__pub ? `${window.__pub}/` : `${location.origin}/`}#/jugar${c ? `?llave=${c}` : ''}`; };
-  const gameOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[1] : ''; };
+  const gameOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? (g[2] === 'rosco' && document.documentElement.classList.contains('mx') ? 'La Corona de Frida' : g[1]) : ''; }; // sala mexicana: La Corona de Frida (Cote, 1 ene)
   const img = () => `<img class="qr" alt="Código QR para entrar a la sala" src="/api/qr?text=${encodeURIComponent(url())}">`;
   const small = (game) => `<div class="qrs-mini"><button type="button" class="qrs-open" aria-label="Agrandar el código QR">${img()}</button>
     <div class="qrs-txt"><small>${famOf(location.hash) ? `🔑 Llave de emergencia · ${esc(game)}` : `QR de la sala${game ? ` · ${esc(game)}` : ''}`}</small><span>Escanea el código QR <i class="nw">con tu celular</i></span><button type="button" class="qrs-open qrs-btn">🔍 Agrandar imagen</button></div></div>`;

@@ -7,12 +7,12 @@
   var MS = 10000;
   var C = { bingo: '#ff2e93', rosco: '#9b6bff', festival: '#ffc400', objeto: '#19d6b0', desafio: '#ff7a1a', carrera: '#e5413a', roskofrida: '#e4007c', despecho: '#c2185b', verdad: '#ff7a1a' };
   // mx: sala mexicana (Cote, 31 dic: «Sí, suma los tres»): sus cinco juegos del sorteo y la votación (Lotería Enchilada, El objeto
-  // más extraño, El Rosko de Frida, Festival del Despecho y La Hora de la Verdad)
+  // más extraño, La Corona de Frida, Festival del Despecho y La Hora de la Verdad)
   function slides(venueShort, mx) {
     if (mx) {
       var all = slides(venueShort);
       return [all[0], { key: 'bingo', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero el cartón lleno'] }, all[4],
-        { key: 'roskofrida', icon: '🌺', title: 'El Rosko de Frida', lines: ['Te inscribes desde el celular y sorteamos 3 concursantes', 'Una pregunta por cada letra de F-R-I-D-A, sobre Frida Kahlo y lo más conocido de México', 'Gana quien acierta más. Tú juegas la Trivia desde el celular'] },
+        { key: 'roskofrida', icon: '🌺', title: 'La Corona de Frida', lines: ['Te inscribes desde el celular y sorteamos 3 concursantes', 'Una pregunta por cada letra de F-R-I-D-A, sobre Frida Kahlo y lo más conocido de México', 'Gana quien acierta más. Tú juegas la Trivia desde el celular'] },
         { key: 'despecho', icon: '💔', title: 'Festival del Despecho', lines: ['Concurso de karaoke de canciones de despecho: te inscribes desde el celular con tu canción', 'Cantas y el público pone nota del 1 al 10', 'Gana el mejor promedio'] },
         { key: 'verdad', icon: '🔥', title: 'La Hora de la Verdad', lines: ['Te inscribes desde el celular y sorteamos quién sube', 'El animador le hace 2 o 3 preguntas picantes', 'El público vota en el celular «Le creo» o «No le creo»: si le creen, gana el premio'] }, all[7]];
     }

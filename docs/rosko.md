@@ -2,6 +2,18 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## GC abajo cuando la rueda no está en pantalla (Cote, 1 ene) — VIGENTE (rama `claude/corona-de-frida`, sin publicar)
+
+- Cote, 1 ene: «Entre medio del rosco, tanto del rosco de Frida como la corona de Frida, cuando no esté el rosco en pantalla,
+  que en ese caso habría que poner corona en pantalla, tiene que ir siempre el GC. Abajo. Con lo que estamos jugando.»
+- En el GC de OBS, cuando la rueda no está en pantalla (antes de «📺 Poner rosko en pantalla», entre turnos, después de
+  «Incorrecta» o «Pasa»), va abajo el zócalo de los juegos con «Estamos jugando · El Rosko», «Turno de <nombre>», la letra,
+  ✔/✘ y el reloj (`barHTML` en `wheel-ui.js`; el mismo zócalo `#vg .vg-bar` de los otros juegos, clase `rk-bar`). El marcador
+  de arriba a la izquierda sigue. En El Rosko el zócalo empieza a la derecha del QR de abajo a la izquierda (`tema-rosco.css`).
+  No sale con el ranking desplegado, con la pregunta extra ni con el ganador. El tablero no cambia.
+- En la sala mexicana el juego es «La Corona de Frida», con su diseño y su botón «📺 Poner corona en pantalla»:
+  `docs/sala-mexicana.md`.
+
 ## «Es el turno de»: el nombre sin partir (revisión de Code 2, 28 dic) — VIGENTE
 
 - El nombre del turno arriba a la derecha (panel, `/animador`, `/cc`) pasa de línea solo entre palabras; si una palabra no cabe, se achica la letra (`window.fitRankList` en `wheel-ui.js`, `fitRankList` en `cc.html`), hasta unos 14 px. Antes se partía a mitad de palabra («MAXIMILIAN / O SOTO JARA»). Prueba: `test/api/revision-code2-t2.test.js`.

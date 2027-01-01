@@ -1,4 +1,4 @@
-// Sala mexicana (sábados en Frida Kahlo; Cote, 31 dic): El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad.
+// Sala mexicana (sábados en Frida Kahlo; Cote, 31 dic): La Corona de Frida (antes «El Rosko de Frida»), el Festival del Despecho y La Hora de la Verdad.
 // Son copias aparte: El Rosko, El Festival y los demás juegos quedan igual (sus pruebas no cambian).
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,7 +28,7 @@ async function playTurn(id, hits) {
   }
 }
 
-test('Banco del Rosko de Frida: las letras F-R-I-D-A, al menos 4 preguntas por letra y alternativas', () => {
+test('Banco de La Corona de Frida: las letras F-R-I-D-A, al menos 4 preguntas por letra y alternativas', () => {
   assert.equal(FRIDA.LETTERS, 'FRIDA');
   for (const L of 'FRIDA') {
     const qs = FRIDA.BANK.filter((b) => b.letter === L);
@@ -42,7 +42,7 @@ test('Banco del Rosko de Frida: las letras F-R-I-D-A, al menos 4 preguntas por l
   }
 });
 
-test('Banco del Rosko de Frida: cultura general de México, al menos 2 por letra, letra correcta y sin repetidas', () => {
+test('Banco de La Corona de Frida: cultura general de México, al menos 2 por letra, letra correcta y sin repetidas', () => {
   const norm = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
   assert.ok(FRIDA.BANK.filter((b) => b.cat === 'f').length >= 26, 'se quedan todas las de Frida');
   for (const L of 'FRIDA') {
@@ -57,7 +57,7 @@ test('Banco del Rosko de Frida: cultura general de México, al menos 2 por letra
   for (const b of FRIDA.BANK) assert.ok(!b.alts.map(norm).includes(norm(b.a)), `${b.a}: la correcta no va entre las falsas`);
 });
 
-test('El Rosko de Frida: cada rueda trae preguntas de Frida y de México', async () => {
+test('La Corona de Frida: cada rueda trae preguntas de Frida y de México', async () => {
   const cat = new Map(FRIDA.BANK.map((b) => [b.a, b.cat]));
   for (let k = 0; k < 5; k++) {
     const { id } = await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto', 'cata'], seconds: 120 });
@@ -71,11 +71,11 @@ test('El Rosko de Frida: cada rueda trae preguntas de Frida y de México', async
   }
 });
 
-test('El Rosko de Frida: completar las 5 no gana al tiro, juegan todos y gana quien tiene más correctas', async () => {
+test('La Corona de Frida: completar las 5 no gana al tiro, juegan todos y gana quien tiene más correctas', async () => {
   const { id } = await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto', 'cata'], seconds: 120 });
   let w = await srv.admin.get(`/api/wheels/${id}`);
   assert.equal(w.frida, true);
-  assert.equal(w.name, 'El Rosko de Frida');
+  assert.equal(w.name, 'La Corona de Frida'); // Cote, 1 ene: «Se llama la corona de Frida»
   assert.deepEqual(w.letters, ['F', 'R', 'I', 'D', 'A']);
   assert.ok(w.questions[0].every((q) => /^(Con|Contiene) la [FRIDA]: /.test(q.q)));
   assert.ok((await srv.ok('GET', '/api/wheel-current')).wheels[0].frida);
@@ -101,7 +101,7 @@ test('El Rosko de Frida: completar las 5 no gana al tiro, juegan todos y gana qu
   await srv.admin.del(`/api/wheels/${id}`);
 });
 
-test('El Rosko de Frida: empate entre los tres → pregunta extra para cada uno, hasta que quede uno', async () => {
+test('La Corona de Frida: empate entre los tres → pregunta extra para cada uno, hasta que quede uno', async () => {
   const { id } = await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto', 'cata'], seconds: 120 });
   for (let i = 0; i < 3; i++) await playTurn(id, 2); // los tres: 2 correctas y un fallo
   for (let i = 0; i < 12; i++) {
@@ -163,7 +163,7 @@ test('Sala mexicana: los tres juegos aparecen solo con la temática mexicana', a
   assert.equal(g.mexicana, true);
   assert.deepEqual(g.mx, ['roskofrida', 'despecho', 'verdad']);
   assert.ok(g.games.includes('verdad')); // también en el sorteo y la votación (Cote, 31 dic: «Sí, suma los tres»)
-  // El Rosko de Frida: el sorteo de concursantes con su nombre
+  // La Corona de Frida: el sorteo de concursantes con su nombre
   await srv.admin.post('/api/gamedraw/free', { game: 'roskofrida' });
   assert.equal((await srv.ok('GET', '/api/raffle')).frida, true);
   // El Rosko de siempre no está en la sala mexicana (Cote, 31 dic): no se puede elegir

@@ -115,7 +115,7 @@ html.mx.t2 #gc .gc-big-wrap > .gc-big, html.mx.t2 #fb .gc-big-wrap > .gc-big { b
 html.mx #gc .gc-big-count, html.mx #fb .gc-big-count { background: #ffb400; color: #2a0f2e; }
 
 /* ---------- Los seis juegos de la sala mexicana con su temática (Cote, 31 dic: «REVISEN TODOS LOS GC Y TABLERO DE LOS JUEGOS,
-   QUE TENGAN TODOS LA TEMATICA»): El objeto más extraño y el Festival del Despecho (#vf, #vg), El Rosko de Frida (#pw),
+   QUE TENGAN TODOS LA TEMATICA»): El objeto más extraño y el Festival del Despecho (#vf, #vg), La Corona de Frida (#pw),
    La Hora de la Verdad (#vf.vd-full, #vg) y Karaoke (#kf, #kg). Solo con la clase «mx». ---------- */
 /* Tablero: el título baja para no quedar bajo el papel picado de arriba */
 html.mx.t2 body.full #vf, html.mx.t2 body.full #kf { padding-top: 8.4vh; }
@@ -130,9 +130,130 @@ html.mx.t2 #vg .vg-main, html.mx.t2 #kg .kg-now { background: linear-gradient(90
 html.mx.t2 #vg .vg-side, html.mx.t2 #kg .kg-next { background: #3d1544; }
 html.mx.t2 #vg .vg-tag, html.mx.t2 #kg .kg-tag { background: #e4007c; }
 html.mx.t2 #vg .vg-tag b, html.mx.t2 #kg .kg-tag b { font-family: var(--mx-titulo); font-weight: 400; }
-/* El Rosko de Frida en OBS: la tarjeta de la pregunta con papel picado arriba */
+/* La Corona de Frida en OBS: la tarjeta de la pregunta con papel picado arriba */
 html.mx.t2 body.obs .obs-question { background: var(--mx-papel) repeat-x 0 0 / auto 4.6vh, linear-gradient(180deg, #3d1544, #2a0f2e); padding-top: 8vh; }
 /* lo que va sobre el zócalo sube un poco, para que el papel picado no lo tape */
 html.mx.t2 #vg .vg-qr, html.mx.t2 #vg .vg-list, html.mx.t2 #vg .vk-card { bottom: 29vh; }
 html.mx.t2 #kg .kg-qr { bottom: 30vh; }
 html.mx.t2 body.full .join-qr.tr { top: 7vh; }
+
+/* ---------- La Corona de Frida (antes «El Rosko de Frida»; Cote, 1 ene: «Se llama la corona de Frida»): GC y tablero con el
+   diseño aprobado por Cote (boceto de 1920×1080, medidas exactas). #corona mide 1920×1080 y wheel-ui.js lo escala a la
+   pantalla (crFit). En OBS el fondo queda transparente; en el tablero, el del tablero mexicano. Márgenes de 48 px en espejo
+   desde todos los bordes, logos incluidos. Sin «inset:» (Chrome antiguo). ---------- */
+#corona { position: fixed; left: 0; top: 0; z-index: 3; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: Manrope, "Source Sans 3", sans-serif; color: #fff3dc; pointer-events: none; }
+#corona, #corona * { box-sizing: border-box; }
+#corona > * { position: absolute; margin: 0; }
+#corona .crn-ring { left: 570.7px; top: 127.4px; width: 781px; height: 786px; }
+#corona .crn-letters { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+#corona .crn-title { left: 490px; top: 38px; width: 940px; text-align: center; white-space: nowrap; font: 54px/70px "Alfa Slab One", Georgia, serif; letter-spacing: .03em; color: #ffe14a; text-shadow: 0 4px 0 #b0005e, 0 8px 20px #000; }
+/* Participantes con los colores de la bandera de México, el rojo cambiado por fucsia: verde, crema y fucsia; el del turno, más
+   grande y con borde amarillo */
+#corona .crn-ps { left: 48px; top: 48px; width: 390px; }
+#corona .crn-p { display: flex; align-items: center; height: 70px; margin-bottom: 8px; padding: 0 18px; border-radius: 14px; overflow: hidden; background: #006847; box-shadow: 0 6px 16px rgba(0, 0, 0, .53); }
+#corona .crn-p > b { flex: none; margin-right: 16px; font: 40px/1 "Alfa Slab One", Georgia, serif; color: #fff; }
+#corona .crn-p > div { flex: 1 1 auto; min-width: 0; }
+#corona .crn-p i { display: block; font: normal 22px/1.2 "Alfa Slab One", Georgia, serif; text-transform: uppercase; white-space: nowrap; overflow: hidden; color: #fff; }
+#corona .crn-p span { display: block; font: 700 19px/1.3 "JetBrains Mono", monospace; white-space: nowrap; color: #fff; }
+#corona .crn-p em { font-style: normal; margin-right: 18px; }
+#corona .crn-p small { font: 800 15px Manrope, sans-serif; opacity: .85; }
+#corona .crn-w { background: #fff8ea; }
+#corona .crn-w > b { color: #e4007c; }
+#corona .crn-w i, #corona .crn-w small { color: #1d1030; }
+#corona .crn-w .crn-o { color: #00663f; }
+#corona .crn-w .crn-x { color: #e4007c; }
+#corona .crn-r { background: #e4007c; }
+#corona .crn-p.crn-c { width: 420px; height: 92px; border: 5px solid #ffc51f; }
+#corona .crn-c > b { font-size: 58px; }
+#corona .crn-c i { font-size: 26px; }
+/* La pregunta a la izquierda (el lado derecho queda libre para el animador): papel picado arriba, la letra grande y
+   «EMPIEZA CON I» o «CONTIENE LA I» */
+#corona .crn-q { left: 48px; top: 322px; width: 410px; padding-bottom: 30px; background: linear-gradient(#43184d, #2a0f2e); border-top: 5px solid #ffb400; box-shadow: 0 12px 30px rgba(0, 0, 0, .53); }
+#corona .crn-pp { height: 50px; background: var(--mx-papel) repeat-x 0 0 / auto 100%; }
+#corona .crn-h { display: flex; align-items: center; margin: 20px 0 22px; }
+#corona .crn-h b { flex: none; width: 112px; margin-right: 22px; padding-right: 10px; font: 74px/96px "Alfa Slab One", Georgia, serif; text-align: center; background: #e4007c; color: #fff; -webkit-clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+#corona .crn-h span { font: 700 21px "JetBrains Mono", monospace; letter-spacing: .14em; color: #ffb400; }
+#corona .crn-q p { padding: 0 26px; font: 800 38px/48px Manrope, sans-serif; }
+#corona .crn-q p strong { display: block; color: #ffb400; }
+/* QR chico abajo a la izquierda */
+#corona .crn-qr { left: 48px; bottom: 48px; width: 140px; padding: 9px; background: #fff; color: #111; text-align: center; font: 800 13px/16px Manrope, sans-serif; }
+#corona .crn-qr .qr { display: block; width: 122px; height: 122px; margin-bottom: 5px; padding: 0; border: 0; border-radius: 0; }
+/* Abajo, las cuatro alternativas en una línea, con «ALTERNATIVAS» encima; la elegida, verde con ✔ o roja con ✘ */
+#corona .crn-ta { left: 300px; top: 924px; width: 1320px; text-align: center; font: 24px "Alfa Slab One", Georgia, serif; letter-spacing: .14em; color: #ff2a98; text-shadow: 0 2px 8px #000; }
+#corona .crn-as { left: 400px; bottom: 48px; width: 1120px; display: flex; }
+#corona .crn-alt { flex: 1 1 0; min-width: 0; display: flex; align-items: center; height: 60px; margin-right: 14px; padding-left: 6px; background: linear-gradient(#43184d, #2a0f2e); border: 3px solid #ffb400; border-radius: 40px; box-shadow: 0 8px 20px rgba(0, 0, 0, .6); }
+#corona .crn-alt:last-child { margin-right: 0; }
+#corona .crn-alt b { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #e4007c; font: 24px/44px "Alfa Slab One", Georgia, serif; text-align: center; color: #fff; }
+#corona .crn-alt span { min-width: 0; padding: 0 14px 0 12px; font: 800 24px Manrope, sans-serif; white-space: nowrap; overflow: hidden; }
+#corona .crn-alt.ok { background: linear-gradient(#1fb765, #0c7a3e); border-color: #b6ffd3; }
+#corona .crn-alt.ok b { background: #fff; color: #0c7a3e; }
+#corona .crn-alt.no { background: linear-gradient(#e63a34, #9c0f14); border-color: #ffc4bd; }
+#corona .crn-alt.no b { background: #fff; color: #c4161c; }
+#corona .crn-pasa { left: 400px; top: 914px; width: 1120px; height: 120px; text-align: center; font: 104px/120px "Alfa Slab One", Georgia, serif; letter-spacing: .1em; color: #ff1f8f; text-shadow: 0 0 2px #fff, 0 5px 0 #7a0042, 0 10px 24px #000; }
+/* Logos arriba a la derecha, a 48 px de los bordes */
+#corona .crn-logos { right: 48px; top: 48px; display: flex; align-items: center; height: 104px; }
+#corona .crn-logos img:first-child { height: 58px; }
+#corona .crn-logos i { width: 2px; height: 64px; margin: 0 18px; background: rgba(255, 255, 255, .7); }
+#corona .crn-logos img + i + img { height: 104px; }
+/* Mientras se ve la corona, el QR y los logos de siempre no se duplican; en el tablero, sin la franja de papel picado de
+   arriba (la pregunta ya lleva la suya y el título va arriba) */
+body.corona-on #venue-mark, body.corona-on #join-qr { display: none !important; }
+html.mx body.full.corona-on::after { display: none; }
+
+/* ---------- Sorteo de concursantes de La Corona de Frida con la temática (Cote, 1 ene: «tiene que tener los motivos todo el
+   tiempo. Todos los GC»): GC y tablero ---------- */
+/* Tablero: el título baja para no quedar cortado bajo el papel picado de arriba */
+html.mx.t2 body.full #rf { padding-top: 8.6vh; }
+html.mx.t2 #rf .rf-title { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; letter-spacing: .02em; text-shadow: .35vh .35vh 0 #8a0045; }
+html.mx.t2 body.obs:not(.full) #rf .rf-title { background: linear-gradient(90deg, rgba(42, 15, 46, .97), rgba(61, 21, 68, .95)); border-left-color: #e4007c; }
+html.mx.t2 body.full #rf .rf-title::after { background: linear-gradient(90deg, transparent, #e4007c, #ffb400, #00a6a6, transparent); }
+html.mx.t2 body.full #rf .rf-rays { background: repeating-conic-gradient(rgba(255, 180, 0, .12) 0 6deg, transparent 6deg 15deg); }
+/* La tarjeta: noche morada con el papel picado colgando encima, como el zócalo de los otros juegos; la etiqueta en magenta */
+html.mx.t2 #rf .rf-card::before { background: linear-gradient(90deg, rgba(42, 15, 46, .97), rgba(61, 21, 68, .95)); }
+html.mx.t2 #rf .rf-card::after { height: .6vh; background: linear-gradient(90deg, #e4007c, #ffb400 25%, #00a6a6 50%, #d7263d 75%, #2e9e4f); }
+html.mx.t2 body.obs:not(.full) #rf .rf-stage { position: relative; }
+html.mx.t2 body.obs:not(.full) #rf .rf-stage::before { content: ""; position: absolute; left: 0; right: 25vh; top: -7.4vh; height: 5.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; transform: scaleY(-1); pointer-events: none; }
+html.mx.t2 #rf .rf-kicker { background: #e4007c; color: #fff; }
+html.mx.t2 #rf .rf-card.win .rf-kicker { background: #ffb400; color: #2a0f2e; }
+html.mx.t2 #rf .rf-name { font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 #rf .rf-card.win .rf-name { color: #ffb400; }
+html.mx.t2 #rf .rf-picked span { background: rgba(42, 15, 46, .95); font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 #rf .rf-picked b { background: #ffb400; color: #2a0f2e; font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 #rf .rf-picked span:nth-child(3n + 2) b { background: #e4007c; color: #fff; }
+html.mx.t2 #rf .rf-picked span:nth-child(3n) b { background: #00a6a6; color: #fff; }
+/* GC: los sorteados de la derecha van bajo los logos de arriba a la derecha (antes montaban sobre ellos) */
+html.mx body.obs:not(.full) #rf .rf-picked { top: 19vh; }
+/* La tómbola entre los inscritos (La Corona de Frida, Festival del Despecho y La Hora de la Verdad): noche morada con papel
+   picado arriba y letras de lotería */
+html.mx #vroll.vr-full { background: rgba(42, 15, 46, .9); }
+html.mx #vroll .vr-card { position: relative; padding-top: 7.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 4.6vh, linear-gradient(180deg, #3d1544, #2a0f2e); border-top: 0; box-shadow: 0 1.2vh 3vh rgba(0, 0, 0, .5); }
+html.mx #vroll small { color: #ffb400; }
+html.mx #vroll b { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; text-shadow: .35vh .35vh 0 #8a0045; }
+html.mx #vroll li { font-family: var(--mx-slab); font-weight: 400; background: rgba(255, 255, 255, .07); }
+html.mx #vroll li::before { color: #e4007c; }
+html.mx #vroll li.spin { background: rgba(228, 0, 124, .22); }
+html.mx #vroll li.ok { background: rgba(255, 180, 0, .3); }
+
+/* ---------- La Corona de Frida: el ganador, el ranking y la Trivia de la Corona también con la temática (Cote, 1 ene: «tiene
+   que tener los motivos todo el tiempo. Todos los GC») ---------- */
+html.mx.t2 body.full .win-card, html.mx.t2 body.obs .win-card { padding-top: 9vh; background: var(--mx-papel) repeat-x 0 0 / auto 5vh, linear-gradient(180deg, #3d1544, #2a0f2e); }
+html.mx.t2 body.full .win-card::before, html.mx.t2 body.obs .win-card::before { top: 5vh; background: linear-gradient(90deg, #e4007c, #ffb400 25%, #00a6a6 50%, #d7263d 75%, #2e9e4f); }
+html.mx.t2 .win-card .win-text, html.mx.t2 .win-card .win-name { font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 .rosco-winlow { padding-top: 5.6vh; background: var(--mx-papel) repeat-x 0 0 / auto 4.4vh, linear-gradient(90deg, rgba(42, 15, 46, .97), rgba(61, 21, 68, .95)); }
+html.mx.t2 .rosco-winlow::before { top: 4.4vh; background: linear-gradient(90deg, #e4007c, #ffb400 25%, #00a6a6 50%, #d7263d 75%, #2e9e4f); }
+html.mx.t2 .rosco-winlow-tag { background: #e4007c; color: #fff; }
+html.mx.t2 .rosco-winlow b { font-family: var(--mx-slab); font-weight: 400; color: #ffb400; }
+/* en el GC, el cartel del ganador va a la derecha del QR de abajo a la izquierda (antes lo tapaba) */
+html.mx.t2 body.obs.wheel-screen .rosco-winlow { margin-left: 11vh; max-width: calc(100vw - 60vh); }
+html.mx.t2 .obs-rank, html.mx.t2 .pw-rank { background: var(--mx-papel) repeat-x 0 0 / auto 4vh, linear-gradient(180deg, #3d1544, #2a0f2e); padding-top: 5vh; }
+html.mx.t2 .obs-rank li, html.mx.t2 .pw-rank li { background: rgba(255, 255, 255, .07); border-left-color: #e4007c; }
+html.mx.t2 .obs-rank li b, html.mx.t2 .pw-rank li b { font-family: var(--mx-slab); font-weight: 400; }
+html.mx.t2 .obs-rank li:first-child, html.mx.t2 .pw-rank li:first-child { background: #ffb400; border-left-color: #fff3dc; color: #2a0f2e; }
+
+/* ---------- Revisión de los otros juegos de la sala mexicana (Cote, 1 ene: «Todos los GC») ---------- */
+/* Tablero de El objeto más extraño, Festival del Despecho y La Hora de la Verdad: el recuadro grande en noche morada con papel
+   picado arriba (antes quedaba negro) */
+html.mx.t2 #vf .vf-main { padding-top: 7.4vh; border-color: #6e2f73; background: var(--mx-papel) repeat-x 0 0 / auto 4.4vh, linear-gradient(160deg, rgba(61, 21, 68, .95), rgba(42, 15, 46, .97)); }
+/* GC: la etiqueta del zócalo con la letra de lotería, que es más ancha: un poco más chica para que «INSCRIPCIONES ABIERTAS» no
+   quede cortada */
+html.mx.t2 #vg .vg-tag b { font-size: 3.9vh; }

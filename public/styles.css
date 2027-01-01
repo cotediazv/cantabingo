@@ -5318,10 +5318,10 @@ body.anim .dc-opts.barra-abajo.alto { max-height: 50vh; }
 .lc-cell .lc-name > span { display: block; white-space: normal; line-height: 1.05; }
 .lc-cell.lc-sinnum .lc-name { top: 8%; bottom: 8%; height: auto; font-size: .62em; }
 .lc-cell.lc-solonum .lc-num { top: 0; height: 100%; line-height: 1; }
-/* ---------- Sala mexicana (sábados en Frida; Cote, 31 dic): El Rosko de Frida, Festival del Despecho y La Hora de la Verdad ----------
+/* ---------- Sala mexicana (sábados en Frida; Cote, 31 dic): La Corona de Frida, Festival del Despecho y La Hora de la Verdad ----------
    Los tres juegos van solo en «Manual» del menú de juegos (y solo con la temática mexicana: paintGameNav los muestra) */
 .games-nav:not(.g-free) .g-mx { display: none; }
-/* El Rosko de Frida: la pregunta extra del desempate en el panel, y en el tablero */
+/* La Corona de Frida: la pregunta extra del desempate en el panel, y en el tablero */
 .w-extra { margin: 12px 0; padding: 14px; border-radius: 16px; background: #0d0b1a; border: 2px solid #ff2e93; text-align: center; }
 .w-extra .w-xhead { display: grid; gap: 2px; margin-bottom: 8px; }
 .w-extra .w-xhead small { font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
@@ -5470,7 +5470,7 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
   body.mx-uno.mx-gana[data-view="jugar"] .card-gana .grid5 { max-width: calc((100vh - 456px) * .7317 + 15px); }
   body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((100vh - 456px) * .053); }
 }
-/* Sala mexicana (Cote, 31 dic: «Sí, suma los tres»): El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad también en
+/* Sala mexicana (Cote, 31 dic: «Sí, suma los tres»): La Corona de Frida, el Festival del Despecho y La Hora de la Verdad también en
    «Por sorteo» y «Por votación» (antes solo en Manual). Fuera de la sala mexicana siguen escondidos (hidden: paintGameNav) */
 .games-nav:not(.g-free) .g-mx { display: grid; }
 /* Lotería Enchilada: las cartas anteriores con su lámina aprobada, en chico, completa y sin nada encima (Cote, 31 dic: «si las
@@ -5479,3 +5479,13 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
 .history .lc.lc-lamina.lc-hist { font-size: 6.4px; padding: 0; border: 0; border-radius: .3em; background: #141119; }
 /* Sala mexicana: en vez de los conejos, los personajes de las láminas (conejos.js, .kcj-mx); el de la derecha, dado vuelta */
 .kcj.kcj-mx.kcj-espejo img { transform: scaleX(-1); }
+
+/* La Corona de Frida (sala mexicana; Cote, 1 ene, diseño aprobado): en el panel, las cuatro alternativas; el animador toca la
+   que eligió el concursante y en pantalla se pone verde (correcta) o roja (incorrecta). La correcta, con borde verde. */
+.w-alts { margin: 10px 0; }
+.w-alts small { display: block; margin-bottom: 6px; opacity: .85; }
+.w-alts > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.w-alts button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; font-size: 18px; font-weight: 800; text-align: left; }
+.w-alts button b { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e4007c; color: #fff; display: grid; place-items: center; }
+.w-alts button.w-alt-ok { box-shadow: inset 0 0 0 3px #2e9e4f; }
+.w-alts button:disabled { opacity: .45; }

@@ -12,7 +12,7 @@ const { startServer } = require('../helpers');
 
 const ROOT = path.join(__dirname, '..', '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'El Rosko de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke'];
+const JUEGOS_MX = ['Lotería Enchilada', 'El objeto más extraño', 'La Corona de Frida', 'Festival del Despecho', 'La Hora de la Verdad', 'Karaoke'];
 
 test('crear sala simulada: los tres locales y la casilla «Temática mexicana», igual que al crear el juego', () => {
   const app = read('public/app.js');
@@ -119,10 +119,10 @@ test('sala mexicana: el Festival es siempre el «Festival del Despecho» (Cote, 
     assert.equal(v.title, 'Festival del Despecho');
     assert.equal(v.variante, 'despecho');
     await sinFrida('nuevo concurso');
-    // y El Rosko de Frida se llama así también en el cartón del GC
+    // y La Corona de Frida se llama así también en el cartón del GC
     await srv.admin.post('/api/gamedraw/free', { game: 'roskofrida' });
     await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto'], seconds: 60 });
-    assert.equal((await srv.admin.get('/api/carton')).title, 'El Rosko de Frida');
+    assert.equal((await srv.admin.get('/api/carton')).title, 'La Corona de Frida');
   } finally { await srv.stop(); }
 });
 

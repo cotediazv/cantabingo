@@ -3,7 +3,7 @@
 //   - Festival del Despecho: algunas se inscriben escribiendo una canción de despecho (de los ejemplos de
 //     public/despecho-canciones.js). Las notas del 1 al 10 y la final las sigue votando simulador.js.
 //   - La Hora de la Verdad: algunas se inscriben y todas votan «Le creo» o «No le creo».
-// El Rosko de Frida no necesita nada aparte: la Trivia del Rosko la contesta simulador.js como en El Rosko.
+// La Corona de Frida no necesita nada aparte: la Trivia del Rosko la contesta simulador.js como en El Rosko.
 module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
   const EJ = require('./public/despecho-canciones.js').LISTA;
   const ejemplo = () => { const c = EJ[Math.floor(Math.random() * EJ.length)]; return { song: c.cancion, artist: c.artista }; };
