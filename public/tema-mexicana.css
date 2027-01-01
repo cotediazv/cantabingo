@@ -440,3 +440,16 @@ html.mx.t2 #gv.gv-gc .gv-card { padding-top: 6.4vh; background: var(--mx-papel) 
 html.mx.t2 #gv.gv-gc .gv-card::before { top: 3.8vh; }
 /* Celular: las tarjetas en noche morada (antes casi negras) con el borde de arriba magenta */
 html.mx.t2 body[data-view="jugar"] :is(.panel, .now, .pvote, .prosco, .pkar) { background: linear-gradient(180deg, #43184d, #2a0f2e); border-color: #6e2f73; border-top-color: #e4007c; }
+/* El objeto más extraño en el tablero, ya sorteados (Cote, 2 ene: «a este lado tiene que salir el objeto más extraño o algo… una
+   compilación de imágenes locas»): a la izquierda, un collage animado de objetos locos (láminas de la Lotería Enchilada y monitos
+   nuestros) en vez de repetir los nombres, que ya están a la derecha; abajo, «¡Ellos participan!» y la frase, enteras. Solo en la
+   sala mexicana (vote-ui.js, collageHTML). */
+html.mx.t2 #vf .vf-main.vf-collage { display: block; position: relative; overflow: hidden; }
+html.mx #vf .oc-wall { position: absolute; left: 3vh; right: 3vh; top: 19vh; bottom: 9.5vh; }
+html.mx #vf .oc-i { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: auto; border-radius: 1vh; transform: rotate(var(--r)); filter: drop-shadow(0 1.2vh 1.6vh rgba(0, 0, 0, .5));
+  animation: ocEntra .7s cubic-bezier(.2, 1.5, .4, 1) var(--d0) both, ocFlota var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes ocEntra { 0% { opacity: 0; transform: translateY(-8vh) rotate(calc(var(--r) * -2)) scale(.4); } 100% { opacity: 1; transform: rotate(var(--r)); } }
+@keyframes ocFlota { 0% { transform: rotate(var(--r)) translateY(0); } 100% { transform: rotate(calc(var(--r) * -1)) translateY(-1.6vh) scale(1.04); } }
+html.mx.t2 #vf .vf-collage .oc-cap { position: absolute; left: 3vh; right: 3vh; top: 8.6vh; display: block; text-align: center; font: 400 7.4vh/1.05 var(--mx-titulo); color: #ffb400; text-shadow: .35vh .35vh 0 #8a0045; white-space: nowrap; overflow: hidden; text-transform: uppercase; }
+html.mx.t2 #vf .vf-collage .oc-sub { position: absolute; left: 3vh; right: 3vh; bottom: 3vh; display: block; text-align: center; font: 700 3.2vh/1.2 var(--t-txt); color: #f0c9de; white-space: nowrap; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { html.mx #vf .oc-i { animation: none; } }

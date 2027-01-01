@@ -66,3 +66,11 @@ test('El objeto más extraño y el Festival: la gran final con nombres largos en
   assert.match(vu, /<div class="vg-tag\$\{st\.variante === 'despecho' \? ' vg-tag-desp' : ''\}">/);
   assert.match(css, /html\.mx\.t2 #vg \.vg-tag\.vg-tag-desp small \{ font: 400 4\.3vh\/1\.02 var\(--mx-titulo\)/);
 });
+
+test('El objeto más extraño en el tablero de la sala mexicana, ya sorteados: collage animado de objetos locos (láminas y monitos nuestros)', () => {
+  const vu = read('public/vote-ui.js'); const css = read('public/tema-mexicana.css');
+  assert.match(vu, /const collage = !celebrating && !isK\(st\) && st\.phase === 'voting' && !!s\.list && !st\.open && !st\.onstage && document\.documentElement\.classList\.contains\('mx'\)/);
+  for (const f of ['35', '11', '28', '40', '43', '47', '25', '34']) assert.match(vu, new RegExp(`img/loteria/${f}\\.webp`));
+  for (const m of (vu.match(/img\/loteria\/[\w/]+\.webp/g) || [])) assert.ok(fs.existsSync(path.join(ROOT, 'public', m)), `${m} existe en el repositorio`);
+  assert.match(css, /@keyframes ocFlota/); assert.match(css, /html\.mx #vf \.oc-i \{/);
+});
