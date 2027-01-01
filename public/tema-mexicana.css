@@ -532,3 +532,11 @@ html.mx.t2 body.full .pw-rankwrap .pw-rank { max-width: 100%; max-height: 100%; 
 html.mx.t2 body.full .pw-rankwrap .pw-rank-head { padding-right: 4vh; }
 html.mx.t2 body.full .pw-rankwrap .pw-rank-head b { font-size: min(8vh, 4.4vw); }
 html.mx.t2 body.full .pw-rankwrap .pw-rank li { font-size: 3.5vh; }
+
+/* Revisión 3 (3 ene): papelitos con el ganador también en el tablero de la Lotería, El objeto, el Festival del Despecho y La Hora de la
+   Verdad, como en La Corona (el diseño nuevo los escondía en esas pantallas). Los mismos papelitos del ganador de La Corona, por toda
+   la pantalla y detrás del cuadro. */
+html.mx.t2 #fb .bwin .confetti, html.mx.t2 #vf .bwin .confetti { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+html.mx.t2 #fb .bwin .confetti i, html.mx.t2 #vf .bwin .confetti i { width: .9vh; height: 2.6vh; border-radius: 0; background: var(--t-foco) !important; }
+html.mx.t2 #fb .bwin .confetti i:nth-child(3n), html.mx.t2 #vf .bwin .confetti i:nth-child(3n) { background: var(--t-c) !important; }
+html.mx.t2 #fb .bwin .confetti i:nth-child(3n + 1), html.mx.t2 #vf .bwin .confetti i:nth-child(3n + 1) { background: #f3eee6 !important; }

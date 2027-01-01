@@ -18,6 +18,44 @@
   dos?»: «Sí, a los dos»): con 1 no se carga (409) y el panel muestra los tres botones con «Comenzar» gris y «Falta al menos 1
   persona más para empezar (hay 1)», como El Rosko. Ver `docs/rosko.md` («Mínimo 2 participantes en El Rosko y La Corona»).
 - Prueba: `test/api/minimo-dos.test.js` y `test/api/sala-mexicana.test.js`.
+## Revisión 3 (3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
+
+Una tercera revisión jugó la sala mexicana sobre 6325b94f con celulares simulados (tablero, GC sobre la cámara, celular del
+animador y plataforma) y encontró los puntos B a J. Sigue la regla de Cote para el GC (1 ene): «ya no más sobre las cabezas… si
+tengo una cámara mostrando personas, no le podéis poner un nombre encima». Lo arreglado (prueba: `test/api/revision-3.test.js`;
+capturas antes y después de cada punto):
+- **B. La Corona, empate con «Pregunta extra»**: el GC mantiene la corona y el QR chico, con los tres nombres abajo en su fila de
+  siempre (antes, sin la corona, la fila de nombres subía sobre la gente y quedaba bajo la pregunta). La pregunta extra va en el
+  cuadro de la pregunta, a la izquierda (`crown` en `coronaHTML`, `wheel-ui.js`, cuenta también `st.extra`).
+- **C. Lotería, panel del animador y plataforma**: con un ganador nuevo, el aviso «¡HAY UN GANADOR!» y el nombre quedan enteros a la
+  vista, justo bajo «⋯ Opciones» (antes subía de más y «Opciones» tapaba el nombre). `verGanador()` en `app.js` se acomoda a los
+  60 ms, 600 ms y 1,4 s, por si lo de arriba cambia de alto mientras la pantalla se termina de armar.
+- **D. El aviso de KRB Kids nunca tapa**: ahora también cuentan los textos puestos con CSS (el «Van » de «Van 26 de 54» en el
+  tablero de la Lotería, que tapaba) y el borde de los recuadros: el aviso puede ir sobre el fondo vacío de un recuadro solo si
+  queda entero adentro. Si no hay lugar libre, esa vez no sale (como antes). Ver `docs/reglas-generales.md`.
+- **E. GC Light (karaoke) con QR GRANDE y con CARTELERA**: ya no van en un cuadro negro al centro, sobre la gente y bajo los
+  logos; van abajo, en la franja: el QR blanco abajo a la izquierda y, a su lado, los próximos en cantar (en dos columnas, nombres
+  enteros) o el juego en curso; la cartelera de la semana, una banda abajo con los días en columnas (`tema-light.css`, al final).
+  Vale para el GC Light de todos los locales (es el mismo GC).
+- **F. QR grande de la Sala de juegos en el GC**: «KRB Stage» va chico arriba de «SALA DE JUEGOS» (antes «KRB Stage · Sala de
+  juegos» se partía en «· SALA DE», con el punto suelto); en la sala mexicana, el cartel parte bajo los logos (ya no se montan
+  sobre el papel picado), un poco más bajo, con los juegos a la izquierda (`bingo-gc.js` y el final de `styles.css`).
+- **G. La Corona, tablero**: cuando vuelve la Sala de juegos con su QR grande, el QR chico de la esquina se esconde: queda uno solo
+  (`body.pw-sala`, que pone `wheel-ui.js`; vale también para El Rosko).
+- **H. Papelitos con el ganador en el tablero** de la Lotería, El objeto, el Festival del Despecho y La Hora de la Verdad, como en
+  La Corona (el diseño nuevo los escondía en esas pantallas; en La Hora de la Verdad no había). Solo con la sala mexicana
+  (`tema-mexicana.css`, al final; `verdad-ui.js`). El confeti del GC (`festejo()`) ya caía en todos.
+- **I. Los monitos y conejos nunca tapan el nombre del ganador**: con monitos en pantalla, cada cambio se revisa antes de dibujarse
+  (no 120 ms después), lo que entra con una animación (la tarjeta del ganador parte transparente y chica y crece) cuenta desde el
+  primer cuadro con su tamaño entero, y si algo queda encima se van al tiro, sin desvanecerse (`conejos.js`; antes, al salir el
+  ganador de La Corona, los monitos del tercer lugar tapaban un instante las puntas del nombre).
+- **J. Las 500 Millas con menos de 5 pilotos**: en la primera carrera que se corre (con 2 o 3 pilotos es la final; con 4, la
+  carrera 2) la franja ya no dice «¡Largan en el orden en que llegaron!» (no hay llegada anterior): dice «¡Cada uno ya tiene su
+  equipo: mira tu celular!», como la 1.ª carrera con 5; y «quedó fuera» solo desde la segunda que se corre (`sayOf` en
+  `carrera-ui.js` compara con `st.first`, como ya lo hacía el servidor).
+- Sin cambios (a propósito): el ganador grande al centro del GC en El Rosko normal; el aviso de KRB Kids cuando no hay lugar libre
+  (no sale); el empate del público y los sonidos de llegada y podio de Las 500 Millas; la llave y el QR del animador, el mínimo de
+  dos, `vote.js` y `verdad.js` (los trabaja otra rama); ninguna regla de juego.
 
 ## Revisión 2, etapa por etapa (2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
 

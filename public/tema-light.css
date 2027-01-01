@@ -422,8 +422,7 @@ html.t2 #lg .lg-bottom { left: 0; right: 0; }
 html.t2 #lg .lg-bottom .lg-main, html.t2 #lg .lg-vivo .gv-main { clip-path: polygon(var(--t-corte) 0, 100% 0, 100% 100%, 0 100%); }
 @media (orientation: landscape) { html.t2 #gcper #lg .lg-main { clip-path: polygon(var(--t-corte) 0, 100% 0, calc(100% - var(--t-corte)) 100%, 0 100%); } }
 
-/* ================= GC en vivo de enero 2027: el diseño aprobado (Cote por Duet, 31 dic; planilla «Pantalla Cote») =================
-   Solo los GC con las líneas aprobadas (`gc` en /api/light/cartelera, clase gv-ok). La misma franja, en el mismo lugar y del
+/* ================= GC en vivo de enero 2027: el diseño aprobado (Cote por Duet, 31 dic; planilla «Pantalla Cote») ==========   Solo los GC con las líneas aprobadas (`gc` en /api/light/cartelera, clase gv-ok). La misma franja, en el mismo lugar y del
    mismo alto: arriba y abajo en dorado (mono), el nombre grande del color del local (Kennedy #b794ff, Frida #ff6eb4, Tobalaba
    #ff7168); a la derecha el panel de la foto con el escenario desenfocado y el haz de luz (una imagen quieta ya armada:
    panel-<local>.jpg, sin filtros ni máscaras en vivo), cortado en diagonal a los dos lados, la foto parada abajo y el logo de
@@ -467,3 +466,27 @@ html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-logo { height: 5.2vh; }
    (la más ancha rgb(255,41,5), la del medio rgb(255,92,8) y la más pegada rgb(255,143,31)), y la foto al 92 % del alto y al centro
    del panel, como la referencia gc-tobalaba-texto-centrado. Es una imagen quieta (no se anima el filtro) */
 html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-img { left: 50%; height: 92%; filter: drop-shadow(0 0 .25vh rgba(255, 143, 31, .85)) drop-shadow(0 0 .5vh rgba(255, 92, 8, .6)) drop-shadow(0 0 .9vh rgba(255, 41, 5, .45)); } /* las capas de un filtro se suman: de la más pegada a la más ancha, con transparencia */
+=======
+/* Revisión 3 (3 ene): QR GRANDE y CARTELERA del GC Light ya no van en un cuadro negro al centro, sobre la gente de la cámara y bajo
+   los logos: van abajo, en la franja, como el resto del GC (Cote, 1 ene: «ya no más sobre las cabezas»). El QR, blanco, abajo a la
+   izquierda; a su lado la lista de los próximos en cantar (o el juego en curso) en una banda oscura del mismo alto; la cartelera de
+   la semana, una banda abajo con los días en columnas. Los nombres van enteros (la letra se achica si no caben). */
+html.t2 #lg .lg-qr { left: 5vh; right: 5vh; top: auto; bottom: 3.5vh; margin: 0; width: auto; height: auto; max-height: none; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; gap: 2.4vh; overflow: visible; background: none; }
+html.t2 #lg .lg-qr::before { display: none; }
+html.t2 #lg .lg-qrbox { width: 38vh; height: auto; padding: 2.2vh 2vh 2vh; align-content: start; gap: .9vh; }
+html.t2 #lg .lg-qrbox .qr { width: 29vh; height: 29vh; }
+html.t2 #lg .lg-qrbox b { max-width: 32vh; font-size: 2.9vh; }
+html.t2 #lg .lg-qrbox span { max-width: 32vh; font-size: 1.8vh; }
+html.t2 #lg .lg-qr .lg-list { position: relative; box-sizing: border-box; align-self: end; align-content: start; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1vh 1.6vh; padding: 3vh 3vh 2.6vh; background: rgba(12, 11, 18, .95); }
+html.t2 #lg .lg-qr .lg-list::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: .5vh; background: linear-gradient(90deg, var(--t-c), var(--t-foco)); }
+html.t2 #lg .lg-qr .lg-list > small, html.t2 #lg .lg-qr .lg-list > .lg-empty { grid-column: 1 / -1; }
+html.t2 #lg .lg-qr .lg-list b { font-size: 3vh; }
+html.t2 #lg .lg-qr .lg-list span { font-size: 1.75vh; }
+html.t2 #lg .lg-qrjuego .lg-list { grid-template-columns: minmax(0, 1fr); }
+html.t2 #lg .lg-qrjuego .lg-list .lg-juego > b { font-size: clamp(4vh, calc(64vh / (var(--n, 12) * .5 + 1)), 7vh); }
+html.t2 #lg .lg-week { --k: .8; left: 5vh; right: 5vh; top: auto; bottom: 3.5vh; margin: 0; width: auto; height: auto; max-height: 50vh; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1vh 1.4vh; padding: 3vh 3vh 2.6vh; }
+html.t2 #lg .lg-week:has(.lg-day:nth-child(7)), html.t2 #lg .lg-week:has(.lg-day:nth-child(8)) { --k: .8; }
+html.t2 #lg .lg-week .lg-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 2vh; margin-bottom: .6vh; }
+html.t2 #lg .lg-week .lg-empty { grid-column: 1 / -1; }
+html.t2 #lg .lg-week .lg-day { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; row-gap: .5vh; padding: 1.2vh 1.6vh; }
+html.t2 #lg .lg-week .lg-day b { grid-row: auto; }

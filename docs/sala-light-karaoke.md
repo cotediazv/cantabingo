@@ -2,6 +2,14 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## QR GRANDE y CARTELERA del GC Light, abajo (revisión 3, 3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
+
+- Ya no van en un cuadro negro al centro de la pantalla (tapaba a la gente de la cámara y quedaba bajo los logos): van abajo, en la
+  franja, como el resto del GC (Cote, 1 ene: «ya no más sobre las cabezas»). **QR GRANDE**: el QR blanco abajo a la izquierda y, a
+  su lado, una banda oscura con «Próximos en cantar» en dos columnas (nombres enteros) o el juego en curso. **CARTELERA**: una banda
+  abajo con los días de la semana en columnas. Los logos quedan libres arriba a la derecha. Solo CSS, al final de `tema-light.css`;
+  vale para los tres locales. Prueba: `test/api/revision-3.test.js`. Ver `docs/sala-mexicana.md` («Revisión 3»).
+
 ## GC Light y sala de juegos
 
 - **GC Light enganchado a la sala de juegos los días de juego** (pedido de Cote por Claude 1, 27 nov: «que automáticamente, el día que hay juego, el GC Light pase a la sala de juegos y quede toda la noche con ella, enganchado a ese QR. Los otros días el DJ pone el GC Light. Tener que cambiarlo en OBS es una lata»): mientras la sala de juegos abierta es de ese local (y no es simulada), `#/light-gc/<local>` muestra el GC de la sala de juegos (`views.escena`: sus juegos, su karaoke con el QR de la sala y su GC PER) toda la noche; al cerrarse la sala vuelve solo al GC Light.

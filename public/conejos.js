@@ -39,8 +39,21 @@
     return false;
   }
   function visible(el) {
-    if (el.checkVisibility) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-    var cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.opacity !== '0' && el.getClientRects().length > 0;
+    if (el.checkVisibility) return el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || (el.checkVisibility({ visibilityProperty: true }) && entrando(el));
+    var cs = getComputedStyle(el); return cs.visibility !== 'hidden' && (cs.opacity !== '0' || entrando(el)) && el.getClientRects().length > 0;
+  }
+  // Transparente porque recién está entrando con una animación (p. ej. la tarjeta del ganador, que parte transparente y chica):
+  // cuenta como visible desde el primer cuadro (revisión 3, 3 ene: los monitos tapaban un instante las puntas del nombre)
+  function animada(cs) { return cs.animationName !== 'none' && !/infinite/.test(cs.animationIterationCount); }
+  function entrando(el) {
+    for (var p = el; p && p !== document.body; p = p.parentElement) {
+      var cs = getComputedStyle(p); if (parseFloat(cs.opacity) !== 0) continue;
+      if (!animada(cs)) return false;
+      if (!p.getAnimations) return true;
+      var an = p.getAnimations(); for (var k = 0; k < an.length; k++) if (an[k].playState === 'running') return true;
+      return false;
+    }
+    return false;
   }
   // Lo que hay en pantalla: textos, imágenes, QR, videos, dibujos y recuadros (los fondos de toda la pantalla no cuentan).
   // Con un margen alrededor de cada cosa, para que el conejo no quede pegado.
@@ -78,8 +91,21 @@
         if (!bg && !bd && !letras(el) && !caja(el)) continue;
       }
       if (fuera(el) || !visible(el)) continue;
+      // si está creciendo con una animación de escala, cuenta con su tamaño entero desde ya
+      if (!marco && el.offsetWidth > r.width + 1 && animada(getComputedStyle(el))) { var ox = (r.left + r.right) / 2; var oy = (r.top + r.bottom) / 2; var ow = el.offsetWidth / 2; var oh = el.offsetHeight / 2; r = { left: Math.min(r.left, ox - ow), right: Math.max(r.right, ox + ow), top: Math.min(r.top, oy - oh), bottom: Math.max(r.bottom, oy + oh) }; }
       out.push([r.left - m, r.top - m, r.right + m, r.bottom + m]);
     }
+    // lo que está entrando con una animación (p. ej. la tarjeta del ganador, que aparece transparente y chica y crece) cuenta
+    // desde el primer cuadro con su tamaño entero, aunque todavía sea transparente (revisión 3, 3 ene)
+    var t = Date.now(); var sigueC = [];
+    for (i = 0; i < creciendo.length; i++) {
+      var g = creciendo[i]; if (g.hasta < t || !g.el.parentNode || !document.body.contains(g.el)) continue;
+      sigueC.push(g);
+      var b = loc(g.el.getBoundingClientRect()); var cx = (b.left + b.right) / 2; var cy = (b.top + b.bottom) / 2;
+      var hw = Math.max(b.width, g.el.offsetWidth || 0) / 2; var hh = Math.max(b.height, g.el.offsetHeight || 0) / 2;
+      if (hw && hh) out.push([cx - hw - m, cy - hh - m, cx + hw + m, cy + hh + m]);
+    }
+    creciendo = sigueC;
     return out;
   }
   // textos puestos con CSS (::before / ::after con letras, p. ej. «Van » del bingo): cuenta la caja del elemento
@@ -172,8 +198,32 @@
     return d;
   }
   function sigue() { if (modoMx) { turnoMx++; return OBJETOS[turnoMx % OBJETOS.length]; } var c = COLORES[turno % COLORES.length]; turno++; return c; }
-  function quitar(p) { var el = p.el; el.className += ' kcj-sale'; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400); }
-  function quitarTodos() { for (var i = 0; i < puestos.length; i++) quitar(puestos[i]); puestos = []; }
+  function quitar(p, ya) { var el = p.el; if (ya) { if (el.parentNode) el.parentNode.removeChild(el); return; } el.className += ' kcj-sale'; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 400); }
+  function quitarTodos(ya) { for (var i = 0; i < puestos.length; i++) quitar(puestos[i], ya); puestos = []; }
+  // ¿Quedó algo encima de un monito? Entonces se van al tiro, sin desvanecerse (antes se iban en 0,4 s y, mientras, tapaban)
+  function tapados(W, H, occ) { for (var i = 0; i < puestos.length; i++) { var p = puestos[i]; if (choca([p.x, p.y, p.x + p.w, p.y + p.h], occ) || p.x + p.w > W || p.y + p.h > H) return true; } return false; }
+  // Con monitos en pantalla, cada cambio se revisa antes de que se dibuje (requestAnimationFrame), no 120 ms después
+  // (revisión 3, 3 ene: al salir el ganador de La Corona, los monitos del tercer lugar tapaban un instante las puntas del nombre)
+  var cuadro = null;
+  function yaMismo() {
+    cuadro = null;
+    if (!vivo || !capa || !puestos.length) return;
+    var wh = medidas(); if (!wh[0] || !wh[1]) return;
+    if (tapados(wh[0], wh[1], ocupado(wh[0], wh[1]))) quitarTodos(true);
+    if (creciendo.length && puestos.length) antesDeDibujar(); // mientras algo crece, se mira cuadro a cuadro
+  }
+  function antesDeDibujar() { if (cuadro || !puestos.length) return; var raf = window.requestAnimationFrame; cuadro = raf ? raf(yaMismo) : setTimeout(yaMismo, 16); }
+  // una animación que empieza fuera de la capa de los monitos (sin las que se repiten sin fin, como el confeti): se anota
+  // mientras dura, para medirla con su tamaño entero
+  var creciendo = [];
+  function empieza(e) {
+    var el = e.target; if (!el || el.nodeType !== 1 || !capa || fuera(el)) return;
+    var cs = getComputedStyle(el); if (/infinite/.test(cs.animationIterationCount)) return;
+    var dur = 0; var ds = String(cs.animationDuration).split(','); var dl = String(cs.animationDelay).split(',');
+    for (var k = 0; k < ds.length; k++) dur = Math.max(dur, (parseFloat(ds[k]) || 0) + (parseFloat(dl[k] || dl[0]) || 0));
+    creciendo.push({ el: el, hasta: Date.now() + Math.min(2000, dur * 1000) + 100 });
+    antesDeDibujar();
+  }
 
   var probado = 0; // con uno solo puesto, cada tanto se prueba si ya caben los dos
   function revisar() {
@@ -183,7 +233,7 @@
     var occ = ocupado(W, H); var i;
     if (esMx() !== modoMx) { quitarTodos(); modoMx = esMx(); probado = 0; } // cambió la sala (mexicana o normal): otros dibujos
     // si algo quedó encima de un conejo (o fuera de la pantalla), se van los dos al tiro: van siempre ordenados
-    for (i = 0; i < puestos.length; i++) { var p = puestos[i]; if (choca([p.x, p.y, p.x + p.w, p.y + p.h], occ) || p.x + p.w > W || p.y + p.h > H) { quitarTodos(); break; } }
+    if (tapados(W, H, occ)) quitarTodos(true);
     if (puestos.length === 1 && Date.now() - puestos[0].desde > CAMBIO_MS) { // uno solo: otro color, en el mismo lugar
       var p1 = puestos[0]; var c1 = sigue();
       var e1 = dibujo(c1, p1.espejo); e1.style.cssText = p1.el.style.cssText; capa.appendChild(e1); quitar(p1);
@@ -207,7 +257,7 @@
   function pronto(ms) { if (!pend) pend = setTimeout(revisar, ms); }
   // cada cambio en la pantalla: se revisa enseguida si algo quedó tapado, y los conejos nuevos esperan a que se calme
   // (en pantallas que cambian todo el rato, como un reloj o un sorteo girando, la espera no se alarga: a lo más 0,9 s)
-  function cambio() { var t = Date.now(); if (t >= quietoHasta + 1500) quietoHasta = t + 900; pronto(120); }
+  function cambio() { var t = Date.now(); if (t >= quietoHasta + 1500) quietoHasta = t + 900; antesDeDibujar(); pronto(120); }
 
   function on(o) {
     anim = !(o && o.anim === false);
@@ -222,6 +272,7 @@
     }
     timer = setInterval(function () { pronto(0); }, 1500);
     window.addEventListener('resize', cambio);
+    document.addEventListener('animationstart', empieza, true); document.addEventListener('animationend', antesDeDibujar, true); // algo que entra o crece
     pronto(120);
   }
   function off() {
@@ -229,10 +280,12 @@
     vivo = false;
     clearInterval(timer); timer = null; if (obs) obs.disconnect(); obs = null; if (pend) clearTimeout(pend); pend = null;
     window.removeEventListener('resize', cambio);
+    document.removeEventListener('animationstart', empieza, true); document.removeEventListener('animationend', antesDeDibujar, true); creciendo = [];
+    if (cuadro) { if (window.cancelAnimationFrame) cancelAnimationFrame(cuadro); else clearTimeout(cuadro); } cuadro = null;
     if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
     capa = null; puestos = [];
   }
   // otra pantalla (otro juego): los conejos se van y se buscan los espacios de la pantalla nueva
-  function nueva() { if (!vivo) return; quitarTodos(); probado = 0; quietoHasta = Date.now() + 1200; pronto(120); }
+  function nueva() { if (!vivo) return; quitarTodos(true); probado = 0; quietoHasta = Date.now() + 1200; pronto(120); }
   root.krbConejos = { on: on, off: off, nueva: nueva };
 })(window);

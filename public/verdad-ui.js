@@ -243,7 +243,9 @@
       stop() { tickKey = 0; clearTimeout(tickT); },
     };
   };
-  const winHTML = (st) => { const r = st.vote.result; return `<div class="bwin th-${st.venue}"><div class="bwin-card"><span class="bwin-sub">${esc(TITLE)}</span><span class="vwin-cup">🏆</span>
+  // papelitos del ganador en el tablero, como en los demás juegos (revisión 3, 3 ene); siempre los mismos, así no saltan al redibujar
+  const papel = () => Array.from({ length: 70 }, (_, i) => `<i style="left:${((i * 37) % 100).toFixed(1)}%;animation-delay:${((i * 13) % 30) / 10}s;animation-duration:${(3 + ((i * 7) % 12) / 4).toFixed(2)}s"></i>`).join('');
+  const winHTML = (st) => { const r = st.vote.result; return `<div class="bwin th-${st.venue}"><div class="confetti">${papel()}</div><div class="bwin-card"><span class="bwin-sub">${esc(TITLE)}</span><span class="vwin-cup">🏆</span>
     <div class="bwin-names"><span><b ${n(`${r.name}...`)}>${esc(r.name)}</b>${r.place ? `<small>${esc(r.place)}</small>` : ''}</span></div>
     <span class="bwin-sub">¡Le creen más! Gana el premio</span></div></div>`; };
 

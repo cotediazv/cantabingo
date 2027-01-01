@@ -40,6 +40,11 @@
 ## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
 
 - Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En El Rosko y La Corona de Frida: con menos de 3 entre los que salieron y los inscritos que quedan; el verde carga el juego con los que hay (y los inscritos que quedan). En ¿Quién quiere ser ganador?, ver `docs/desafio.md`. Texto completo, palabras de Cote y detalle en `docs/animador.md`.
+## Tablero: un solo QR al volver la Sala de juegos (revisión 3, 3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
+
+- Al terminar El Rosko o La Corona, cuando el tablero vuelve a la Sala de juegos con su QR grande, el QR chico de la esquina
+  (`#join-qr`) se esconde (`body.pw-sala`, `wheel-ui.js`; antes salían dos QR). La Corona, pregunta extra del empate en el GC: ver
+  `docs/sala-mexicana.md` («Revisión 3»). El ganador grande al centro del GC en El Rosko normal no cambia.
 
 ## Solo con inscripción voluntaria: sin sorteo entre todos los conectados (Cote, 1 ene) — VIGENTE
 
