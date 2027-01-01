@@ -54,6 +54,12 @@
 18. **Gran final de El objeto más extraño y del Festival** (Cote: «Ojo en el GC al momento de hacer el desempate entre el primero y
     segundo»): cada nombre en una línea y la letra se achica hasta que los dos nombres y la frase quepan en la franja (`fitDuel`).
 19. **«Festival del Despecho» grande** en la pestaña fucsia del GC (Cote: «tiene que ser más grande en el GC»); el estado, más chico.
+17. **El objeto más extraño, tablero con los sorteados** (Cote: «Y ya los participantes están al lado derecho. Entonces, a este lado
+    tiene que salir el objeto más extraño o algo. No sé, po, una compilación de imágenes locas.»; aprobado para publicar: «Publica las
+    dos»): a la izquierda, un collage animado de objetos locos (láminas de la Lotería Enchilada que son objetos: la chancla, la piñata,
+    la máscara, el molcajete, el cántaro, el trompo del pastor, la calavera y la torta, y dos monitos de relleno), cada uno inclinado,
+    entra con un salto y después flota; arriba «¡Ellos participan!» y abajo «Prepárense para mostrar su objeto», enteros. La lista y el
+    QR de la derecha quedan igual. Solo en la sala mexicana (`collageHTML` en `vote-ui.js`).
 - Pruebas: `test/api/corona-frida.test.js` (avisos, 3 s, tercer lugar, paneles) y `test/api/sala-mexicana-2ene.test.js`.
 
 ## La Corona de Frida (Cote, 1 ene) — VIGENTE (rama `claude/corona-de-frida`, sin publicar)
