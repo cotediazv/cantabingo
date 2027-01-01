@@ -65,7 +65,7 @@ test('diseño: la figura no tapa la carta que cae, el ganador grande sin logos e
   assert.match(read('public/tema-rosco.css'), /#pw \.pw-aviso small \{ font-size: \.78em; \}/);
   const tj = read('public/tema-juegos.css');
   assert.match(tj, /html\.t2 #vg \.vg-main\.featured\.vd-gcq > span \{ font-size: 3vh; line-height: 1\.2; \}/);
-  assert.match(tj, /html\.t2 #vf \.vf-main > b\.vg-duel \.vd-n \{ display: inline-block; font-style: normal; white-space: nowrap; \}/);
+  assert.match(tj, /html\.t2 #vf \.vf-main > b\.vg-duel \.vd-n \{ display: inline-block; font-size: 1em;/);
   const vu = read('public/vote-ui.js');
   assert.match(vu, /window\.fitDuelEl = \(d, limH\) => \{/);
   assert.match(vu, /window\.fitDuelEl\(box\.querySelector\('\.vf-main > b\.vg-duel'\)\);/, 'el tablero también achica la gran final');
