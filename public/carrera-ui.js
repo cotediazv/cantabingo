@@ -1609,7 +1609,7 @@
     const el = document.createElement('div'); el.id = 'vroll'; el.className = `th-${st.venue} ${full ? 'vr-full' : 'vr-gc'}`;
     el.innerHTML = `<div class="vr-card"><small>${esc(nm())} · ${esc(r.t || 'Sorteo de pilotos')}</small><b>${window.sinEmoji ? window.sinEmoji('🎲 ¿Quiénes corren?') : '🎲 ¿Quiénes corren?'}</b><ol>${r.picks.map(() => '<li>·</li>').join('')}</ol></div>`;
     document.body.appendChild(el); document.body.classList.add('vroll-on');
-    const snd = full && !/[?&]mudo=1/.test(location.search) && typeof sfx !== 'undefined' && sfx.tombola;
+    const snd = typeof sfx !== 'undefined' && sfx.aqui(full) && !/[?&]mudo=1/.test(location.search) && sfx.tombola; // el tablero y el GC (Cote, 1 ene)
     if (snd) { sfx.unlock(); sfx.tombola(true); } // sonido de tómbola (Cote, 27 dic: «Taca, taca, taca, taca»; antes el redoble)
     const lis = el.querySelectorAll('li');
     const spin = setInterval(() => {
@@ -2319,7 +2319,7 @@
       if (MUDO || typeof sfx === 'undefined' || !sfx.ready()) return null;
       ctx = sfx.unlock(); if (!ctx) return null;
       // a la salida, un limitador: aunque se junten motores, público, latido y fanfarria, nunca distorsiona
-      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; lim.connect(ctx.destination);
+      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.25; lim.connect((sfx.dest && sfx.dest()) || ctx.destination); // por la salida general de sfx (el GC la apaga)
       bus = ctx.createGain(); bus.gain.value = 1.5; bus.connect(lim);
       mus = ctx.createGain(); mus.gain.value = 0; mus.connect(bus);
       eng = ctx.createGain(); eng.gain.value = 0; eng.connect(bus);
@@ -2452,7 +2452,7 @@
       // Si el navegador dejó el sonido en pausa (la tele se apagó o cambió la salida de audio, otra pestaña, el sistema),
       // se vuelve a encender solo; antes quedaba mudo hasta que alguien tocara la pantalla (Cote, 14 dic: «el sonido
       // funciona cuando quiere»)
-      if (ctx.state !== 'running') { if (Date.now() >= wakeAt) { wakeAt = Date.now() + 1500; try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* sin audio */ } } return; }
+      if (ctx.state !== 'running') { if (sfx.callado && sfx.callado()) return; if (Date.now() >= wakeAt) { wakeAt = Date.now() + 1500; try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* sin audio */ } } return; }
       const now = snow(); const t = ctx.currentTime;
       // Las 500 Millas en el tablero (Cote, 27 dic: «Semáforo, motores y reforzar el audio que trae el onboard»; «ojo que este es
       // el que da el audio»): suenan los motores, y el del auto a bordo más fuerte (ENG_ABORDO); el semáforo lo toca la cuenta
@@ -2878,6 +2878,17 @@
     const hip = hippodrome(box, 'gc', (g) => { setInfield(inf, g); keepQR(box, g); });
     const qrT = setInterval(() => keepQR(box, hip.geo()), 700);
     let shell = ''; let st0 = null; let cardKey = ''; const card = box.querySelector('[data-cgl]');
+    // Los sonidos del tablero también en el GC (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos
+    // que aparecen en el tablero»): motores, curvas, frenadas y choques (crSound), el semáforo (countdown), el error con el
+    // eliminado, la campanita del turbo y el «tururín» de la trivia. Suenan si el GC tiene su sonido encendido (sfx, app.js)
+    const snd = crSound(() => box._crCars, () => null); box._crSnd = snd;
+    let elimK = null; let saidAt = 0;
+    const gcSonidos = (st) => {
+      const p = st.rstep ? null : rpodOf(st); const o = p || st.rstep ? null : elimOf(st); // como elimShow del tablero
+      const k = p ? `p${st.gen}:${p.race}` : o ? `e${st.gen}:${st.last.race}` : '';
+      if (k !== elimK) { const fresh = k && elimK !== null; elimK = k; if (fresh && o && !gpV()) sfx.play('miss'); }
+      if (st.phase === 'race' && st.run && st.run.say && st.run.say.at !== saidAt && snow() > st.run.start + 500) { saidAt = st.run.say.at; if (/Turbo|barra/.test(st.run.say.text) && !gpV()) sfx.play('chime'); }
+    };
     // Los letreros no tapan las caras (Cote, 14 dic): el podio de cada carrera, el eliminado, el podio final y los ganadores
     // van abajo, en el lugar de los mini GC de los pilotos (los mismos de la franja del 13 dic), nunca al centro
     const cardHTMLOf = (st) => {
@@ -2914,7 +2925,7 @@
       cardKey = h; card.innerHTML = h; box.classList.toggle('card-on', !!h); box.classList.toggle('gpf-on', h.indexOf('class="gpf') >= 0); fitAll(card); gpHlLibre(box, card);
     };
     const paint = (st) => {
-      st0 = st; hip.set(st);
+      st0 = st; hip.set(st); snd.set(st); gcSonidos(st);
       box.className = `th-${st.venue} on ph-${st.phase}${cardKey ? ' card-on' : ''}${gpNoPista(st) && !gc5(st) ? ' cr-nopista' : ''}${gc5(st) ? ' gc5' : ''}${st.cfg && st.cfg.modo === 'gp' ? ' gpm' : ''}${box.classList.contains('gp3dtv') ? ' gp3dtv' : ''}`; // Grand Prix: entre carreras la pista sale y queda el GC (decisión 8 de Cote)
       const rk = ranks(st);
       let banner = '';
@@ -2965,12 +2976,17 @@
         if (vm) { const r = tg ? tg.getBoundingClientRect() : null; const v = r && r.height ? `${Math.round(r.top + r.height / 2 - vm.getBoundingClientRect().height / 2)}px` : ''; if (vm.style.top !== v) vm.style.top = v; }
       }
     };
-    const stopCount = countdown(() => st0, box.querySelector('[data-count]'), false);
+    const stopCount = countdown(() => st0, box.querySelector('[data-count]'), () => sfx.aqui(false)); // el semáforo también en el GC (Cote, 1 ene)
     // el podio de la carrera y el eliminado salen solos a su hora: se revisa cada medio segundo
-    const cardT = setInterval(() => { if (st0) { paintCard(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
+    const cardT = setInterval(() => { if (st0) { paintCard(st0); gcSonidos(st0); box.classList.toggle('card-on', !!cardKey); } }, 500);
+    let turN = ''; const turT = setInterval(() => { // el «tururín» de cada pregunta de la trivia, como en el tablero (tiene su propio audio)
+      const d = st0 && st0.gp && st0.gp.des; if (!sfx.gc() || !d || d.tipo !== 'trivia' || !window.GPTururin) return;
+      const k = `${st0.gen}:${d.n}:${d.at}`; const t = snow() - d.at; if (k === turN || t < 0) return;
+      turN = k; if (t < 1500) window.GPTururin.play();
+    }, 150);
     const stop = follow((st) => { paint(st); paintCard(st); box.classList.toggle('card-on', !!cardKey); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitAll(card)).catch(() => {});
-    return () => { stop(); stopCount(); clearInterval(cardT); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2', 'crg-nopista-on'); const vm0 = document.getElementById('venue-mark'); if (vm0) vm0.style.top = ''; };
+    return () => { stop(); stopCount(); clearInterval(cardT); clearInterval(turT); snd.stop(); fx.stop(); hip.stop(); clearInterval(qrT); document.body.classList.remove('obs', 'gc-screen', 'cr-on', 'cr-tw', 'cr-tw2', 'crg-nopista-on'); const vm0 = document.getElementById('venue-mark'); if (vm0) vm0.style.top = ''; };
   };
 
   // ---------- Panel del animador ----------

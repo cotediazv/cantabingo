@@ -55,14 +55,17 @@ test('la parrilla sin los equipos eliminados', () => {
   }
 });
 
-test('el tablero suena en Las 500 Millas: semáforo, motores y el motor a bordo más fuerte; el GC y ?mudo, no', () => {
+test('el tablero suena en Las 500 Millas: semáforo, motores y el motor a bordo más fuerte; ?mudo, no (el GC, solo en el vivo y si está encendido)', () => {
   for (const f of UIS) {
     const ui = lee(f);
     assert.doesNotMatch(ui, /if \(gpV\(\)\) return null; \/\/ \(el Grand Prix no suena en el tablero/, `${f}: el tablero ya no se calla en Las 500 Millas`);
     assert.match(ui, /const MUDO = new URLSearchParams\(location\.search\)\.has\('mudo'\);/, `${f}: ?mudo=1 lo calla`);
     assert.match(ui, /if \(MUDO \|\| typeof sfx === 'undefined' \|\| !sfx\.ready\(\)\) return null;/, `${f}: solo con «Activar sonido» (sfx, que de pie no se activa)`);
     assert.match(ui, /const stopCount = countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), true\);/, `${f}: el semáforo en el tablero`);
-    assert.match(ui, /const stopCount = countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), false\);/, `${f}: el GC sin sonido`);
+    // el GC: en las copias /gpp y /gpt sin sonido; en el vivo, el semáforo suena también en el GC si su sonido está encendido
+    // (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos que aparecen en el tablero»; ver gc-sonido.test.js)
+    if (f === 'public/carrera-ui.js') assert.match(ui, /const stopCount = countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), \(\) => sfx\.aqui\(false\)\);/, `${f}: el semáforo en el GC`);
+    else assert.match(ui, /const stopCount = countdown\(\(\) => st0, box\.querySelector\('\[data-count\]'\), false\);/, `${f}: el GC sin sonido`);
     assert.match(ui, /const ENG_ABORDO = 0\.14;/); assert.match(ui, /drive\(c, v, h\.turbo, brake, gpT && onb === h\.horse \? ENG_ABORDO : ENG_VOL\[rk\.indexOf\(h\.horse\)\] \|\| 0\);/, `${f}: el motor a bordo, más fuerte`);
     assert.match(ui, /const snd = crSound\(\(\) => box\._crCars, \(\) => \(box\._crEst && box\._crEst\.cam === 'abordo' \? box\._crEst\.abordo : null\)\);/, `${f}: el tablero sabe de quién es la toma a bordo`);
     assert.match(ui, /if \(gpT\) \{ \/\* \(Las 500 Millas: sin fanfarria\) \*\/ \}/, `${f}: solo lo pedido: sin fanfarria`);
