@@ -42,6 +42,35 @@ test('Banco del Rosko de Frida: las letras F-R-I-D-A, al menos 4 preguntas por l
   }
 });
 
+test('Banco del Rosko de Frida: cultura general de México, al menos 2 por letra, letra correcta y sin repetidas', () => {
+  const norm = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  assert.ok(FRIDA.BANK.filter((b) => b.cat === 'f').length >= 26, 'se quedan todas las de Frida');
+  for (const L of 'FRIDA') {
+    const mx = FRIDA.BANK.filter((b) => b.letter === L && b.cat === 'mx');
+    assert.ok(mx.length >= 2, `letra ${L}: ${mx.length} de México`);
+    for (const b of mx) assert.ok(b.contains ? norm(b.a).includes(L) : norm(b.a).startsWith(L), `${b.a} ${b.contains ? 'contiene' : 'empieza con'} la ${L}`);
+  }
+  const answers = FRIDA.BANK.map((b) => norm(b.a));
+  assert.equal(new Set(answers).size, answers.length, 'respuestas repetidas');
+  const qs = FRIDA.BANK.map((b) => b.q);
+  assert.equal(new Set(qs).size, qs.length, 'preguntas repetidas');
+  for (const b of FRIDA.BANK) assert.ok(!b.alts.map(norm).includes(norm(b.a)), `${b.a}: la correcta no va entre las falsas`);
+});
+
+test('El Rosko de Frida: cada rueda trae preguntas de Frida y de México', async () => {
+  const cat = new Map(FRIDA.BANK.map((b) => [b.a, b.cat]));
+  for (let k = 0; k < 5; k++) {
+    const { id } = await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto', 'cata'], seconds: 120 });
+    const w = await srv.admin.get(`/api/wheels/${id}`);
+    for (const fila of w.questions) {
+      const cats = new Set(fila.map((x) => cat.get(x.a)));
+      assert.ok(cats.has('f') && cats.has('mx'), `rueda con los dos grupos: ${fila.map((x) => x.a).join(', ')}`);
+      fila.forEach((x, i) => assert.ok(x.q.includes(` ${'FRIDA'[i]}: `), x.q));
+    }
+    await srv.admin.del(`/api/wheels/${id}`);
+  }
+});
+
 test('El Rosko de Frida: completar las 5 no gana al tiro, juegan todos y gana quien tiene más correctas', async () => {
   const { id } = await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto', 'cata'], seconds: 120 });
   let w = await srv.admin.get(`/api/wheels/${id}`);

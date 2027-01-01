@@ -37,9 +37,10 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   function pickQuestions(letters, nPlayers, cats, levels, frida) {
     const taken = new Set();
     const bank = frida ? FRIDA.BANK : BANK; // El Rosko de Frida: su banco propio
-    return Array.from({ length: nPlayers }, () => letters.map((ch) => {
+    return Array.from({ length: nPlayers }, () => { const mix = crypto.randomInt(2); return letters.map((ch, li) => {
       const free = bank.filter((b) => b.letter === ch && !taken.has(b.key));
-      const wanted = free.filter((b) => cats.includes(b.cat) && levels.includes(b.level));
+      // El Rosko de Frida (Cote, 1 ene): cada rueda mezcla Frida Kahlo y cultura general de México, una y una
+      const wanted = frida ? free.filter((b) => b.cat === ((li + mix) % 2 ? 'mx' : 'f')) : free.filter((b) => cats.includes(b.cat) && levels.includes(b.level));
       const pool = wanted.length ? wanted : free; // si no hay de esa categoría para la letra, usa otra
       if (!pool.length) return { q: '', a: '' };
       const min = Math.min(...pool.map((b) => db.bankUsed[b.key] || 0));
@@ -48,7 +49,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
       taken.add(b.key);
       db.bankUsed[b.key] = (db.bankUsed[b.key] || 0) + 1;
       return { q: `${(frida ? b.contains : CONTAINS.has(ch)) ? 'Contiene la' : 'Con la'} ${ch}: ${b.q}`, a: b.a, cat: b.cat, level: b.level };
-    }));
+    }); });
   }
   const keep = (list, allowed, def) => { const out = (Array.isArray(list) ? list : []).filter((x) => allowed.includes(x)); return out.length ? out : def; };
 
@@ -478,7 +479,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const players = (Array.isArray(b.players) ? b.players : []).map((x) => str(x, 50).toLocaleUpperCase('es')).filter(Boolean).slice(0, 4);
     if (!players.length) players.push('Concursante');
     // Preguntas: del banco (por defecto) o escritas por el moderador, una por letra { q, a }
-    const bank = frida ? { cats: ['f'], levels: ['f'] } : b.source === 'own' ? null : { cats: keep(b.cats, ['g', 'm', 'a'], ['g', 'm', 'a']), levels: keep(b.levels, ['f', 'm'], ['f', 'm']) };
+    const bank = frida ? { cats: ['f', 'mx'], levels: ['f'] } : b.source === 'own' ? null : { cats: keep(b.cats, ['g', 'm', 'a'], ['g', 'm', 'a']), levels: keep(b.levels, ['f', 'm'], ['f', 'm']) };
     const questions = bank ? pickQuestions(letters, players.length, bank.cats, bank.levels, frida) : players.map((_, pi) => letters.map((ch) => {
       const item = ((Array.isArray(b.questions) && b.questions[pi]) || {})[ch] || {};
       return { q: str(item.q, 300), a: str(item.a, 80) };

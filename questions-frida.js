@@ -35,11 +35,39 @@ A|e|Nombre de su novio de juventud, ___ Gómez Arias, que iba con ella en el acc
 A|e|«___ de la esperanza, mantente firme», cuadro de 1946 pintado después de una operación de columna|Árbol|Alma|Ancla
 `;
 
+// Cultura general de lo más conocido de México (Cote, 1 ene: «también quisiera que le incorporaras preguntas de cultura
+// general de lo más conocido de México»): comida, geografía, historia, música y tradiciones. Mismo formato. Se suman a las de
+// Frida (que se quedan todas): cada rueda mezcla los dos grupos (pickQuestions en wheel.js).
+const RAW_MX = `
+F|e|Legumbre que en México se come refrita y acompaña casi cualquier plato (en Chile, porotos)|Frijoles|Fideos|Fresas
+F|e|Nombre que se abrevia «Pancho»: así se hacía llamar ___ Villa, caudillo de la Revolución Mexicana|Francisco|Fernando|Felipe
+F|e|Taco de tortilla enrollada, larga y frita, que lleva el nombre de un instrumento musical|Flauta|Fajita|Fritanga
+F|c|Mar al este de México, entre la península de Yucatán y Florida: el ___ de México|Golfo|Canal|Estrecho
+R|e|Género de canción popular mexicana, como «El Rey» de José Alfredo Jiménez|Ranchera|Rumba|Reguetón
+R|e|Río que marca gran parte de la frontera entre México y Estados Unidos, al que allá llaman río Grande|Río Bravo|Río Lerma|Río Balsas
+R|c|Conjunto musical mexicano de trompetas, violines y guitarras, vestido de charro|Mariachi|Norteño|Banda
+R|c|Prenda de ala muy ancha que se lleva en la cabeza, típica del charro mexicano|Sombrero|Poncho|Pañuelo
+I|e|Lo que México celebra cada 16 de septiembre con el «Grito de Dolores»|Independencia|Igualdad|Identidad
+I|c|Ciudad maya de Yucatán con la pirámide de Kukulkán, una de las siete nuevas maravillas del mundo|Chichén Itzá|Teotihuacán|Palenque
+I|c|Bebida destilada típica de Jalisco que lleva el nombre de un pueblo de ese estado|Tequila|Mezcal|Pulque
+I|c|Figura de papel y cartón rellena de dulces que se rompe con un palo en las fiestas|Piñata|Globo|Serpentina
+D|e|Fiesta del 1 y 2 de noviembre, con altares, flores de cempasúchil y calaveritas de azúcar|Día de Muertos|Día de Reyes|Día del Niño
+D|e|Antiguo nombre oficial de la Ciudad de México, que se abreviaba «D. F.»|Distrito Federal|Distrito Capital|Distrito Central
+D|e|Pueblo donde el cura Miguel Hidalgo dio en 1810 el grito que inició la independencia de México|Dolores|Durango|Delicias
+D|c|Capital del estado de Jalisco, tierra del mariachi y del tequila|Guadalajara|Monterrey|Puebla
+A|e|Pueblo indígena, también llamado mexica, que fundó Tenochtitlan, donde hoy está la Ciudad de México|Aztecas|Mayas|Incas
+A|e|Nombre que en México tiene la palta, con la que se prepara el guacamole|Aguacate|Ajonjolí|Alcachofa
+A|e|Puerto y balneario del Pacífico, en Guerrero, famoso por los clavadistas de La Quebrada|Acapulco|Mazatlán|Puerto Vallarta
+A|e|Planta de cuyo corazón se destilan el tequila y el mezcal|Agave|Aloe|Algodón
+`;
+
 const LETTERS = 'FRIDA';
-const BANK = RAW.trim().split('\n').map((line) => {
+const parse = (raw, cat) => raw.trim().split('\n').map((line) => {
   const [letter, how, q, a, x1, x2] = line.split('|').map((x) => x.trim());
-  return { key: `frida:${letter}:${a}`, letter, contains: how === 'c', cat: 'f', level: 'f', q, a, alts: [x1, x2] };
+  return { key: `frida:${letter}:${a}`, letter, contains: how === 'c', cat, level: 'f', q, a, alts: [x1, x2] };
 });
+// cat 'f' = vida y obra de Frida Kahlo; cat 'mx' = cultura general de México
+const BANK = [...parse(RAW, 'f'), ...parse(RAW_MX, 'mx')];
 const ALTS = Object.fromEntries(BANK.map((b) => [b.a, b.alts]));
 
 module.exports = { BANK, ALTS, LETTERS, NAME: 'El Rosko de Frida' };

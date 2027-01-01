@@ -40,6 +40,13 @@
 - **Las letras F-R-I-D-A** (Cote: «un rosco de 5 palabras que en el rosco se viera la palabra Frida») con su banco propio
   sobre la vida y obra de Frida Kahlo: `questions-frida.js` (una pregunta por línea: `LETRA|e/c|definición|respuesta|alt|alt`;
   `e` = empieza con, `c` = contiene). Al menos 4 por letra; solo datos verificables.
+- **También cultura general de México** (Cote, 1 ene: «también quisiera que le incorporaras preguntas de cultura general de
+  lo más conocido de México»): las de Frida se quedan todas y se suman preguntas de lo más conocido de México (comida,
+  geografía, historia, música, tradiciones), en `RAW_MX` de `questions-frida.js` (`cat: 'mx'`; las de Frida, `cat: 'f'`), al
+  menos 2 por letra (hoy 4). **Cada rueda mezcla los dos grupos**: por concursante, una y una (`pickQuestions` en `wheel.js`),
+  así nadie tiene solo de Frida. La pregunta extra del desempate y la Trivia del público usan el mismo banco. Reglas de
+  siempre: respuesta que de verdad empiece con o contenga la letra, única, dato cierto y conocido en Chile; sin marcas ni
+  programas de TV. Prueba: `test/api/sala-mexicana.test.js`.
 - **Mismo flujo que El Rosko** (Cote: «la gente se tiene que inscribir. Luego… elegimos tres participantes… También está la
   trivia»): inscripción, sorteo de 3 concursantes (el sorteo dice «El Rosko de Frida»), el juego y la Trivia para las mesas.
 - **Completar las 5 no gana al tiro** (Cote, 31 dic: «la persona que responde las cinco respuestas no gana inmediatamente. Le

@@ -1054,7 +1054,7 @@ window.ROSCO_HOWTO = [
 // El Rosko de Frida (sala mexicana, Cote, 31 dic): las mismas instrucciones con sus reglas (todos juegan su rosko; gana quien
 // tenga más correctas; si empatan, pregunta extra). Las usan el panel (wheel-ui.js) y los celulares
 window.FRIDA_HOWTO = [
-  '3 participantes, con las letras F-R-I-D-A: preguntas sobre la vida y obra de Frida Kahlo.',
+  '3 participantes, con las letras F-R-I-D-A: preguntas sobre Frida Kahlo y lo más conocido de México.',
   'Todos juegan desde las mesas.',
   'Los 3 juegan su rosko, aunque alguien complete las 5 letras.',
   'Gana quien tenga <b>más respuestas correctas</b>. Si hay empate, <b>pregunta extra</b> para cada empatado, hasta que haya ganador.',
