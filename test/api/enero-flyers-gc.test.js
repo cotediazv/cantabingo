@@ -1,6 +1,7 @@
 // Flyers de enero 2027 para «Poner cartelera» (historias finales de la página «Aprobación de flyers»: Kennedy 9 fechas, Frida
-// 4 viernes, Canta y Gana los sábados y Tarde de juegos los domingos; Tobalaba no sale de ahí) y GC en vivo de enero con los
-// diseños aprobados (Cote por Duet, 31 dic y 1 ene): las tres líneas, la foto y el panel de cada show.
+// 4 viernes, Canta y Gana los sábados y Tarde de juegos los domingos; Tobalaba, las 4 historias finales que Cote cerró el 1 ene,
+// 12:58: «Dale. Súbelas.») y GC en vivo de enero con los diseños aprobados (Cote por Duet, 31 dic y 1 ene): las tres líneas, la
+// foto y el panel de cada show.
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -15,16 +16,17 @@ const KENNEDY = ['02_mercado-kennedy_tributo-a-aerosmith', '08_mercado-kennedy_e
   '29_mercado-kennedy_especial-70s-y-onda-disco', '30_mercado-kennedy_tributo-a-gipsy-kings'];
 const FRIDA = ['08_frida-kahlo_doble-de-marc-anthony', '15_frida-kahlo_doble-de-celia-cruz', '22_frida-kahlo_doble-de-thalia', '29_frida-kahlo_doble-de-selena',
   ...['02', '09', '16', '23', '30'].map((d) => `${d}_frida-kahlo_canta-y-gana`), ...['03', '10', '17', '24', '31'].map((d) => `${d}_frida-kahlo_tarde-de-juegos`)];
+const TOBALABA = ['08_tobalaba_especial-rock-latino', '15_tobalaba_especial-rock-90s', '22_tobalaba_especial-pop-latino', '29_tobalaba_especial-hits-2000'];
 const nombre = (x) => `2027-01-${x}_historia.jpg`;
 
-test('flyers de enero: los de Kennedy y Frida, con el nombre correcto, JPG 1080x1920 livianos; ninguno de Tobalaba', () => {
+test('flyers de enero: los de Kennedy, Frida y Tobalaba, con el nombre correcto, JPG 1080x1920', () => {
   const hay = fs.readdirSync(DIR);
-  for (const x of [...KENNEDY, ...FRIDA]) {
+  for (const x of [...KENNEDY, ...FRIDA, ...TOBALABA]) {
     const f = nombre(x);
     assert.ok(hay.includes(f), `falta ${f}`);
     const b = fs.readFileSync(path.join(DIR, f));
     assert.equal(b[0], 0xff); assert.equal(b[1], 0xd8); // JPG
-    assert.ok(b.length < 620 * 1024, `${f} pesa ${b.length}`);
+    assert.ok(b.length < 700 * 1024, `${f} pesa ${b.length}`); // tal cual vienen (las de Tobalaba, unos 650 KB, sin retocar)
     // alto y ancho del JPG (marcador SOF)
     let i = 2, wh = null;
     while (i < b.length && !wh) { const m = b[i + 1]; const len = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc3) wh = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + len; }
@@ -32,8 +34,8 @@ test('flyers de enero: los de Kennedy y Frida, con el nombre correcto, JPG 1080x
   }
   assert.equal(hay.filter((f) => /_mercado-kennedy_.+_historia\.jpg$/.test(f)).length, 9);
   assert.equal(hay.filter((f) => /_frida-kahlo_.+_historia\.jpg$/.test(f)).length, 14);
-  assert.deepEqual(hay.filter((f) => /tobalaba/.test(f)), []);
-  assert.deepEqual(hay.filter((f) => !/^2027-01-\d{2}_(mercado-kennedy|frida-kahlo)_[a-z0-9-]+_historia\.jpg$/.test(f)), []);
+  assert.deepEqual(hay.filter((f) => /_tobalaba_/.test(f)), TOBALABA.map(nombre));
+  assert.deepEqual(hay.filter((f) => !/^2027-01-\d{2}_(mercado-kennedy|frida-kahlo|tobalaba)_[a-z0-9-]+_historia\.jpg$/.test(f)), []);
 });
 
 test('GC en vivo de enero: fotos y piezas del diseño en el sitio', () => {
@@ -82,11 +84,11 @@ test('GC en vivo de enero: Frida, Tarde de juegos con los conejos y Thalía con 
   assert.deepEqual(c.gc, { arriba: '', nombre: 'Canta y Gana', abajo: 'La lotería del despecho', panel: 'c' });
 });
 
-test('GC en vivo de enero: Tobalaba con los títulos y fotos nuevas; sin flyers de enero', async () => {
+test('GC en vivo de enero: Tobalaba con los títulos, las fotos nuevas y «Muchos premios»; sus 4 flyers de enero', async () => {
   const { c, fl } = await cartelera('tobalaba', '2027-01-15', '23:00');
   assert.deepEqual(c.gc, { arriba: 'Noche de juegos XL +', nombre: 'Especial rock 90{s}', abajo: 'Muchos premios' });
   assert.match(c.foto, /^\/gc-vivo\/foto\/2027-01-15_tobalaba_especial-rock-90s\.png\?v=\d+$/);
-  assert.deepEqual(fl.flyers.filter((x) => x.fecha.startsWith('2027-01')), []);
+  assert.deepEqual(fl.flyers.filter((x) => x.fecha.startsWith('2027-01')).map((x) => path.basename(x.url)), TOBALABA.map(nombre));
 });
 
 test('GC en vivo de enero: si la cartelera cambia el show de ese día, no se usan las líneas aprobadas', async () => {

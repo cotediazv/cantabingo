@@ -463,3 +463,7 @@ html.t2 #lg .lg-vivo.gv-ok .gv-txt > .gv-lista:last-child { margin-bottom: -.055
 html.t2 #lg .lg-vivo.gv-ok .gv-name .gv-min { font: inherit; color: inherit; letter-spacing: inherit; text-transform: none; opacity: 1; margin: 0; padding: 0; }
 html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-tag { gap: .6vh; padding-top: 1.1vh; padding-bottom: 1.1vh; }
 html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-logo { height: 5.2vh; }
+/* Tobalaba (diseño cerrado por Cote, 1 ene, 12:58): destello naranjo detrás de los artistas, tres capas del contorno difuminado
+   (la más ancha rgb(255,41,5), la del medio rgb(255,92,8) y la más pegada rgb(255,143,31)), y la foto al 92 % del alto y al centro
+   del panel, como la referencia gc-tobalaba-texto-centrado. Es una imagen quieta (no se anima el filtro) */
+html.t2 #lg.th-tobalaba .lg-vivo.gv-ok .gv-img { left: 50%; height: 92%; filter: drop-shadow(0 0 .25vh rgba(255, 143, 31, .85)) drop-shadow(0 0 .5vh rgba(255, 92, 8, .6)) drop-shadow(0 0 .9vh rgba(255, 41, 5, .45)); } /* las capas de un filtro se suman: de la más pegada a la más ancha, con transparencia */
