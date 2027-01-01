@@ -17,6 +17,13 @@
 - Código: `window.tresBotones` y `window.llaveQrOver` al final de `app.js` (CSS al final de `styles.css`); `tresGp` en `carrera-ui.js`; `#rf-tres` en `raffle-ui.js`; `vote-ui.js`; `verdad-ui.js`; en `cc.html` (ES5) `tresBarra`/`tresVerde`/`A.llaveQr`; `llaveOver` en `pv.html`. En el celular de La Hora de la Verdad, quien entró con el QR con la inscripción cerrada ve «Estás inscrito» (antes decía «ya vienen las inscripciones»).
 - Pruebas: `test/api/tres-botones.test.js`.
 
+## Botón «Show» en Tobalaba (31 dic)
+
+- **El animador de Tobalaba tiene el botón «⭐ Show»** (Cote, 31 dic, por voz: «este show no va a ser a una hora precisa… va a estar entre medio… en el panel del animador en Tobalaba los viernes… un botón que diga show… que no sea automático»). Con la sala abierta en Tobalaba, el modo animador (`/animador` y `/ca`) muestra «⭐ Show» bajo los juegos; al tocarlo, la pantalla pasa al GC Show (`#/showctl`, el mismo de siempre). Para volver, se toca el juego. Nada lo pone solo por hora.
+  - En los otros locales el animador sigue sin ese botón.
+  - Cómo: `paintGameNav` en `app.js` pone la clase `anim-show` en el body cuando la sala es de Tobalaba (CSS al final de `styles.css`); en `cc.html`, el botón lleva `showtb tb`. El GC Light y «En pantalla» ya tenían su botón GC SHOW.
+  - Prueba en `test/api/animador.test.js`.
+
 ## QR de la sala e inscripciones (26 dic)
 
 - **QR de la sala en el teléfono del animador** (Cote, 26 dic, en llamada: «como opción para los juegos que estén en tránsito, por ejemplo, si vamos a jugar Grand Prix, que aparezca abajo como opción… pequeñito y que si lo aprieta encima, que diga agrandar imagen para que la gente pueda escanearlo directamente… solamente en los juegos que requieran esto… el bingo no lo necesita»): abajo del panel, un recuadro chico con el QR, «Escanea el código QR con tu celular» y «🔍 Agrandar imagen»; al tocar el QR o el botón, el QR ocupa la pantalla del teléfono para que la gente lo escanee desde ahí; se cierra con «✕ Cerrar» o tocando cualquier parte. El QR agrandado tiene fondo opaco (tapa todo lo de atrás) y «con tu celular» nunca se parte, para que «celular» no quede sola en una línea (consejo KRB, 26 dic).

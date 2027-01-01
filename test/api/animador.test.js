@@ -79,3 +79,19 @@ test('animador: QR de la sala abajo del panel en los 5 juegos, que se agranda; n
   assert.match(css, /#qrs-big \{[^}]*background: #08070c;/);
   assert.match(css, /#qrs-big \.nw \{[^}]*white-space: nowrap/);
 });
+
+// Tobalaba (Cote, 31 dic: «en el panel del animador en Tobalaba los viernes… un botón que diga show… que no sea
+// automático»): el animador ve «⭐ Show» solo con la sala de Tobalaba, en /animador y en /ca; los otros locales, igual
+test('animador: el botón «Show» aparece solo con la sala de Tobalaba (en /animador y en /ca)', async () => {
+  const app = await (await fetch(`${srv.url}/app.js`)).text();
+  assert.match(app, /document\.body\.classList\.toggle\('anim-show', g\.venue === 'tobalaba'\)/);
+  const css = await (await fetch(`${srv.url}/styles.css`)).text();
+  assert.match(css, /body\.anim \.act-nav a\[href="#\/showctl"\][^{]*\{ display: none !important; \}/, 'en los otros locales sigue oculto');
+  assert.match(css, /body\.anim\.anim-show \.act-nav a\[href="#\/showctl"\] \{ display: inline-flex !important; \}/);
+  const cc = await (await fetch(`${srv.url}/cc.html`)).text();
+  assert.match(cc, /'game showtb' \+ \(S\.draw && S\.draw\.venue === 'tobalaba' \? ' tb' : ''\)/);
+  assert.match(cc, /\.anim \.otras \.game\.showtb\.tb \{ display: inline-block; \}/);
+  // el botón pone el GC Show en pantalla solo cuando se toca (nada automático)
+  const sc = await (await fetch(`${srv.url}/agenda-ui.js`)).text();
+  assert.match(sc, /views\.showctl = async[\s\S]*api\('POST', '\/api\/stage', \{ show: 'show' \}\)/);
+});

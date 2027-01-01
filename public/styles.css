@@ -5663,3 +5663,7 @@ body.llave-qr-on img.qr { visibility: hidden; }
 button.paso.tres-go:disabled { background: #4a4752; border-color: #4a4752; color: rgba(255, 255, 255, .6); }
 /* El Rosko y La Corona ya cargados con los 3 (3.ª revisión, 2 ene): en lugar del QR del animador, el motivo */
 .qrs.qrs-lleno .qrs-txt span { color: #f4bf5a; font-weight: 800; }
+
+/* Tobalaba: el botón «⭐ Show» sí va en el panel del animador (Cote, 31 dic: «un botón que diga show… que no sea automático»;
+   clase anim-show en el body, la pone paintGameNav cuando la sala es de Tobalaba). Los otros locales, sin cambios */
+body.anim.anim-show .act-nav a[href="#/showctl"] { display: inline-flex !important; }
