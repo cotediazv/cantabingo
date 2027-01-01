@@ -49,6 +49,8 @@ Texto completo: `docs/reglas-generales.md` (y `docs/sala-y-paneles.md` para pane
 - **El celular siempre dice qué actividad hay y qué viene** (21 nov; `syncAct()`).
 - **«📣 Para anunciar»** en el panel al dar a conocer un ganador o premio (21 nov).
 - **Sin información duplicada en pantalla** (20 nov).
+- **Sin la cortina de KRB Stage antes del ganador, en ningún juego** (2 ene: «que no aparezca KRB Stage encima… Nunca»): el confeti sale al tiro (`docs/gc-y-obs.md`).
+- **Al terminar un juego el GC no queda en blanco** (2 ene): pasa a la franja de la sala de juegos (`window.gcSalaFin`, `docs/sala-mexicana.md`).
 - **Cada tómbola suena a tómbola** (27 dic): mientras gira, `sfx.tombola(true)` en el tablero; al agregar una tómbola nueva, usarlo.
 - **El GC también suena** (Cote, 1 ene: «Necesitamos que el GC también pueda tener el sonido de los juegos que aparecen en el tablero»): en OBS solo, en otro navegador con un toque, nunca con `?mudo=1`, y en el canal 24/7 con el sonido de la señal. Al agregar un sonido a un juego, que suene también en el GC (`sfx.aqui`; `docs/gc-y-obs.md`, «Sonido del GC»).
 - **Aviso de KRB Kids** cada 15 min en las pantallas del local, sin tapar nada (`#kids-ad`).
