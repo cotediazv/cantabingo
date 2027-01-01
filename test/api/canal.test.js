@@ -183,7 +183,7 @@ test('canal: la copia a R2 no pasa del tope gratis (10 GB): lo que no cabe se av
 test('canal: control GC (GC, texto, flyer subido y logos) encima del video (Cote por Duet, 31 dic)', async () => {
   const srv = await startServer(); srvs.push(srv);
   let g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
-  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false });
+  assert.deepEqual(g, { logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false, fondo: false });
   assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'x' } })).status, 401);
   await srv.admin.post('/api/canal/gc', { local: 'kennedy', gc: { on: true, titulo: 'Esta noche: karaoke', sub: 'Desde las 21:00' }, texto: { on: true, texto: 'Reserva tu mesa' }, logo: false });
   g = (await srv.ok('GET', '/api/canal/kennedy')).gc;
@@ -252,4 +252,26 @@ test('canal: el botón «GC del juego» pone el GC de OBS de los juegos encima d
   const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
   assert.match(ctl, /id="jg-on"[^>]*>Poner GC del juego</);
   assert.match(ctl, /mandar\(\{ juego: true \}/);
+});
+
+// Fondo de Kennedy en la señal (Cote, 31 dic: «un fondo de Kennedy, el cual cada cierto rato se achicaba, se ponía la
+// pantalla vertical al costado y aparecía la información arriba»)
+test('canal: «Fondo de Kennedy»: 10 min el video completo y 5 min achicado en la escena de Kennedy, por el reloj', async () => {
+  const srv = await startServer(); srvs.push(srv);
+  assert.equal((await srv.call('POST', '/api/canal/gc', { local: 'kennedy', fondo: true })).status, 401);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', fondo: true });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.fondo, true);
+  assert.equal((await srv.ok('GET', '/api/canal/frida')).gc.fondo, false);
+  await srv.admin.post('/api/canal/gc', { local: 'kennedy', fondo: false });
+  assert.equal((await srv.ok('GET', '/api/canal/kennedy')).gc.fondo, false);
+  const html = await (await fetch(`${srv.url}/canal`)).text();
+  assert.match(html, /<iframe id="fondo" class="capa fuera" src="about:blank"/);
+  assert.match(html, /var CICLO = RAPIDO \? 45000 : 900000, COMPLETA = RAPIDO \? 30000 : 600000;/); // 15 min: 10 completa, 5 combinada
+  assert.match(html, /\(Date\.now\(\) \+ desfase\) % CICLO/); // por el reloj del servidor: todas las teles juntas
+  assert.match(html, /'https:\/\/www\.krbstage\.cl\/\?obs=1&local=' \+ LOCAL \+ '&prueba=evento#pantallas-' \+ LOCAL/);
+  assert.match(html, /body\.chico video \{ left: 24\.5px; top: 228px; width: 1404px; height: 790px; \}/); // el recuadro de la escena
+  assert.match(html, /#fondo \{[^}]*color-scheme: dark;/);
+  const ctl = await (await fetch(`${srv.url}/canal-gc`)).text();
+  assert.match(ctl, /id="fd-on"[^>]*>Poner fondo</);
+  assert.match(ctl, /mandar\(\{ fondo: true \}/);
 });

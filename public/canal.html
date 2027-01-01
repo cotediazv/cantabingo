@@ -70,12 +70,25 @@
      a pantalla completa encima del video. Se carga solo mientras está al aire (la tele vieja no lo carga de balde) */
   #juego { left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; color-scheme: dark; } /* el GC usa color-scheme dark: si no coincide, Chrome lo pinta opaco */
   #juego.fuera { opacity: 0; }
+  /* Fondo de Kennedy (Cote, 31 dic: «un fondo de Kennedy, el cual cada cierto rato se achicaba, se ponía la pantalla vertical
+     al costado y aparecía la información arriba»): por el reloj, 10 min el video a pantalla completa y 5 min la vista
+     combinada: la escena de Kennedy de la web (franja de información arriba, pantalla vertical a la derecha, fuegos) encima,
+     y el video achicado a su recuadro grande (x 24,5, y 228, 1404×790), que en la escena queda transparente. Fundido de 2 s */
+  #fondo { left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; color-scheme: dark; z-index: 2;
+    -webkit-transition: opacity 2s ease; transition: opacity 2s ease; }
+  #fondo.fuera { opacity: 0; }
+  video { -webkit-transition: left 2s ease, top 2s ease, width 2s ease, height 2s ease; transition: left 2s ease, top 2s ease, width 2s ease, height 2s ease; }
+  body.chico video { left: 24.5px; top: 228px; width: 1404px; height: 790px; }
+  body.chico #vivo { -webkit-transition: left 2s ease, top 2s ease, width 2s ease, height 2s ease, opacity .6s; transition: left 2s ease, top 2s ease, width 2s ease, height 2s ease, opacity .6s; }
+  /* en la vista combinada no van las capas del canal: la escena ya trae la información, los logos y el GC de la sala */
+  body.chico #logos, body.chico #gcx, body.chico #texto, body.chico #flyer, body.chico #juego { opacity: 0 !important; }
 </style>
 </head>
 <body>
 <div id="escenario">
 <video id="prog" muted playsinline loop autoplay></video>
 <video id="vivo" muted playsinline autoplay></video>
+<iframe id="fondo" class="capa fuera" src="about:blank" allowtransparency="true" scrolling="no" tabindex="-1" title="Fondo del local"></iframe>
 <iframe id="juego" class="capa fuera" src="about:blank" allowtransparency="true" scrolling="no" tabindex="-1" title="GC de los juegos"></iframe>
 <div id="logos" class="capa fuera"><img src="/krb-stage.png" alt="KRB Stage"><i></i><img id="logo-local" src="/logo-kennedy.png" alt="Mercado Kennedy"></div>
 <div id="flyer" class="capa fuera"><img alt=""></div>
@@ -311,6 +324,30 @@
   }
   document.getElementById('logo-local').src = '/logo-' + LOCAL + '.png';
   function capa(id, on) { var el = document.getElementById(id); el.className = 'capa' + (on ? '' : ' fuera'); return el; }
+  // Fondo del local: 10 min el video a pantalla completa y 5 min la vista combinada, por el reloj corregido del servidor
+  // (cada cuarto de hora: minutos 0 a 10, pantalla completa), así todas las teles cambian juntas. La escena se carga 30 s
+  // antes (para que aparezca ya armada) y se vacía después del fundido. &alterna=rapido: 30 s y 15 s, para probar
+  var fondoOn = false, fondoOff = null;
+  var RAPIDO = /[?&]alterna=rapido/.test(location.search);
+  var CICLO = RAPIDO ? 45000 : 900000, COMPLETA = RAPIDO ? 30000 : 600000;
+  function fondoTic() {
+    var f = document.getElementById('fondo');
+    var t = (Date.now() + desfase) % CICLO;
+    var combinada = fondoOn && t >= COMPLETA, cargar = fondoOn && (combinada || t >= COMPLETA - 30000);
+    if (cargar && f.getAttribute('src') === 'about:blank') {
+      if (fondoOff) { clearTimeout(fondoOff); fondoOff = null; }
+      f.setAttribute('src', 'https://www.krbstage.cl/?obs=1&local=' + LOCAL + '&prueba=evento#pantallas-' + LOCAL);
+    }
+    var chico = / ?chico/.test(document.body.className);
+    if (combinada && !chico) { document.body.className += ' chico'; f.className = 'capa'; }
+    if (!combinada && chico) {
+      document.body.className = document.body.className.replace(/ ?chico/g, ''); f.className = 'capa fuera';
+    }
+    if (!cargar && f.getAttribute('src') !== 'about:blank' && !fondoOff) {
+      fondoOff = setTimeout(function () { f.setAttribute('src', 'about:blank'); fondoOff = null; }, 2500); // después del fundido
+    }
+  }
+  setInterval(fondoTic, 1000);
   var juegoOff = null;
   function pintarJuego(on) {
     var f = document.getElementById('juego');
@@ -334,6 +371,7 @@
     // con el GC de los juegos al aire no van nuestros logos: ese GC ya trae KRB Stage y el logo del local (sin información duplicada)
     capa('logos', g.logo !== false && !g.juego);
     pintarJuego(!!g.juego);
+    fondoOn = !!g.fondo; fondoTic();
     document.body.className = document.body.className.replace(/ ?sinlogos/g, '') + (g.logo === false ? ' sinlogos' : '');
     var gc = g.gc || {}; var el = capa('gcx', !!gc.on);
     if (gc.on) { el.querySelector('.t').innerHTML = conComillas(gc.titulo); el.querySelector('.s').innerHTML = conComillas(gc.sub); }

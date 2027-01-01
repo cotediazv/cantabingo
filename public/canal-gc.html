@@ -70,6 +70,12 @@
     </div>
 
     <div class="bloque">
+      <h2><span id="fd-nom">Fondo del local</span> <span id="e-fd" class="estado">FUERA</span></h2>
+      <div class="nota" style="margin-top:0">10 minutos el video a pantalla completa y 5 minutos achicado, con la pantalla vertical al costado y la información arriba. Todo el rato, hasta que lo saques.</div>
+      <div class="fila"><button id="fd-on" class="poner" type="button">Poner fondo</button><button id="fd-off" class="sacar" type="button">Sacar</button></div>
+    </div>
+
+    <div class="bloque">
       <h2>GC <span id="e-gc" class="estado">FUERA</span></h2>
       <input id="gc-t" type="text" maxlength="80" placeholder="Título (ej.: ESTA NOCHE: KARAOKE)">
       <input id="gc-s" type="text" maxlength="120" placeholder="Bajada (ej.: Desde las 21:00 · Mercado Kennedy)">
@@ -127,7 +133,7 @@
   function marcar(id, on) { var e = $(id); e.textContent = on ? 'AL AIRE' : 'FUERA'; e.className = 'estado' + (on ? ' on' : ''); }
   function pintar(g) {
     estado = g;
-    marcar('e-gc', g.gc.on); marcar('e-tx', g.texto.on); marcar('e-fl', g.flyer.on); marcar('e-lg', g.logo && !g.juego); marcar('e-jg', !!g.juego);
+    marcar('e-gc', g.gc.on); marcar('e-tx', g.texto.on); marcar('e-fl', g.flyer.on); marcar('e-lg', g.logo && !g.juego); marcar('e-jg', !!g.juego); marcar('e-fd', !!g.fondo);
     var act = document.activeElement;
     if (act !== $('gc-t') && !$('gc-t').value) $('gc-t').value = g.gc.titulo;
     if (act !== $('gc-s') && !$('gc-s').value) $('gc-s').value = g.gc.sub;
@@ -161,6 +167,9 @@
   $('gc-off').onclick = function () { mandar({ gc: { on: false } }, 'GC fuera'); };
   $('tx-on').onclick = function () { if (!$('tx').value.trim()) return aviso('Escribe el texto'); mandar({ texto: { on: true, texto: $('tx').value } }, 'Texto al aire'); };
   $('tx-off').onclick = function () { mandar({ texto: { on: false } }, 'Texto fuera'); };
+  $('fd-nom').textContent = LOCAL === 'kennedy' ? 'Fondo de Kennedy' : 'Fondo de ' + NOMBRE[LOCAL][1];
+  $('fd-on').onclick = function () { mandar({ fondo: true }, 'Fondo al aire'); };
+  $('fd-off').onclick = function () { mandar({ fondo: false }, 'Fondo fuera'); };
   $('jg-on').onclick = function () { mandar({ juego: true }, 'GC del juego al aire'); };
   $('jg-off').onclick = function () { mandar({ juego: false }, 'GC del juego fuera'); };
   $('lg-on').onclick = function () { mandar({ logo: true }, 'Logos al aire'); };

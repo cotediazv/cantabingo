@@ -237,12 +237,12 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
 
   // Control GC del canal (Cote por Duet, 31 dic: «un control GC para esta pantalla… poner un GC, información… un flyer»,
   // «con la estética de KRB Stage… con un logo de KRB Stage, con Mercado Kennedy»): encima del video, sin cortarlo
-  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false });
+  const GC_VACIO = () => ({ logo: true, gc: { on: false, titulo: '', sub: '' }, texto: { on: false, texto: '' }, flyer: { on: false, url: '' }, juego: false, fondo: false });
   const gcDe = (local) => {
     const c = st(); c.gc ||= {};
     const g = c.gc[local] ||= GC_VACIO();
     const v = GC_VACIO();
-    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer }, juego: !!g.juego };
+    return { logo: g.logo !== false, gc: { ...v.gc, ...g.gc }, texto: { ...v.texto, ...g.texto }, flyer: { ...v.flyer, ...g.flyer }, juego: !!g.juego, fondo: !!g.fondo };
   };
   const txt = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
   app.post('/api/canal/gc', requireAdmin, (req, res) => {
@@ -262,6 +262,11 @@ module.exports = function canal({ app, db, save, requireAdmin, fail, aviso = () 
     // El GC de los juegos ocupa la franja de abajo y el lado derecho (QR): al ponerlo se sacan el GC, la información y el
     // flyer del canal, para que no se tapen (los logos se esconden solos en la pantalla, porque el GC del juego ya los trae)
     if (b.juego !== undefined) { g.juego = !!b.juego; if (g.juego) { g.gc.on = false; g.texto.on = false; g.flyer.on = false; } }
+    // Fondo de Kennedy (Cote, 31 dic: «ahí también tiene que estar la opción de dejar… un fondo de Kennedy, el cual cada
+    // cierto rato se achicaba, se ponía la pantalla vertical al costado y aparecía la información arriba»): 10 min el video
+    // a pantalla completa y 5 min la vista combinada de la escena de Kennedy (krbstage.cl ?obs=1&local=…), con el video en
+    // su recuadro grande
+    if (b.fondo !== undefined) g.fondo = !!b.fondo;
     if (g.gc.on && !g.gc.titulo) g.gc.on = false;
     if (g.texto.on && !g.texto.texto) g.texto.on = false;
     st().gc[local] = g; save(); aviso();
