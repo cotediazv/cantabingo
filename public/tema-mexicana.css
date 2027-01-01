@@ -423,3 +423,7 @@ html.t2 .rosco-winlow.crn-winlow .rosco-winlow-tag { margin-left: -18vh; padding
 html.mx.t2 #vg .vg-tag.vg-tag-desp { gap: .9vh; }
 html.mx.t2 #vg .vg-tag.vg-tag-desp small { font: 400 4.3vh/1.02 var(--mx-titulo); letter-spacing: .01em; opacity: 1; color: #fff; text-wrap: balance; }
 html.mx.t2 #vg .vg-tag.vg-tag-desp b { font: 400 2.5vh/1.1 var(--mx-slab); color: #ffe14a; }
+
+/* GC de la Lotería: el QR fucsia (Cote, 2 ene: «el QR debería ser color fucsia, man»): el mismo recuadro de antes (verde), ahora en
+   el fucsia del tema, con el código oscuro encima (se lee: probado con jsQR sobre la captura completa del GC) */
+html.t2 #gc.gc-lot .gc-qr { background: #e4007c; }

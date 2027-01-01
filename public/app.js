@@ -2094,6 +2094,12 @@ const sfx = (() => {
     },
     // Reloj: tic y tac secos y fuertes, alternados
     tick: () => { note(1500, 0, 0.05, 'square', 0.4); note(3000, 0, 0.03, 'sine', 0.2); },
+    // Lotería Enchilada, la carta que cae girando en el GC (Cote, 2 ene: «El movimiento de las cartas cuando caen deberían tener
+    // sonido… como va girando, como algo girando»; «y cuando cae, que suena como una moneda de Mario Bros»): un remolino de aire
+    // que gira mientras cae (0,6 s) y, al aterrizar, un «cling» de moneda de videojuego hecho aquí: dos notas cortas de onda
+    // cuadrada que suben (988 y 1319 Hz), la segunda más larga y con caída. Sonidos nuestros, sin audios de afuera.
+    giro: () => swirl(0.62),
+    moneda: () => { note(988, 0, 0.09, 'square', 0.15); note(1319, 0.085, 0.55, 'square', 0.15); },
     tock: () => { note(950, 0, 0.06, 'square', 0.4); note(1900, 0, 0.03, 'sine', 0.2); },
     // Reloj de la votación: tic-tac suave, tipo madera, y una campanita al terminar
     softTick: () => { note(880, 0, 0.07, 'sine', 0.22); note(1760, 0, 0.03, 'sine', 0.06); },
@@ -2131,6 +2137,19 @@ const sfx = (() => {
     const f = ctx.createBiquadFilter(); f.type = q ? 'bandpass' : 'highpass'; f.frequency.value = freq; if (q) f.Q.value = q;
     const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f).connect(g).connect(dest()); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  };
+  // El remolino: ruido por un filtro que sube y baja muy rápido (como algo girando en el aire), cada vez más lento, y que se apaga
+  const swirl = (dur) => {
+    noise(0, 0.01, 0.0001, 1000, 1); // (crea el ruido base)
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 4;
+    f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(2400, t + dur * 0.6); f.frequency.exponentialRampToValueAtTime(1100, t + dur);
+    const lfo = ctx.createOscillator(); lfo.frequency.setValueAtTime(11, t); lfo.frequency.linearRampToValueAtTime(5, t + dur);
+    const depth = ctx.createGain(); depth.gain.value = 650; lfo.connect(depth).connect(f.frequency);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.42, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(dest());
+    src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
   };
   const snare = (at, vol) => { noise(at, 0.085, vol, 2200, 0.9); note(210, Math.max(0, at), 0.06, 'triangle', vol * 0.5, 150); };
   const roll = (on) => {

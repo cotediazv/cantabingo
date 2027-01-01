@@ -1,4 +1,4 @@
-/* global views, app, $, esc, api, subscribe, ballHTML, PATTERNS, qr, joinUrl, winKey, winScreenHTML */
+/* global views, app, $, esc, api, subscribe, sfx, ballHTML, PATTERNS, qr, joinUrl, winKey, winScreenHTML */
 // Gráfica del bingo para OBS (GC), con fondo transparente para ir encima de la cámara:
 // franja superior con título y guirnalda, QR arriba a la derecha, sorteo actual abajo a la
 // izquierda, figura abajo a la derecha y una franja inferior con texto libre.
@@ -128,7 +128,9 @@
       lotPon(lot.h, antes[2], st); lotRe(lot.h, 'lot-ou'); // la que estaba se achica y se va con las chiquititas
       lotRe(lot.p, 'lot-mv'); lotRe(lot.o, 'lot-by'); // las chiquititas corren un lugar; la más vieja se va
       lotPon(lot.a, quiero[2], st); lotRe(lot.a, 'lot-in'); // la nueva cae girando y rebota
-      lot.timers.push(setTimeout(() => { lotRe(lot.f, 'lot-on'); lot.papel.forEach((x) => lotRe(x, 'lot-ss')); }, 600)); // destello y papel picado
+      // el sonido (Cote, 2 ene): el remolino mientras cae girando y la moneda al aterrizar (con el destello); solo en el GC, una vez
+      if (typeof sfx !== 'undefined' && sfx.aqui()) { sfx.played.push('giro'); sfx.play('giro'); }
+      lot.timers.push(setTimeout(() => { lotRe(lot.f, 'lot-on'); lot.papel.forEach((x) => lotRe(x, 'lot-ss')); if (typeof sfx !== 'undefined' && sfx.aqui()) { sfx.played.push('moneda'); sfx.play('moneda'); } }, 600)); // destello y papel picado
       lot.timers.push(setTimeout(() => {
         lotPon(lot.p, quiero[1], st); lotPon(lot.o, quiero[0], st);
         lot.p.classList.remove('lot-mv'); lot.o.classList.remove('lot-by');
