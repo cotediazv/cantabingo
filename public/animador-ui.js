@@ -102,7 +102,7 @@
   // como un pop up». Se cierra tocando cualquier parte; sale de nuevo la próxima vez que se despliegue el ranking.
   let rankSeen = '';
   const rankPop = () => {
-    const box = app.querySelector('#rosco-ctl #w-rankann .rank-ann');
+    const box = app.querySelector('#rosco-ctl #w-rankann .rank-ann:not(.rank-ann-corta)'); // La Corona: la lista corta ya queda a la vista con los botones (Cote, 2 ene), sin el aviso que tapa
     if (!box) { rankSeen = ''; return; }
     const items = [...box.querySelectorAll('.rank-ann-list li')].slice(0, 5);
     const key = items.map((li) => li.textContent).join('|') || 'vacio';

@@ -18,7 +18,9 @@
       <div class="fb-idle-qr">${qr(joinUrl())}</div>
       <small>Escanea el código QR con tu celular, pon tu nombre, apellido y participa</small>
       ${autoSala()}${juegos.length ? `<div class="fb-idle-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div>` : ''}</div></div>`;
-    return () => {};
+    const games = () => { const g = $('#fb .fb-idle-games'); if (g) g.innerHTML = (window.SALA_JUEGOS || []).map((j) => `<span>${esc(j)}</span>`).join(''); }; // sala mexicana avisada después: sus juegos
+    window.addEventListener('mx', games);
+    return () => window.removeEventListener('mx', games);
   };
   views.bingoFull = async () => {
     app.innerHTML = '<div id="fb"></div>';
@@ -117,6 +119,8 @@
     idle();
     await follow();
     const poll = setInterval(follow, 5000);
-    return () => { clearInterval(poll); leave(); window.removeEventListener('tema', onTema); };
+    const onMx = () => { const g = $('#fb .fb-idle-games'); if (g) g.innerHTML = (window.SALA_JUEGOS || []).map((j) => `<span>${esc(j)}</span>`).join(''); }; // sala mexicana avisada después: sus juegos
+    window.addEventListener('mx', onMx);
+    return () => { clearInterval(poll); leave(); window.removeEventListener('tema', onTema); window.removeEventListener('mx', onMx); };
   };
 })();

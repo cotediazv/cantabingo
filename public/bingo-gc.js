@@ -17,7 +17,9 @@
       <div class="gc-big-qr">${qr(joinUrl())}</div>
       <span class="gc-big-text">Escanea el código QR con tu celular, pon tu nombre, apellido y participa</span>
       <div class="gc-big-games">${window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div></div>`; // los juegos al lado del QR (Cote, 27 dic)
-    return () => document.body.classList.remove('obs', 'gc-screen');
+    const games = () => { const g = $('#gc .gc-big-games'); if (g) g.innerHTML = window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join(''); }; // sala mexicana avisada después: sus juegos
+    window.addEventListener('mx', games);
+    return () => { window.removeEventListener('mx', games); document.body.classList.remove('obs', 'gc-screen'); };
   };
 
   // Inicio de la sala en el GC (Cote, 10 dic: «al momento de partir la sala de juegos, tiene que decir Te invitamos a jugar en
@@ -31,14 +33,26 @@
   views.salaInvita = async () => {
     document.body.classList.add('obs', 'gc-screen');
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
+    if (s && window.marcaMx) window.marcaMx(s.tematica === 'mexicana'); // la sala abierta manda (sin esperar el aviso de /api/tema)
     const juegos = window.SALA_JUEGOS; // los mismos del tablero de espera (Cote, 26 dic: «como en el GC»)
     app.innerHTML = `<div id="si" class="th-${s ? s.theme : 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
       <div class="si-band"><b class="si-title">Te invitamos a jugar en la Sala de juegos</b>
         <div class="si-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`;
-    const fit = () => { const t = $('#si .si-title'); if (!t) return; t.style.fontSize = ''; let f = parseFloat(getComputedStyle(t).fontSize); for (let i = 0; i < 30 && t.scrollWidth > t.clientWidth + 1; i++) { f *= 0.96; t.style.fontSize = `${f.toFixed(1)}px`; } };
+    const fit = () => { const t = $('#si .si-title'); if (!t) return; t.style.fontSize = ''; let f = parseFloat(getComputedStyle(t).fontSize); for (let i = 0; i < 40 && t.scrollWidth > t.clientWidth + 1; i++) { f *= 0.96; t.style.fontSize = `${f.toFixed(1)}px`; } };
+    // Sala mexicana (Cote, 1 ene: «¿Y no debería ya estar así?»): si el aviso de la sala mexicana llega después de dibujar (o
+    // se abre otra sala con el GC ya abierto), se ponen sus juegos y se vuelve a ajustar el título, que con la letra mexicana es
+    // más ancho (nunca cortado: se achica la letra). También cuando terminan de cargar las letras.
+    const games = () => { const g = $('#si .si-games'); if (!g) return; const html = window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join(''); if (g.innerHTML !== html) g.innerHTML = html; fit(); requestAnimationFrame(fit); };
+    const onFonts = () => fit();
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    addEventListener('resize', fit); window.addEventListener('tema', fit);
-    return () => { removeEventListener('resize', fit); window.removeEventListener('tema', fit); document.body.classList.remove('obs', 'gc-screen'); };
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onFonts);
+    addEventListener('resize', fit); window.addEventListener('tema', fit); window.addEventListener('mx', games);
+    // se abrió otra sala con el GC ya en la invitación (el escenario sigue en «invita»): se mira su temática al instante
+    const offAviso = window.onAviso ? window.onAviso(async () => {
+      const n = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
+      if (n && window.marcaMx && $('#si')) { window.marcaMx(n.tematica === 'mexicana'); const si = $('#si'); si.className = `th-${n.theme || 'frida'}`; }
+    }) : null;
+    return () => { if (offAviso) offAviso(); removeEventListener('resize', fit); window.removeEventListener('tema', fit); window.removeEventListener('mx', games); if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts); document.body.classList.remove('obs', 'gc-screen'); };
   };
 
   // ---------- GC de la Lotería Enchilada (sala mexicana), como el boceto que aprobó Cote (1 ene: «Que quede igual como el

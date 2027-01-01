@@ -15,6 +15,14 @@ const OPEN = (st) => st === 'pending' || st === 'pass';
 const REVEAL_MS = 4000; // tiempo que la respuesta acertada queda en pantalla
 const CORONA_SECONDS = 60; // La Corona de Frida: un minuto por participante (Cote, 1 ene, diseño aprobado)
 const CORONA_RESULT_MS = Number(process.env.CORONA_RESULT_MS) || 3000; // La Corona: la alternativa en verde o rojo (o «PASA») queda 3 s en pantalla
+// Aviso al acabarse el tiempo (Cote, 2 ene, en La Corona: «no tiene que decir turno de Macarena Hernández inmediatamente. Tiene que
+// decir, se le acabó el tiempo a Juanito, completó tantas positivas, tantas negativas… Felicitaciones. Y cambia a los 3 segundos»;
+// y «Eso mismo tiene que pasar en el rosco real»): 3 s en El Rosko y en La Corona. Completar las cinco letras de La Corona (Cote:
+// «tienes que hacer una celebración, tirar papelitos… Completó la corona de Frida»): 4 s, para que se vean los papelitos.
+const AVISO_MS = Number(process.env.ROSKO_AVISO_MS) || 3000;
+const CORONA_FULL_MS = Number(process.env.CORONA_FULL_MS) || 4000;
+// La Corona: al terminar, primero el tercer lugar y después el ganador (Cote, 2 ene: «tercero y luego el ganador»)
+const TERCERO_MS = Number(process.env.CORONA_TERCERO_MS) || 6000;
 
 module.exports = function wheelGame({ placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, festejo = () => {} }) {
   const api = { refresh: () => {} };
@@ -76,7 +84,12 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     const c = w.players[w.turn];
     if (w.runningSince || !active(c)) return;
     w.runningSince = Date.now();
-    timers[w.id] = setTimeout(() => { settle(w); w.onScreen = false; w.ready = false; passTurn(w); rankSeen(w); require('./momentos.js').emit('rosko_tiempo'); crown(w); broadcast(w); }, c.remainingMs + 30); // se acabó el reloj (luces); si con eso hay ganador, se celebra
+    timers[w.id] = setTimeout(() => {
+      settle(w); w.onScreen = false; w.ready = false;
+      const out = w.players[w.turn];
+      avisa(w, 'tiempo', out); // «Se le acabó el tiempo a…»: 3 s antes de pasar al siguiente (y antes del ganador, si era el último)
+      passTurn(w); rankSeen(w); require('./momentos.js').emit('rosko_tiempo'); termina(w); crown(w); broadcast(w);
+    }, c.remainingMs + 30); // se acabó el reloj (luces); si con eso hay ganador, se celebra (después del aviso)
     // Luces (Cote, 24 nov): con 30 s por delante el fondo pasa a rojo suave y en los últimos 10 s parpadea. Si el reloj
     // parte con menos, el aviso sale apenas después de «rosko_pregunta», para no quedar debajo de él
     const r = c.remainingMs;
@@ -139,6 +152,36 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   function remember(w) {
     w.history.push(JSON.stringify({ turn: w.turn, plays: Array.isArray(w.plays) ? w.plays : [], turnPlayed: !!w.turnPlayed, players: w.players.map((c, i) => ({ ...c, remainingMs: liveRemaining(w, i) })), ...(w.frida ? { extra: w.extra || null } : {}) }));
     if (w.history.length > 40) w.history.shift();
+  }
+  // ---------- Aviso entre turnos y revelación del final (Cote, 2 ene) ----------
+  // w.aviso: «Se le acabó el tiempo a <nombre>» (kind 'tiempo', El Rosko y La Corona) o «¡<nombre> completó La Corona de Frida!»
+  // (kind 'corona', con papelitos), con sus correctas e incorrectas y «¡Felicitaciones!». Mientras dura, el reloj del siguiente
+  // no parte («Iniciar pregunta» espera) y, si era el último, el ganador tampoco se ve todavía. w.tercero (solo La Corona, con 3
+  // concursantes): al terminar, primero el tercer lugar y después el ganador. Cada cambio se avisa solo a las pantallas (later).
+  const avisoTimers = {};
+  const avisoOn = (w) => !!w.aviso && Date.now() < w.aviso.at + w.aviso.ms;
+  const avisoEnd = (w) => (avisoOn(w) ? w.aviso.at + w.aviso.ms : 0);
+  const terceroOn = (w) => !!w.tercero && Date.now() >= w.tercero.at && Date.now() < w.tercero.at + w.tercero.ms;
+  const hideWin = (w) => avisoOn(w) || (!!w.tercero && Date.now() < w.tercero.at + w.tercero.ms);
+  function avisa(w, kind, c) {
+    w.aviso = { kind, at: Date.now(), ms: kind === 'corona' ? CORONA_FULL_MS : AVISO_MS, name: c.name, place: placeOf(c.name), hits: count(c, 'hit'), misses: count(c, 'miss') };
+    later(w);
+  }
+  // Terminó la partida de La Corona (hay ganador): el tercer lugar va primero, cuando termina el aviso
+  function termina(w) {
+    if (!w.frida || w.tercero || winnerOf(w) < 0 || w.players.length < 3) return;
+    const order = w.players.map((c, i) => i).sort((a, b) => count(w.players[b], 'hit') - count(w.players[a], 'hit') || secs(w.players[b]) - secs(w.players[a]));
+    const wi = winnerOf(w); const rest = order.filter((i) => i !== wi); const c = w.players[rest[rest.length - 1]];
+    w.tercero = { at: Math.max(Date.now(), avisoEnd(w)), ms: TERCERO_MS, name: c.name, place: placeOf(c.name), hits: count(c, 'hit'), misses: count(c, 'miss'), left: Math.max(0, c.remainingMs) };
+    later(w);
+  }
+  // Las pantallas se enteran solas cuando termina el aviso o el tercer lugar; si ahí aparece el ganador, se celebra
+  function later(w) {
+    clearTimeout(avisoTimers[w.id]);
+    const now = Date.now();
+    const next = [avisoEnd(w), w.tercero ? w.tercero.at : 0, w.tercero ? w.tercero.at + w.tercero.ms : 0].filter((t) => t > now).sort((a, b) => a - b)[0];
+    if (!next) return;
+    avisoTimers[w.id] = setTimeout(() => { if (!db.wheels[w.id]) return; crown(w); broadcast(w); later(w); }, next - now + 30);
   }
   // Gana quien acierta todas las letras de su rosko
   // Si nadie lo completa y todos terminaron, gana quien tiene más puntos: cada acierto suma 1 y cada 2 fallos
@@ -267,7 +310,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // no hay que aceptarlo, ya es un hecho»): queda aceptado solo y en ese momento parte la celebración (cortina y confeti
   // en el GC; las luces y la canción, con el momento «rosko_ganador» en la suite de Code 4). Una sola vez por ganador.
   function crown(w, quiet) {
-    if (winnerOf(w) < 0 || w.winAccepted) return false;
+    if (winnerOf(w) < 0 || w.winAccepted || hideWin(w)) return false; // con el aviso o el tercer lugar en pantalla, el ganador espera (later)
     w.winAccepted = true; w.winAcceptedAt = Date.now();
     if (quiet) return true;
     festejo('final');
@@ -325,7 +368,13 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
           }, CORONA_RESULT_MS);
           return null;
         }
-        if (!more) { settle(w); w.onScreen = false; w.ready = false; if (winnerOf(w) < 0) passTurn(w); } // terminó su rosko; si lo completó, la partida se detiene
+        if (!more) {
+          settle(w); w.onScreen = false; w.ready = false;
+          // La Corona: completó las cinco (Cote, 2 ene: «tienes que hacer una celebración, tirar papelitos… Completó la corona de
+          // Frida… Y luego, felicitaciones… El turno de María José López»): aviso con papelitos y después sigue el siguiente
+          if (w.frida && c.status.every((x) => x === 'hit')) { avisa(w, 'corona', c); festejo(); }
+          if (winnerOf(w) < 0) passTurn(w);
+        } // terminó su rosko; si lo completó, la partida se detiene
         else if (action !== 'hit') { settle(w); w.onScreen = false; w.ready = false; passTurn(w); } // fallo o paso: el reloj se detiene siempre y sigue otro, si queda alguno
         // (pedido de Cote: con un fallo o un paso el rosko sale al instante del GC y queda solo el marcador, hasta la próxima pregunta)
         return null;
@@ -344,9 +393,11 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         crown(w);
         return null;
       case 'start':
+        if (avisoOn(w)) return `Espera un momento: se está mostrando ${w.aviso.kind === 'corona' ? `que ${w.aviso.name} completó La Corona de Frida` : `que se le acabó el tiempo a ${w.aviso.name}`}`;
         if (rankDue(w)) return 'Terminaron 2 rondas: primero despliega el ranking de la Trivia en pantalla';
         run(w); if (w.runningSince) { w.ready = false; w.onScreen = true; w.rankShow = false; w.turnPlayed = true; } return null; // «Iniciar pregunta»: el rosko vuelve al GC
       case 'show': { // botón «Rosko en pantalla» (sin correr el tiempo)
+        if (b.on !== false && avisoOn(w)) return `Espera un momento: se está mostrando el aviso de ${w.aviso.name}`;
         if (b.on !== false && rankDue(w)) return 'Terminaron 2 rondas: primero despliega el ranking de la Trivia en pantalla';
         w.onScreen = b.on !== false; w.ready = false;
         // Pedido de Cote: si en 6 s no se inicia la pregunta, el rosko sale solo de pantalla y hay que volver a apretarlo
@@ -361,7 +412,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         if (b.on !== false && late(w)) return 'Quedan menos de 60 segundos en total: el ranking de la Trivia se revela al final';
         w.rankShow = b.on !== false; if (w.rankShow) w.plays = []; return null; // botón «Desplegar ranking»: top 10 de la Trivia en pantalla y en el GC (cuenta 2 rondas de nuevo)
       case 'pause': settle(w); return null;
-      case 'turn': remember(w); settle(w); w.result = null; w.onScreen = false; w.ready = false; endTurn(w); w.turn = (w.turn + 1) % w.players.length; return null;
+      case 'turn': remember(w); settle(w); w.result = null; w.aviso = null; w.onScreen = false; w.ready = false; endTurn(w); w.turn = (w.turn + 1) % w.players.length; return null;
       case 'select': // Cote (12 dic): un toque sin querer en la rueda del panel saltó las letras hasta la Q («no debería existir
         // esa opción»). El panel ya no deja tocar la rueda y aquí se rechaza también para los paneles abiertos de antes.
         return 'Elegir la letra tocando la rueda ya no existe: para corregir usa «⬅️ Un paso atrás»';
@@ -370,12 +421,12 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
         if (!last) return 'No hay nada que deshacer';
         settle(w);
         Object.assign(w, JSON.parse(last));
-        w.reveal = null; w.flash = null; w.result = null; w.winAccepted = false; w.tieWinner = null; w.ready = false;
+        w.reveal = null; w.flash = null; w.result = null; w.winAccepted = false; w.tieWinner = null; w.ready = false; w.aviso = null; w.tercero = null;
         return null;
       }
       // «Reiniciar» también trae preguntas nuevas del banco (Cote, 27 dic: «El juego tiene que ir refrescando sus preguntas cada vez
       // que se juega»): las menos usadas, así no repite las que se acaban de jugar (`b.mismas`: «Preguntas nuevas» ya las eligió)
-      case 'reset': settle(w); if (w.frida) w.extra = null; if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels, w.frida); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; w.crowd.podium = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.result = null; w.players = freshPlayers(w); return null;
+      case 'reset': settle(w); w.aviso = null; w.tercero = null; if (w.frida) w.extra = null; if (w.bank && !(b && b.mismas)) { w.questions = pickQuestions(w.letters, w.players.length, w.bank.cats, w.bank.levels, w.frida); w.crowd = null; } w.resetAt = Date.now(); w.rankOk = false; w.onScreen = false; w.ready = false; if (w.crowd) { w.crowd.ans = {}; w.crowd.shown = {}; w.crowd.winner = null; w.crowd.podium = null; } w.winAccepted = false; w.tieWinner = null; w.history = []; w.turn = 0; w.plays = []; w.turnPlayed = false; w.reveal = null; w.result = null; w.players = freshPlayers(w); return null;
       default: return 'Acción desconocida';
     }
   }
@@ -399,13 +450,16 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     // después de pasar, el rosco desaparece de pantalla»). Entre el 11 y el 13 dic quedaba fijo toda la partida (pedido del 10 dic).
     onGC: !!(w.onScreen || w.runningSince),
     finished: !w.players.some(active), canUndo: w.history.length > 0,
-    winner: winnerOf(w) >= 0 ? { name: w.players[winnerOf(w)].name, place: placeOf(w.players[winnerOf(w)].name), full: !w.frida && w.players[winnerOf(w)].status.every((x) => x === 'hit'), // (en La Corona de Frida completar no gana: gana quien tiene más correctas)
+    // Aviso entre turnos y tercer lugar (Cote, 2 ene): mientras se ven, el ganador todavía no
+    aviso: avisoOn(w) ? { ...w.aviso, next: (w.players[w.turn] || {}).name !== w.aviso.name && active(w.players[w.turn] || { status: [] }) ? w.players[w.turn].name : '' } : null,
+    ...(w.frida ? { tercero: terceroOn(w) ? w.tercero : null } : {}),
+    winner: winnerOf(w) >= 0 && !hideWin(w) ? { name: w.players[winnerOf(w)].name, place: placeOf(w.players[winnerOf(w)].name), full: !w.frida && w.players[winnerOf(w)].status.every((x) => x === 'hit'), // (en La Corona de Frida completar no gana: gana quien tiene más correctas)
       ...(w.frida && byHits(w).length > 1 && !(w.extra && w.extra.rounds.length) ? { byTime: true } : {}), // empate en correctas: ganó por más tiempo guardado
       hits: count(w.players[winnerOf(w)], 'hit'), misses: count(w.players[winnerOf(w)], 'miss'), byDraw: !w.frida && leaders(w).length > 1, ...(w.frida && w.extra && w.extra.rounds.length ? { byExtra: true } : {}) } : null,
     // Empate pendiente: nombres de los igualados (mientras no se haya sorteado) y si la tómbola está girando
-    tie: !w.frida && winnerOf(w) < 0 && leaders(w).length > 1 ? { names: leaders(w).map((i) => w.players[i].name), rolling: tieRolling(w) } : null,
+    tie: !w.frida && winnerOf(w) < 0 && !avisoOn(w) && leaders(w).length > 1 ? { names: leaders(w).map((i) => w.players[i].name), rolling: tieRolling(w) } : null,
     // La Corona de Frida: el desempate con pregunta extra (el enunciado; la respuesta solo va al panel, en extraAns)
-    ...(w.frida ? { frida: true, extra: extraPub(w), result: w.result && Date.now() - w.result.at < CORONA_RESULT_MS ? { ...w.result, ms: CORONA_RESULT_MS } : null } : {}),
+    ...(w.frida ? { frida: true, extra: avisoOn(w) ? null : extraPub(w), result: w.result && Date.now() - w.result.at < CORONA_RESULT_MS ? { ...w.result, ms: CORONA_RESULT_MS } : null } : {}),
     wonAt: w.wonAt || 0,
     winAccepted: winnerOf(w) >= 0 && !!w.winAccepted, winAcceptedAt: w.winAcceptedAt || 0,
     reveal: w.reveal && Date.now() - w.reveal.at < REVEAL_MS ? w.reveal : null,
@@ -431,7 +485,7 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   });
   function broadcast(w) {
     // Desde cuándo hay ganador: a los 6 s el GC recoge la felicitación abajo
-    if (winnerOf(w) >= 0) w.wonAt ||= Date.now(); else w.wonAt = null;
+    if (winnerOf(w) >= 0) { if (!hideWin(w)) w.wonAt ||= Date.now(); } else w.wonAt = null;
     fresh(w); // cambió algo en el escenario: la tabla del público se vuelve a calcular en la próxima consulta
     // Desde cuándo está a la vista la pregunta en juego: de ahí sale el puntaje por rapidez
     { const cr = crowdOf(w); const k = liveKey(w); if (k && cr.last !== k) cr.shown[k] = Date.now(); cr.last = k; }
@@ -578,7 +632,8 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
     if (error) return fail(res, 400, error);
     // Confeti en el GC cuando aparece el ganador de El Rosko o el de la Trivia (pedido de Cote, 23 nov)
     const cw = (w.crowd || {}).winner;
-    if (!had) crown(w); else crown(w, true); // apareció el ganador: celebración al tiro (si ya estaba, solo queda aceptado)
+    termina(w); // La Corona: terminó la partida → primero el tercer lugar (después del aviso, si hay)
+    if (!had) crown(w); else crown(w, true); // apareció el ganador: celebración al tiro (si ya estaba, solo queda aceptado; con aviso o tercer lugar, después)
     if (!hadCrowd && cw && !cw.none) {
       setTimeout(festejo, cw.rollMs || 0); // el de la Trivia, al revelarlo (con empate, cuando la tómbola se detiene)
       // y después del ganador, la tabla de posiciones (Cote, 27 dic: primero los lugares y el ganador; la tabla, después)

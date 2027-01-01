@@ -346,3 +346,10 @@ html.t2 body.obs.wheel-screen:not(.corona-on) #vg.rk-bar .vg-bar { left: 19vh; }
 }
 html.t2 body.obs.wheel-screen .join-qr.bl { left: 5vh; bottom: 5vh; gap: .5vh; padding: .9vh .9vh .7vh; }
 html.t2 body.obs.wheel-screen .join-qr.bl .qr { width: 11vh; height: 11vh; }
+/* Aviso al acabarse el tiempo en El Rosko (Cote, 2 ene: «Eso mismo tiene que pasar en el rosco real»): en el tablero, en lugar de la
+   pregunta; en el GC, en el GC de abajo (#vg.rk-aviso, el mismo zócalo de «Estamos jugando») */
+#pw .pw-aviso { display: grid; gap: .8vh; justify-items: center; text-align: center; }
+#pw .pw-aviso small { font-size: .5em; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--t-foco, #ffc400); }
+#pw .pw-aviso b { font-size: 1.2em; text-transform: uppercase; }
+#pw .pw-aviso span { font-size: .55em; font-weight: 700; }
+html.t2 #vg.rk-aviso .vg-main b { color: var(--t-foco, #ffc400); }

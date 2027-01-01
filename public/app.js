@@ -13,8 +13,10 @@ window.yJoin = (a) => { a = a || []; return a.length < 2 ? a.join('') : `${a.sli
 // Lugar donde está el concursante, bajo su nombre (pedido de Cote, 26 nov: «mostrar bajo el nombre del concursante en
 // Kennedy en qué lugar está»); en el diseño nuevo, sin el emoji
 window.placeTag = (p, cls) => { if (!p) return ''; const ic = window.sinEmoji ? window.sinEmoji('📍') : '📍'; return `<span class="c-place${cls ? ` ${cls}` : ''}">${ic ? `${ic} ` : ''}${esc(p)}</span>`; };
-window.rankAnnHtml = (rank, players, final, title = 'la Trivia del Rosko') => `<div class="panel ann rank-ann"><small>📣 En pantalla ahora</small><span class="ann-t">🏅 Ranking de ${esc(title)} · ${final ? 'resultados finales' : 'resultados parciales'}</span>
-  ${rank.length ? `<ol class="rank-ann-list">${rank.map((t, i) => `<li class="${i < 3 ? 'top' : ''}"><em>${i + 1}.º</em><b>${esc(t.name)}</b><i>${t.score} pts</i></li>`).join('')}</ol>` : '<span class="ann-l">Todavía nadie suma puntos</span>'}
+// top (La Corona de Frida; Cote, 2 ene: «Haz una lista más simple.» «El nombre en una línea, que se vean los botones para seguir en la
+// misma pantalla.» «Que salgan los tres primeros y listo nomás. En el control del animador.»): solo los primeros, en una lista corta
+window.rankAnnHtml = (rank, players, final, title = 'la Trivia del Rosko', top = 0) => `<div class="panel ann rank-ann${top ? ' rank-ann-corta' : ''}"><small>📣 En pantalla ahora</small><span class="ann-t">🏅 Ranking de ${esc(title)} · ${final ? 'resultados finales' : 'resultados parciales'}</span>
+  ${rank.length ? `<ol class="rank-ann-list">${(top ? rank.slice(0, top) : rank).map((t, i) => `<li class="${i < 3 ? 'top' : ''}"><em>${i + 1}.º</em><b>${esc(t.name)}</b><i>${t.score} pts</i></li>`).join('')}</ol>` : '<span class="ann-l">Todavía nadie suma puntos</span>'}
   <span class="ann-l">${players} ${players === 1 ? 'persona jugando' : 'personas jugando'}</span></div>`;
 window.annHtml = (title, names, lines = []) => `<div class="panel ann"><small>📣 Para anunciar</small><span class="ann-t">${esc(title)}</span>${names.map((n) => `<b class="ann-n">${esc(n)}</b>`).join('')}${lines.filter(Boolean).map((l) => `<span class="ann-l">${esc(l)}</span>`).join('')}</div>`;
 // Demo del GC Master: `?como=<token>` muestra el celular de esa persona (de la sala simulada) con una memoria aparte,
@@ -296,6 +298,9 @@ window.marcaMx = (on) => {
   try { localStorage.setItem('mx', on ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
   document.querySelectorAll('.g-bingo').forEach((b) => { b.textContent = window.bx('Bingo'); }); // el botón del menú de juegos
   document.querySelectorAll('.g-bingo-i').forEach((b) => { b.textContent = on ? '🌶️' : '🎱'; });
+  // las pantallas ya dibujadas se enteran (Cote, 1 ene: la invitación del GC seguía con los juegos de la sala normal y el título
+  // cortado cuando el aviso de la sala mexicana llegaba después de dibujarla): vuelven a poner sus juegos y a ajustar el título
+  try { window.dispatchEvent(new CustomEvent('mx', { detail: { on } })); } catch (e) { /* navegador sin CustomEvent */ }
 };
 // las letras de lotería llegan después de dibujar: al cargar, se vuelven a ajustar los nombres de las cartas (nunca cortados)
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (window.SALA_MX && window.LOTERIA) window.LOTERIA.ajusta(document.body); });
@@ -1044,6 +1049,19 @@ window.fitOneLine = (el, min = 9) => {
   let fs = parseFloat(getComputedStyle(el).fontSize) || 20;
   while (el.scrollWidth > el.clientWidth + 1 && fs > min) { fs -= 1; el.style.fontSize = `${fs}px`; }
 };
+// La corona de flores del diseño aprobado de La Corona de Frida, en chico (Cote, 2 ene: «Donde dice, ¿quieres jugar la corona de
+// Frida? Tiene que aparecer una corona de Frida, pues.» «Hablo del GC, hablo de la pantalla, hablo del celular.»): el círculo de
+// flores (img/corona-frida.webp) con las letras F R I D A en pantallitas fucsia con letra amarilla, como en el juego. La usan la
+// inscripción del GC y del tablero (raffle-ui.js), el celular y el ganador. Mide lo que diga su CSS (.crn-mini).
+window.coronaMini = (cls) => {
+  let dots = '';
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / 5;
+    const x = (389.3 + 319.9 * Math.cos(a)).toFixed(1); const y = (404.9 + 319.9 * Math.sin(a)).toFixed(1);
+    dots += `<circle cx="${x}" cy="${y}" r="58" fill="#e4007c" stroke="#fff3dc" stroke-width="5"/><text x="${x}" y="${(+y + 21).toFixed(1)}" font-family="Alfa Slab One, Georgia, serif" font-size="62" text-anchor="middle" fill="#ffe14a" stroke="#5a0030" stroke-opacity=".5" stroke-width="1.6" paint-order="stroke">${'FRIDA'[i]}</text>`;
+  }
+  return `<span class="crn-mini${cls ? ` ${cls}` : ''}" aria-hidden="true"><img src="img/corona-frida.webp" alt=""><svg viewBox="0 0 781 786" preserveAspectRatio="xMidYMid meet">${dots}</svg></span>`;
+};
 // Instrucciones de El Rosko: las usan el panel (wheel-ui.js) y los celulares
 window.ROSCO_HOWTO = [
   '3 participantes.',
@@ -1643,9 +1661,9 @@ views.jugar = async (sid) => {
             <p class="pvote-ask">¿Quieres jugar?</p><div class="pact-yesno"><button type="button" class="primary big" data-raffle="1">✅ Sí, quiero jugar</button><button type="button" class="big" data-raffle="0">🙅 No, gracias, prefiero jugar online</button></div>`
           : myName ? `<div class="pvote-win">✅ ¡Confirmado${myRole}!<small>Acércate a nuestro escenario para jugar ${gName}</small></div>`
             // Inscripción abierta (Cote, 26 dic): el botón para anotarse, como en El Festival (textos en INSC_TXT)
-            : r.signup && !iIns ? `${window.inscAsk(gName)}
+            : r.signup && !iIns ? `${r.frida ? window.coronaMini('crn-cel') : ''}${window.inscAsk(gName)}
               <p class="pvote-clock">Quedan <b class="insc-clock" data-end="${inscEnd}">${clockOf(inscEnd)}</b></p><p class="muted small" style="text-align:center;margin-top:8px">${esc(T.note)}</p>`
-              : iIns ? `<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`
+              : iIns ? `${r.frida && r.signup ? window.coronaMini('crn-cel') : ''}<div class="pvote-in">${esc(T.done)}<small>${esc(T.doneSub)}</small></div>`
                 : iDeclined ? `<p class="pvote-ask">👍 Elegiste jugar online<b>Juega ${trivia} desde tu celular</b></p>`
                   : r.signupAt && !r.signup && (r.signups || []).length ? `<p class="pvote-ask">${esc(T.closed)}<b>Puedes jugar ${trivia} desde tu celular</b></p>`
                     : '<p class="pvote-ask">¡Prepárate!<b>Puedes salir elegido para participar en nuestro escenario</b></p>') +
