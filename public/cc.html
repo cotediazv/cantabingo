@@ -941,8 +941,12 @@ function votoView(want) {
 views.festival = function () { votoView('festival'); };
 views.objeto = function () { votoView('objeto'); };
 views.despecho = function () { votoView('despecho'); };
-// La Hora de la Verdad (sala mexicana, 31 dic): inscripción, sorteo, 2 o 3 preguntas picantes y «Le creo» / «No le creo»
-var VD_HOWTO = ['Inscripción desde el celular. Si se inscriben más, sorteo.', 'El animador le hace <b>2 o 3 preguntas picantes</b>.', 'El público vota desde las mesas: <b>Le creo</b> o <b>No le creo</b>.', 'Si gana «Le creo», <b>se gana el premio</b>.'];
+// La Hora de la Verdad (sala mexicana, 31 dic): inscripción y sorteo; desde el 1 ene (Cote: «Si son tres personas, y son tres
+// preguntas, hay que hacer una pregunta por persona. Y al final, las personas tienen que votar por el que le creen.») una
+// pregunta picante para cada persona y, al final, una sola votación: ¿a quién le creen más?
+var VD_HOWTO = ['Inscripción desde el celular. Si se inscriben más, sorteo: suben 3 personas.', 'El animador le hace <b>una pregunta picante a cada una</b>.', 'Al final, el público vota en el celular: <b>¿a quién le cree más?</b>', 'La persona más votada <b>gana el premio</b>.'];
+function vdRows(rows) { var o = ''; for (var i = 0; i < rows.length; i++) o += '<div class="item"><b>' + h(rows[i].name) + '</b>' + (rows[i].place ? ' <span class="muted">· 📍 ' + h(rows[i].place) + '</span>' : '') + ' · <b>' + rows[i].n + (rows[i].n === 1 ? ' voto' : ' votos') + '</b></div>'; return o; }
+function vdNames(rows) { var a = []; for (var i = 0; i < rows.length; i++) a.push(rows[i].name); return yJoin(a); }
 views.verdad = function () {
   if (S.fx !== location.hash) { S.fx = location.hash; api('POST', '/api/stage', { show: 'verdad', abrir: true }); }
   var load = function () {
@@ -950,31 +954,36 @@ views.verdad = function () {
     api('GET', '/api/gamedraw', null, function (e1, g) { S.draw = g; });
     api('GET', '/api/verdad/host', null, function (err, st) {
       if (!st) return;
-      var T = 'La Hora de la Verdad'; var c = st.cur; var i;
+      var T = 'La Hora de la Verdad'; var c = st.cur; var v = st.vote; var i; var lines;
       var o = topBar(['#/', 'Inicio'], 1);
       var dr = st.drawRoll; var rolling = dr && dr.ms - (new Date().getTime() + offset - dr.at) > 300;
-      if (c && c.result) o += ann(c.result.gana ? '🏆 ¡Le creen! ' + c.name + ' gana el premio' : '🤥 No le creen a ' + c.name, [c.name], ['Le creo: ' + c.result.creen + ' · No le creo: ' + c.result.no]);
+      if (v && v.result) {
+        lines = []; if (v.result.place) lines.push('📍 ' + v.result.place);
+        for (i = 0; i < v.result.rows.length; i++) lines.push(v.result.rows[i].name + ': ' + v.result.rows[i].n + (v.result.rows[i].n === 1 ? ' voto' : ' votos'));
+        o += ann('🏆 ¡Le creen más! Gana el premio', [v.result.name], lines);
+      }
       if (st.phase === 'insc' && (st.signup || !st.players.length || st.overflow)) o += howto(T, VD_HOWTO);
       o += '<div class="panel"><h1>🔥 ' + T + '</h1>';
       if (rolling) o += btn('🎲 Sorteando en pantalla…', 'noop', '', 'big primary paso', true);
-      else if (c && c.result) o += btn(st.next ? '🎤 Siguiente participante' : '🏁 Terminar La Hora de la Verdad', 'vd', d('x', 'next'), 'big primary paso');
+      else if (v && v.result) o += '<p class="center">Ya viene el próximo juego</p>';
+      else if (v && v.open) o += '<div class="now"><small>🗳️ Votación abierta · ' + v.total + ' votos (solo lo ves tú)</small>¿A quién le creen más?</div>' + vdRows(v.rows) + btn('🏁 Cerrar votación', 'vd', d('x', 'close'), 'big primary paso');
+      else if (v && v.tie) o += '<div class="now"><small>Empate' + (v.tie.n ? ' · ' + v.tie.n + (v.tie.n === 1 ? ' voto' : ' votos') + ' cada uno' : ' · nadie votó') + '</small>Vota el público otra vez, solo entre los empatados</div>' + vdRows(v.tie.rows) + btn('🗳️ Votar de nuevo entre ' + h(vdNames(v.tie.rows)), 'vd', d('x', 'open'), 'big primary paso');
       else if (c) {
-        o += '<div class="now"><small>🎤 En el escenario</small><b>' + h(c.name) + '</b>' + (c.place ? '<br><span class="muted">📍 ' + h(c.place) + '</span>' : '') + '</div>';
-        if (c.open) o += '<div class="now"><small>🗳️ Votación abierta · ' + c.votes + ' votos (solo lo ves tú)</small>Le creo: ' + c.creen + ' · No le creo: ' + c.no + '</div>' + btn('🏁 Cerrar votación', 'vd', d('x', 'close'), 'big primary paso');
-        else if (c.tie) o += '<div class="now"><small>Empate</small>Le creo: ' + c.tie.creen + ' · No le creo: ' + c.tie.no + '</div>' + btn('🗳️ Votar de nuevo: ¿le creen?', 'vd', d('x', 'open'), 'big primary paso');
-        else {
-          o += '<div class="howto"><b class="t">📢 Pregunta ' + c.asked + ' de ' + c.max + ' · léela en voz alta</b><p style="font-size:30px;font-weight:bold;margin:8px 0">' + h(c.q) + '</p></div>';
-          o += c.asked < c.min ? btn('❓ Siguiente pregunta (' + (c.asked + 1) + ' de ' + c.max + ')', 'vd', d('x', 'ask'), 'big primary paso') : btn('🗳️ Abrir votación: ¿le creen?', 'vd', d('x', 'open'), 'big primary paso');
-          o += '<div class="center">' + (c.asked >= c.min && c.asked < c.max ? btn('❓ Una pregunta más', 'vd', d('x', 'ask')) : '') + btn('↻ Cambiar esta pregunta', 'vd', d('x', 'other')) + '</div>';
-        }
-      } else if (st.phase === 'fin') o += ann(st.winners.length ? '🏆 ' + T + ': ganaron el premio' : T + ': nadie ganó el premio', st.winners.length ? st.winners : ['Nadie'], ['Ya viene el próximo juego']);
+        o += '<div class="now"><small>🎤 Pregunta para · ' + c.num + ' de ' + c.of + '</small><b>' + h(c.name) + '</b>' + (c.place ? '<br><span class="muted">📍 ' + h(c.place) + '</span>' : '') + '</div>';
+        o += '<div class="howto"><b class="t">📢 Léela en voz alta</b><p style="font-size:30px;font-weight:bold;margin:8px 0">' + h(c.q) + '</p></div>';
+        o += st.next ? btn('❓ Pregunta para ' + h(st.next) + ' (' + (c.num + 1) + ' de ' + c.of + ')', 'vd', d('x', 'ask'), 'big primary paso') : btn('🗳️ Abrir votación: ¿a quién le creen más?', 'vd', d('x', 'open'), 'big primary paso');
+        o += '<div class="center">' + btn('↻ Cambiar esta pregunta', 'vd', d('x', 'other')) + '</div>';
+        for (i = 0; i < st.players.length; i++) if (st.players[i].asked && st.players[i].id !== c.id && st.players[i].q) o += '<div class="item"><b>' + h(st.players[i].name) + '</b><br><span class="muted">' + h(st.players[i].q) + '</span></div>';
+      } else if (st.phase === 'fin') o += ann(st.winners.length ? '🏆 ' + T + ': ganó el premio' : T + ': nadie ganó el premio', st.winners.length ? st.winners : ['Nadie'], ['Ya viene el próximo juego']);
       else if (st.signup) o += '<div class="now"><small>📲 Inscripciones abiertas</small>' + st.players.length + ' inscritos</div><div class="barra">' + btn('Cerrar', 'vd', d('x', 'signup'), 'big') + '</div>';
       else if (!st.players.length) o += '<p>¿Cuántas personas suben? <b style="font-size:28px">' + st.max + '</b> ' + btn('−', 'vd', d('x', 'max') + d('max', st.max - 1), '', st.max <= 1) + btn('+', 'vd', d('x', 'max') + d('max', st.max + 1), '', st.max >= 10) + '</p>' + btn('📲 Abrir inscripciones', 'vd', d('x', 'signup') + d('on', '1'), 'big primary paso');
       else if (st.overflow) o += btn('🎲 Sortear entre ' + st.players.length + ' inscritos', 'vd', d('x', 'draw'), 'big primary paso');
       else {
-        var up = null; for (i = 0; i < st.players.length; i++) if (!st.players[i].done && !up) up = st.players[i];
-        if (st.drawn) o += ann(st.drawn.length > 1 ? '🎲 ¡Ellos suben al escenario!' : '🎲 ¡Sube al escenario!', st.drawn, ['Que se acerque a nuestro escenario']);
-        o += btn('🎤 Subir al escenario' + (up ? ': ' + h(up.name) : ''), 'vd', d('x', 'present'), 'big primary paso');
+        var few = st.players.length < st.max; var first = st.players[0].name;
+        if (st.drawn) o += ann(st.drawn.length > 1 ? '🎲 ¡Ellos suben al escenario!' : '🎲 ¡Sube al escenario!', st.drawn, ['Que se acerquen a nuestro escenario']);
+        if (few) o += '<div class="now"><small>Se inscribieron ' + st.players.length + ' de ' + st.max + '</small>' + (st.players.length === 1 ? 'Con una sola persona, la votación tiene un solo nombre. Puedes reabrir la inscripción.' : 'Se juega con los ' + st.players.length + ': una pregunta para cada uno. O reabre la inscripción.') + '</div>';
+        o += btn('🎤 ' + (few ? 'Seguir con ' + (st.players.length === 1 ? h(first) : 'los ' + st.players.length) + ': pregunta para ' + h(first) : 'Primera pregunta: ' + h(first)), 'vd', d('x', 'present'), 'big primary paso');
+        o += '<p class="center">' + btn('📲 Reabrir inscripciones', 'vd', d('x', 'signup') + d('on', '1')) + '</p>';
       }
       if (!rolling && st.phase === 'insc') for (i = 0; i < st.players.length; i++) o += '<div class="item">' + h(st.players[i].name) + (st.players[i].place ? ' <span class="muted">· 📍 ' + h(st.players[i].place) + '</span>' : '') + ' ' + btn('✕', 'vd', d('x', 'remove') + d('id', st.players[i].id)) + '</div>';
       o += '</div>' + nav('verdad', st.phase !== 'fin' && (st.signup || st.players.length > 0)) + '<p class="center">' + btn('🗑 Partida nueva (borra esta)', 'vdReset', '', 'bad') + '</p>' + foot();

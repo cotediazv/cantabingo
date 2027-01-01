@@ -1578,7 +1578,7 @@ views.jugar = async (sid) => {
     if (!on && epTimer) { clearInterval(epTimer); epTimer = null; }
     return on;
   };
-  // La Hora de la Verdad (sala mexicana, 31 dic): inscripción y «Le creo» / «No le creo» (verdad-ui.js)
+  // La Hora de la Verdad (sala mexicana, 31 dic): inscripción, una pregunta por persona y la votación del final (verdad-ui.js)
   let vdTimer = null; let vdRev = null;
   const syncVerdad = () => {
     const on = st.stage === 'verdad';
@@ -1777,7 +1777,7 @@ views.jugar = async (sid) => {
       const fr = !!(wc && (wc.wheels || []).some((x) => x.id === st.roscoId && x.frida));
       if (howtoKey === key) phoneHowto(fr ? 'La Corona de Frida' : 'El Rosko', fr ? window.FRIDA_HOWTO : window.ROSCO_HOWTO);
     }
-    else if (key.startsWith('verdad')) { const v = await api('GET', '/api/verdad').catch(() => null); if (howtoKey === key) phoneHowto('La Hora de la Verdad', window.VERDAD_HOWTO(v ? v.max : 1)); } // sala mexicana (31 dic)
+    else if (key.startsWith('verdad')) { const v = await api('GET', '/api/verdad').catch(() => null); if (howtoKey === key) phoneHowto('La Hora de la Verdad', window.VERDAD_HOWTO(v ? v.max : 3)); } // sala mexicana (31 dic; 3 por omisión desde el 1 ene)
     else if (key.startsWith('desafio')) phoneHowto('¿Quién quiere ser ganador?', window.DESAFIO_HOWTO);
     else phoneHowto(bingoName(st.name, st.theme, st.tematica), BINGO_HOWTO);
   };

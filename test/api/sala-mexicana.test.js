@@ -281,98 +281,180 @@ test('Festival del Despecho: su nombre, 30 canciones sugeridas y cada uno puede 
   await close(sid2);
 });
 
-test('La Hora de la Verdad: banco de 30 o más, inscripción, sorteo, preguntas y «Le creo» gana el premio', async () => {
+// La Hora de la Verdad desde el 1 ene (Cote: «Si son tres personas, y son tres preguntas, hay que hacer una pregunta por
+// persona. Y al final, las personas tienen que votar por el que le creen.»): suben 3, una pregunta para cada una y una sola
+// votación al final con los nombres; gana la más votada; empate: se vota otra vez solo entre los empatados.
+test('La Hora de la Verdad: suben 3, una pregunta por persona y al final una sola votación: gana la más votada', async () => {
   assert.ok(VERDAD.BANK.length >= 30);
   const sid = await openMx();
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'verdad' });
   assert.equal((await srv.ok('GET', '/api/stage')).show, 'verdad');
   const host = (action, b = {}) => srv.admin.post('/api/verdad/host', { action, ...b });
+  const bad = async (action, b = {}) => (await srv.admin.call('POST', '/api/verdad/host', { action, ...b })).status;
+  const names = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FRAN', 'GABI', 'HUGO'];
   const ppl = [];
-  for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI']) ppl.push(await srv.join(sid, n, 'PRUEBA'));
+  for (const n of names) ppl.push(await srv.join(sid, n, 'PRUEBA'));
+  const tok = (name) => ppl[names.indexOf(name.split(' ')[0])].token;
+  let st = await srv.admin.get('/api/verdad/host');
+  assert.equal(st.max, 3); // tres personas por omisión
   assert.equal((await srv.call('POST', '/api/verdad/join', { sid, token: ppl[0].token })).status, 409); // inscripciones cerradas
-  let st = await host('signup', { on: true });
+  st = await host('signup', { on: true });
   assert.equal(st.signup, true);
-  for (const p of ppl.slice(0, 3)) await srv.ok('POST', '/api/verdad/join', { sid, token: p.token });
+  for (const p of ppl.slice(0, 4)) await srv.ok('POST', '/api/verdad/join', { sid, token: p.token });
   assert.equal((await srv.call('POST', '/api/verdad/join', { sid, token: ppl[0].token })).status, 409); // una vez
   assert.equal((await srv.call('POST', '/api/verdad/join', { sid, token: 'nadie' })).status, 403);
   assert.equal((await srv.ok('GET', `/api/verdad?sid=${sid}&token=${ppl[0].token}`)).me, true);
   const rev0 = (await srv.ok('GET', `/api/sessions/${sid}/state`)).verdadRev;
   st = await host('signup', { on: false });
-  assert.equal(st.overflow, true); // 3 inscritos y 1 cupo: sorteo
-  assert.equal((await srv.admin.call('POST', '/api/verdad/host', { action: 'present' })).status, 400);
+  assert.equal(st.overflow, true); // 4 inscritos y 3 cupos: sorteo
+  assert.equal(await bad('present'), 400);
   st = await host('draw');
-  assert.equal(st.players.length, 1);
-  assert.ok(st.drawRoll && st.drawRoll.picks.length === 1);
+  assert.equal(st.players.length, 3);
+  assert.equal(st.drawRoll.picks.length, 3);
+  assert.deepEqual(st.players.map((p) => p.name), st.drawRoll.picks); // les toca la pregunta en el orden de la tómbola
   assert.ok((await srv.ok('GET', `/api/sessions/${sid}/state`)).verdadRev > rev0); // los celulares se enteran
   assert.deepEqual((await srv.ok('GET', '/api/gamedraw')).enCurso, ['verdad']);
-  // espera a que termine la tómbola en pantalla
-  await new Promise((r) => setTimeout(r, st.drawRoll.ms));
+  await new Promise((r) => setTimeout(r, st.drawRoll.ms)); // espera a que termine la tómbola en pantalla
+  const on = st.players.map((p) => p.name);
+  // una pregunta para cada persona, en orden
   st = await host('present');
-  const up = st.cur;
-  assert.ok(VERDAD.BANK.includes(up.q));
-  assert.equal(up.asked, 1);
-  assert.equal((await srv.admin.call('POST', '/api/verdad/host', { action: 'open' })).status, 400); // al menos 2 preguntas
-  st = await host('ask'); assert.equal(st.cur.asked, 2);
-  const q2 = st.cur.q;
-  st = await host('other'); assert.notEqual(st.cur.q, q2); // cambiar la pregunta
-  st = await host('ask'); assert.equal(st.cur.asked, 3);
-  assert.equal((await srv.admin.call('POST', '/api/verdad/host', { action: 'ask' })).status, 400); // 3 como máximo
-  const pub = await srv.ok('GET', '/api/verdad');
-  assert.equal(pub.cur.votes, undefined); // el conteo solo en el panel
-  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: ppl[3].token, value: 'si' })).status, 409); // aún cerrada
+  assert.equal(st.phase, 'juego');
+  assert.deepEqual([st.cur.name, st.cur.num, st.cur.of], [on[0], 1, 3]);
+  assert.ok(VERDAD.BANK.includes(st.cur.q));
+  assert.equal(st.next, on[1]);
+  assert.equal(await bad('open'), 400); // la votación recién al final
+  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: ppl[7].token, value: st.cur.id })).status, 409); // aún cerrada
+  const q1 = st.cur.q;
+  st = await host('other'); assert.notEqual(st.cur.q, q1); assert.equal(st.cur.name, on[0]); // cambiar la pregunta, misma persona
+  st = await host('ask');
+  assert.deepEqual([st.cur.name, st.cur.num], [on[1], 2]);
+  assert.equal(st.players.find((p) => p.name === on[0]).q.length > 0, true); // el panel ve lo que ya se preguntó
+  st = await host('ask');
+  assert.deepEqual([st.cur.name, st.cur.num], [on[2], 3]);
+  assert.equal(st.next, '');
+  assert.equal(await bad('ask'), 400); // una pregunta por persona: no hay cuarta
+  assert.equal(new Set(st.players.map((p) => p.q)).size, 3); // tres preguntas distintas
+  const pub0 = await srv.ok('GET', '/api/verdad');
+  assert.equal(pub0.players[0].q, undefined); // las preguntas ya hechas, solo en el panel
+  // una sola votación con los tres nombres
   st = await host('open');
-  const names = ['ANA', 'BETO', 'CATA', 'DANI', 'ELI'];
-  const upTok = ppl[names.indexOf(st.cur.name.split(' ')[0])].token;
-  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: upTok, value: 'si' })).status, 409); // no vota por sí misma
-  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: ppl[3].token, value: 'tal vez' })).status, 400);
-  const voters = ppl.filter((p) => p.token !== upTok);
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[0].token, value: 'no' });
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[0].token, value: 'si' }); // se puede cambiar
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[1].token, value: 'si' });
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[2].token, value: 'no' });
-  assert.equal((await srv.ok('GET', `/api/verdad?sid=${sid}&token=${voters[0].token}`)).mine, 'si');
+  assert.equal(st.phase, 'voto');
+  assert.equal(st.cur, null);
+  assert.deepEqual(st.vote.among.map((p) => p.name), on);
+  const id = (name) => st.vote.among.find((p) => p.name === name).id;
+  const pub = await srv.ok('GET', '/api/verdad');
+  assert.equal(pub.vote.rows, undefined); // el conteo solo en el panel
+  assert.equal(pub.vote.among.length, 3);
+  const onStage = await srv.ok('GET', `/api/verdad?sid=${sid}&token=${tok(on[0])}`);
+  assert.equal(onStage.onStage, true);
+  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: tok(on[0]), value: id(on[1]) })).status, 409); // las del escenario no votan
+  const voters = ppl.filter((p) => !on.some((n) => tok(n) === p.token));
+  assert.equal(voters.length, 5);
+  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: voters[0].token, value: 'si' })).status, 400); // ya no «Le creo»
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[0].token, value: id(on[0]) });
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[0].token, value: id(on[2]) }); // se puede cambiar
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[1].token, value: id(on[2]) });
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[2].token, value: id(on[1]) });
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: voters[3].token, value: id(on[0]) });
+  assert.equal((await srv.ok('GET', `/api/verdad?sid=${sid}&token=${voters[0].token}`)).mine, id(on[2]));
   st = await srv.admin.get('/api/verdad/host');
-  assert.equal(st.cur.creen, 2); assert.equal(st.cur.no, 1);
+  assert.equal(st.vote.total, 4);
+  assert.deepEqual(st.vote.rows.map((r) => [r.name, r.n]), [[on[2], 2], [on[0], 1], [on[1], 1]]);
   st = await host('close');
-  assert.equal(st.cur.result.gana, true); // ¡le creen! gana el premio
-  assert.deepEqual(st.winners, [up.name]);
-  assert.equal(st.next, false);
-  st = await host('next');
   assert.equal(st.phase, 'fin');
+  assert.equal(st.vote.result.name, on[2]); // la más votada gana el premio
+  assert.equal(st.vote.result.n, 2);
+  assert.deepEqual(st.winners, [on[2]]);
+  assert.equal(await bad('open'), 400);
   assert.deepEqual((await srv.ok('GET', '/api/gamedraw')).enCurso, []);
   assert.equal((await srv.ok('GET', `/api/sessions/${sid}/state`)).stageDone, true);
   await close(sid);
 });
 
-test('La Hora de la Verdad: «No le creo» no gana, y el empate se vota de nuevo', async () => {
+test('La Hora de la Verdad: empate arriba, se vota otra vez solo entre los empatados; con menos inscritos se juega con los que hay', async () => {
   const sid = await openMx();
   await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
   await srv.admin.post('/api/gamedraw/free', { game: 'verdad' });
   const host = (action, b = {}) => srv.admin.post('/api/verdad/host', { action, ...b });
-  const ana = await srv.join(sid, 'ANA', 'PRUEBA'); const beto = await srv.join(sid, 'BETO', 'PRUEBA'); const cata = await srv.join(sid, 'CATA', 'PRUEBA');
-  await host('max', { max: 2 });
+  const ppl = {}; for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FRAN']) ppl[n] = await srv.join(sid, n, 'PRUEBA');
+  assert.equal((await srv.admin.call('POST', '/api/verdad/host', { action: 'present' })).status, 400); // nadie inscrito
   await host('signup', { on: true });
-  await srv.ok('POST', '/api/verdad/join', { sid, token: ana.token });
-  await srv.ok('POST', '/api/verdad/join', { sid, token: beto.token });
-  await host('signup', { on: false });
-  let st = await host('present');
-  assert.equal(st.cur.name, 'ANA PRUEBA');
-  await host('ask'); await host('open');
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: beto.token, value: 'si' });
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: cata.token, value: 'no' });
-  st = await host('close');
-  assert.equal(st.cur.result, null);
-  assert.deepEqual(st.cur.tie, { creen: 1, no: 1 }); // empate: se vota de nuevo
-  st = await host('open');
-  assert.equal(st.cur.votes, 0);
-  await srv.ok('POST', '/api/verdad/vote', { sid, token: cata.token, value: 'no' });
-  st = await host('close');
-  assert.equal(st.cur.result.gana, false); // no le creen: sin premio
-  assert.equal(st.next, true);
-  st = await host('next'); // sube Beto
+  await srv.ok('POST', '/api/verdad/join', { sid, token: ppl.ANA.token });
+  await srv.ok('POST', '/api/verdad/join', { sid, token: ppl.BETO.token });
+  let st = await host('signup', { on: false });
+  assert.equal(st.overflow, false); // 2 de 3: no hay sorteo, se juega con los dos
+  st = await host('present');
+  assert.deepEqual([st.cur.name, st.cur.of], ['ANA PRUEBA', 2]);
+  st = await host('ask');
   assert.equal(st.cur.name, 'BETO PRUEBA');
-  assert.deepEqual(st.winners, []);
+  st = await host('open');
+  assert.equal(st.vote.among.length, 2);
+  const [a, b] = st.vote.among.map((p) => p.id);
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: ppl.CATA.token, value: a });
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: ppl.DANI.token, value: b });
+  st = await host('close');
+  assert.equal(st.phase, 'voto');
+  assert.equal(st.vote.result, null);
+  assert.deepEqual(st.vote.tie.rows.map((r) => [r.name, r.n]), [['ANA PRUEBA', 1], ['BETO PRUEBA', 1]]); // empate
+  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: ppl.ELI.token, value: a })).status, 409); // cerrada
+  st = await host('open'); // «Votar de nuevo entre …»
+  assert.equal(st.vote.round, 2);
+  assert.equal(st.vote.total, 0);
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: ppl.ELI.token, value: b });
+  st = await host('close');
+  assert.equal(st.vote.result.name, 'BETO PRUEBA');
+  assert.deepEqual(st.winners, ['BETO PRUEBA']);
   await close(sid);
   assert.equal((await srv.ok('GET', '/api/verdad')).players.length, 0); // al cerrar la sala queda en blanco
+});
+
+test('La Hora de la Verdad: con una sola persona se puede jugar (una pregunta, la votación con su nombre y gana al cerrarla)', async () => {
+  const sid = await openMx();
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+  await srv.admin.post('/api/gamedraw/free', { game: 'verdad' });
+  const host = (action, b = {}) => srv.admin.post('/api/verdad/host', { action, ...b });
+  const ana = await srv.join(sid, 'ANA', 'PRUEBA'); const beto = await srv.join(sid, 'BETO', 'PRUEBA');
+  await host('signup', { on: true });
+  await srv.ok('POST', '/api/verdad/join', { sid, token: ana.token });
+  await host('signup', { on: false });
+  let st = await host('present');
+  assert.deepEqual([st.cur.name, st.cur.of, st.next], ['ANA PRUEBA', 1, '']);
+  st = await host('open');
+  assert.deepEqual(st.vote.among.map((p) => p.name), ['ANA PRUEBA']);
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: beto.token, value: st.vote.among[0].id });
+  st = await host('close');
+  assert.equal(st.vote.result.name, 'ANA PRUEBA');
+  assert.equal(st.phase, 'fin');
+  await close(sid);
+});
+
+test('La Hora de la Verdad: con tres empatados se vota de nuevo entre los tres, y solo entre los empatados si son dos de tres', async () => {
+  const sid = await openMx();
+  await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+  await srv.admin.post('/api/gamedraw/free', { game: 'verdad' });
+  const host = (action, b = {}) => srv.admin.post('/api/verdad/host', { action, ...b });
+  const ppl = {}; for (const n of ['ANA', 'BETO', 'CATA', 'DANI', 'ELI', 'FRAN']) ppl[n] = await srv.join(sid, n, 'PRUEBA');
+  await host('signup', { on: true });
+  for (const n of ['ANA', 'BETO', 'CATA']) await srv.ok('POST', '/api/verdad/join', { sid, token: ppl[n].token });
+  await host('signup', { on: false });
+  await host('present'); await host('ask'); await host('ask');
+  let st = await host('open');
+  const [a, b, c] = st.vote.among.map((p) => p.id);
+  st = await host('close'); // nadie votó: empate entre los tres
+  assert.equal(st.vote.tie.n, 0);
+  assert.equal(st.vote.tie.rows.length, 3);
+  st = await host('open');
+  assert.equal(st.vote.among.length, 3);
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: ppl.DANI.token, value: a });
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: ppl.ELI.token, value: c });
+  st = await host('close');
+  assert.deepEqual(st.vote.tie.rows.map((r) => r.id), [a, c]); // BETO quedó fuera
+  st = await host('open');
+  assert.deepEqual(st.vote.among.map((p) => p.id), [a, c]);
+  assert.equal((await srv.call('POST', '/api/verdad/vote', { sid, token: ppl.FRAN.token, value: b })).status, 400); // ya no está en juego
+  await srv.ok('POST', '/api/verdad/vote', { sid, token: ppl.FRAN.token, value: c });
+  st = await host('close');
+  assert.equal(st.vote.result.name, 'CATA PRUEBA');
+  await close(sid);
 });

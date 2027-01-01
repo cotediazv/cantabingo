@@ -5507,3 +5507,52 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
 button small.chaya { display: block; margin-top: 2px; font-size: .62em; font-weight: 700; opacity: .85; letter-spacing: .02em; }
 /* Al terminar un juego el GC pasa a la franja de la sala de juegos (#si, con su QR grande): el QR chico del juego no se duplica (2 ene) */
 body.obs.si-fin #join-qr { display: none !important; } /* (clase que pone gcSalaFin, por el Chrome antiguo) */
+
+/* ===== La Hora de la Verdad: una pregunta por persona y, al final, una sola votación con los nombres (Cote, 1 ene: «Si son
+   tres personas, y son tres preguntas, hay que hacer una pregunta por persona. Y al final, las personas tienen que votar por
+   el que le creen.»). Los nombres siempre enteros, en una línea: si no caben, se achica la letra (window.fitOneLine). ===== */
+/* Celular: un botón grande por persona */
+.vd-pick { display: grid; gap: 10px; margin: 6px 0 10px; }
+.vd-pick button { display: grid; gap: 4px; justify-items: center; min-width: 0; padding: 18px 12px; border-radius: 16px; background: #12101f; border: 2px solid #5a54a0; color: #fff; }
+.vd-pick button b { display: block; max-width: 100%; font-size: 1.5rem; font-weight: 900; line-height: 1.15; white-space: nowrap; overflow: hidden; }
+.vd-pick button small { font-size: .95rem; font-weight: 700; opacity: .8; }
+.vd-pick button.on { background: #ffc400; border-color: #fff; color: #2a1030; }
+#pverdad .vd-fit { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; }
+/* Panel: el conteo por persona y las preguntas que ya se hicieron */
+.vd-rows { display: grid; gap: 6px; margin: 0 0 14px; }
+.vd-rows p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding: 10px 12px; border-radius: 12px; background: #12101f; border: 2px solid #3a3566; }
+.vd-rows p b { flex: 1 1 auto; font-size: 1.3rem; line-height: 1.15; }
+.vd-rows p i { font-style: normal; font-size: .9rem; opacity: .75; }
+.vd-rows p span { margin-left: auto; font-size: 1.3rem; font-weight: 900; color: #ffc400; white-space: nowrap; }
+.vd-asked { display: grid; gap: 6px; margin-top: 12px; }
+.vd-asked p { margin: 0; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.vd-asked p b { display: block; font-size: 1rem; }
+.vd-asked p span { display: block; font-size: .9rem; opacity: .8; line-height: 1.25; }
+/* Los nombres en juego (votación, empate y resultado): tarjeta con el número, el nombre entero en una línea, el lugar y,
+   al final, los votos. En el tablero van uno bajo otro, grandes; en el GC, en fila sobre la franja. */
+.vd-cands { display: grid; gap: 1.6vh; width: 100%; }
+.vd-cand { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "n b v" "n s v"; align-items: center; justify-items: start; gap: .2vh 2vh; min-width: 0; padding: 1.6vh 2.4vh; background: rgba(28, 24, 40, .95); border-left: .8vh solid #e4007c; text-align: left; }
+.vd-cand em { grid-area: n; display: grid; place-items: center; width: 6.4vh; height: 6.4vh; border-radius: 50%; background: #ffb400; color: #2a0f2e; font: 900 3.4vh/1 "Alfa Slab One", Georgia, serif; font-style: normal; }
+.vd-cand b { grid-area: b; display: block; max-width: 100%; font-size: 6.4vh; font-weight: 900; line-height: 1.12; text-transform: uppercase; white-space: nowrap; overflow: hidden; color: #fff; }
+.vd-cand small { grid-area: s; display: block; max-width: 100%; font-size: 2.4vh; font-weight: 700; white-space: nowrap; overflow: hidden; color: #f0d9ff; opacity: .85; }
+.vd-cand.sin-lugar b { grid-row: 1 / 3; } /* con una clase, por el Chrome antiguo */
+.vd-cand i { grid-area: v; font-style: normal; font-size: 3.4vh; font-weight: 900; color: #ffb400; white-space: nowrap; }
+.vd-cand.won { border-left-color: #ffb400; background: linear-gradient(90deg, rgba(228, 0, 124, .6), rgba(42, 15, 46, .95)); box-shadow: 0 0 0 .4vh #ffb400; }
+.vd-cand.lost { opacity: .6; }
+html.t2 #vf.vd-vote .vf-main { justify-content: center; }
+html.t2 #vf.vd-vote .vf-main > b { font-size: min(9vh, calc(51vw / (var(--n, 8) * .48))); }
+html.t2 #vf.vd-vote .vf-main > .vd-cands { order: 2; margin-top: .6vh; }
+html.t2 #vf.vd-vote .vf-main > span { order: 3; }
+html.mx.t2 #vf .vd-cand b, html.mx.t2 #vg .vd-cand b { font-family: var(--mx-slab); font-weight: 400; letter-spacing: -.01em; }
+/* GC de OBS: la fila de nombres va justo sobre la franja de abajo, nunca arriba (Cote: «ya no más sobre las cabezas»);
+   el ganador, en la franja */
+#vg .vd-cands { position: fixed; left: 5vh; right: 5vh; bottom: 25vh; z-index: 6; width: auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+html.mx.t2 #vg .vd-cands { bottom: 29vh; }
+#vg .vd-cand { gap: .2vh 1.6vh; padding: 1.4vh 2vh; }
+#vg .vd-cand em { width: 4.6vh; height: 4.6vh; font-size: 2.5vh; }
+#vg .vd-cand b { font-size: 4vh; }
+#vg .vd-cand small { font-size: 1.8vh; }
+#vg .vd-cand i { font-size: 2.6vh; }
+html.t2 #vg .vd-cands { animation: t2sube .5s cubic-bezier(.2, .9, .2, 1) .6s both; }
+/* los que suben, en el tablero: cada nombre en una línea (si no cabe, se achica) */
+html.t2 #vf.vd-full .vk-list li { white-space: nowrap; overflow: hidden; }

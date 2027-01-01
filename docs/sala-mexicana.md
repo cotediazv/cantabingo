@@ -185,16 +185,52 @@
 
 ## La Hora de la Verdad
 
-- Cote, 31 dic: «El juego de escrúpulos que se llame La Hora De La Verdad»; «la gente dice si le cree o no le cree»; «En el
-  celular»; «tiene que ser con inscripción y sorteo posterior entre las personas que estén inscritas».
+### Una pregunta por persona y, al final, una sola votación (Cote, 1 ene) — VIGENTE (rama `claude/verdad-tres`, sin publicar)
+
+- Cote, 1 ene, probando el juego: «estoy viendo el tema de la hora de la verdad. Si son tres personas, y son tres preguntas, hay
+  que hacer una pregunta por persona. Y al final, las personas tienen que votar por el que le creen.»
+- Pasos: 1) **inscripción** desde el celular (90 s), como antes; 2) si hay más inscritos que cupos (**3 por omisión**; antes 1),
+  **sorteo** con la tómbola en pantalla; el orden en que salen es el orden de las preguntas; 3) el animador le hace **una
+  pregunta picante a cada persona** (del banco `questions-verdad.js`; «↻ Cambiar esta pregunta» toma otra): el botón verde
+  pasa de «🎤 Primera pregunta: <nombre>» a «❓ Pregunta para <nombre> (2 de 3)» y así; la pregunta se ve grande en el panel,
+  el tablero, el GC, la pantalla liviana y los celulares; 4) **recién al final, una sola votación** en el celular con los
+  nombres de todas («🗳️ Abrir votación: ¿a quién le creen más?»): cada uno toca a la persona a la que más le cree; se puede
+  cambiar el voto mientras está abierta; sin reloj (la cierra el animador con «🏁 Cerrar votación»); las personas del
+  escenario no votan; el conteo lo ve solo el animador; 5) **la más votada gana el premio**: `festejo('final')` como los otros
+  juegos, la fanfarria, «📣 Para anunciar» en el panel con los votos de cada una, y el juego queda terminado.
+- **Empate arriba**: el animador vuelve a abrir la votación, como antes, pero **solo entre los empatados**
+  («🗳️ Votar de nuevo entre <nombres>»; si nadie votó, entre todos). Se repite hasta que haya una más votada.
+- **Menos inscritos que cupos**: se juega con los que hay, una pregunta por persona (el panel avisa «Se inscribieron 2 de 3» y
+  el botón dice «🎤 Seguir con los 2: pregunta para <nombre>»; queda «📲 Reabrir inscripciones»). **Con una sola persona**, la
+  votación tiene un solo nombre y gana al cerrarla. *(Duda para Cote: qué hacer con menos de tres.)* Nadie inscrito: no parte.
+- Pantallas: en el **tablero** la pregunta grande con el nombre; en la votación, «¿A quién le crees más?» y los nombres uno bajo
+  otro con su lugar; al final, 6 s el ganador a pantalla completa y después «¡Gana el premio!» con los votos de cada una. En el
+  **GC de OBS** todo va abajo: la franja con el nombre y la pregunta; en la votación, los nombres en fila **justo sobre la
+  franja** (Cote: «ya no más sobre las cabezas»), y el ganador en la franja (no al centro). Los nombres siempre enteros, en una
+  línea: si no caben, se achica la letra. La estética mexicana sigue igual.
+- Instrucciones («📢 Instrucciones» y los 2 s en los celulares, `VERDAD_HOWTO`): «Inscripción desde el celular. Si se inscriben
+  más, sorteo: suben 3 personas.» · «El animador le hace una pregunta picante a cada una.» · «Al final, el público vota en el
+  celular: ¿a quién le cree más?» · «La persona más votada gana el premio.» En la presentación de los juegos
+  (`gameintro.js`): «Te inscribes desde el celular y sorteamos 3 que suben» · «El animador le hace una pregunta picante a cada
+  uno» · «Al final votas en el celular a quién le crees más: el más votado gana el premio».
+- Sala simulada (`simulador-mx.js`): de las personas virtuales se inscriben al menos 3 (y más o menos 1 de cada 16) y, en la
+  votación del final, cada una vota por una de las personas del escenario.
+- Archivos: `verdad.js` (servidor; `forma: 2` en los datos: una partida guardada con la forma de antes parte en blanco),
+  `public/verdad-ui.js` (panel, `/animador`, celular, tablero y GC), `public/cc.html` (`/cc` y `/ca`), `public/pv.html`
+  (`sVerdad`). API: `/api/verdad/vote` recibe el `id` de la persona (antes `si`/`no`); `/api/verdad/host` con las acciones
+  `present` (primera pregunta), `ask` (la pregunta para la que sigue), `other`, `open` (la votación; tras un empate, entre los
+  empatados) y `close`. Estado: `cur` (la persona con la pregunta, `num` de `of`), `next` (a quién le toca), `vote`
+  (`among`, `tie`, `result`; el conteo `rows`/`total` solo en el panel).
+- Pruebas: `test/api/sala-mexicana.test.js` (suben 3 con sorteo, una pregunta por persona y en orden, no hay cuarta, una sola
+  votación con los tres nombres, los del escenario no votan, gana la más votada; empate entre dos y entre tres; con dos y con
+  una persona).
+
+### Lo de siempre
+
+- Cote, 31 dic: «El juego de escrúpulos que se llame La Hora De La Verdad»; «En el celular»; «tiene que ser con inscripción y
+  sorteo posterior entre las personas que estén inscritas».
 - Copia aparte de la estructura de El Festival: `verdad.js` (servidor), `public/verdad-ui.js` (panel, celular, tablero y GC),
   banco `questions-verdad.js` (una pregunta por línea; más de 30 dilemas picantes, para adultos y sin ser groseros).
-- Pasos: 1) **inscripción** desde el celular (90 s); 2) si hay más inscritos que cupos (1 por omisión), **sorteo** con la
-  tómbola en pantalla; 3) sube la persona y el animador le hace **2 o 3 preguntas** (se ven grandes en el panel, en las
-  pantallas y en los celulares; «↻ Cambiar esta pregunta» toma otra del banco); 4) **votación en el celular: «Le creo» o «No
-  le creo»**, sin reloj (la cierra el animador; la persona en el escenario no vota); 5) si gana «Le creo», **gana el premio**:
-  confeti en el GC (`festejo`) y «📣 Para anunciar» en el panel. Si gana «No le creo», no hay premio.
-- **Empate**: se vota de nuevo («🗳️ Votar de nuevo»). (Duda para Cote: otra regla de empate.)
 - Escenario `verdad` (`db.verdad`; `verdadRev`/`verdadGen` en el estado de la sala; `/api/verdad`, `/api/verdad/host`,
   `/api/verdad/join`, `/api/verdad/vote`). También en `/cc` (`#/verdad`), `pv.html`, la sala simulada (`simulador-mx.js`, aparte: `simulador.js` no se toca porque es el mismo archivo del motor de `/gps`, con resumen fijo; también inscribe en el Despecho con canciones escritas) y
   los conejos de las pantallas.
@@ -243,7 +279,8 @@ normal queda igual (capturas antes y después sin diferencias, salvo la direcci�
 
 - `test/api/sala-mexicana.test.js`: banco de Frida, La Corona de Frida (completar no gana, más correctas, empate a tres con
   preguntas extra repetidas), El Rosko normal igual, los juegos solo en Manual y con la temática, el Festival del Despecho
-  (nombre, canción escrita por cada uno) y La Hora de la Verdad (inscripción, sorteo, preguntas, votos, premio, empate);
+  (nombre, canción escrita por cada uno) y La Hora de la Verdad (inscripción, sorteo, una pregunta por persona, una sola
+  votación al final, premio para la más votada, empates, menos inscritos);
   la sala mexicana sin El Rosko, El Festival, ¿Quién quiere ser ganador? ni Las 500 Millas (Manual, sorteo, votación y
   presentación de 4 láminas), y la sala normal con todos.
 
@@ -254,6 +291,12 @@ normal queda igual (capturas antes y después sin diferencias, salvo la direcci�
 - Lo único que choca es el final de `public/styles.css` (las dos ramas agregan CSS al final): se dejan los dos bloques.
 
 ## Historia
+
+- Hasta el 1 ene, La Hora de la Verdad (31 dic; reemplazado por «Una pregunta por persona y, al final, una sola votación»,
+  arriba): subía 1 persona por omisión; el animador le hacía **2 o 3 preguntas** y el público votaba «**Le creo**» o «**No le
+  creo**» por esa persona (Cote, 31 dic: «la gente dice si le cree o no le cree»). Si ganaba «Le creo», ganaba el premio; si
+  ganaba «No le creo», no había premio. Empate: «🗳️ Votar de nuevo». Con más cupos, pasaba una persona tras otra, cada una con
+  su votación. Las personas virtuales se inscribían más o menos 1 de cada 16 y votaban «Le creo» o «No le creo».
 
 - Hasta el 1 ene: el juego se llamaba «El Rosko de Frida», con 2 minutos por participante, tres alternativas en los celulares, la respuesta correcta en pantalla al acertar o fallar, el GC de El Rosko (rueda con el centro libre y la pregunta a la derecha) y, si empataban en correctas, pregunta extra de inmediato. Reemplazado por La Corona de Frida (arriba).
 

@@ -1,63 +1,80 @@
 // «La Hora de la Verdad» (sala mexicana de los sábados en Frida Kahlo; Cote, 31 dic): «El juego de escrúpulos que se llame
-// La Hora De La Verdad»; después de dos o tres preguntas picantes, «la gente dice si le cree o no le cree», y si le cree, se
-// gana el premio; la gente vota «En el celular»; «tiene que ser con inscripción y sorteo posterior entre las personas que
-// estén inscritas». Cote: «es tomar la estructura de los juegos que ya hay… hacer una copia, no me vayan a cambiar los
+// La Hora De La Verdad»; la gente vota «En el celular»; «tiene que ser con inscripción y sorteo posterior entre las personas
+// que estén inscritas». Cote: «es tomar la estructura de los juegos que ya hay… hacer una copia, no me vayan a cambiar los
 // otros juegos»: es una copia aparte de la estructura de El Festival (vote.js), que no cambia.
-//   1) Inscripción desde el celular (90 s, como El Festival). Si se inscriben más que los cupos (1 por omisión), sorteo
+// Cote, 1 ene: «Si son tres personas, y son tres preguntas, hay que hacer una pregunta por persona. Y al final, las personas
+// tienen que votar por el que le creen.»
+//   1) Inscripción desde el celular (90 s, como El Festival). Si se inscriben más que los cupos (3 por omisión), sorteo
 //      con la misma tómbola en pantalla (drawRoll, como El Festival).
-//   2) Sube la persona sorteada: el animador le hace 2 o 3 preguntas picantes del banco (questions-verdad.js), que se ven
-//      en el panel y en las pantallas.
-//   3) Votación en el celular: «Le creo» o «No le creo», sin reloj (la cierra el animador, como El Festival).
-//   4) Si gana «Le creo», gana el premio: confeti (festejo) y «📣 Para anunciar». Si gana «No le creo», no hay premio.
-//      Empate: el animador abre la votación otra vez (Cote todavía no decide otra regla).
+//   2) Suben las personas sorteadas: el animador le hace UNA pregunta picante del banco (questions-verdad.js) a cada una,
+//      por turno; se ve en el panel, en las pantallas y en los celulares.
+//   3) Recién al final, UNA sola votación en el celular con los nombres de todas: cada uno vota por la persona a la que más
+//      le cree. Sin reloj (la cierra el animador, como El Festival). Las personas del escenario no votan.
+//   4) La más votada gana el premio: festejo y «📣 Para anunciar». Empate arriba: el animador vuelve a abrir la votación,
+//      ahora solo entre las empatadas.
+// Con menos inscritos que cupos se juega con los que hay (una pregunta por persona); con una sola persona, la votación
+// tiene un solo nombre y gana al cerrarla (queda para que Cote decida otra regla).
 const crypto = require('crypto');
 const { BANK, NAME } = require('./questions-verdad.js');
 
 const SIGNUP_MS = 90000; // la inscripción dura 90 segundos, como en El Festival
-const MAX = 1; // cupos por omisión: «sorteo posterior entre las personas que estén inscritas» (se cambia en el panel)
-const ASK_MIN = 2; const ASK_MAX = 3; // «dos o tres preguntas picantes»
+const MAX = 3; // cupos por omisión: «Si son tres personas, y son tres preguntas» (Cote, 1 ene; se cambia en el panel)
 const DRAW_STEP_MS = 1300; // la tómbola: uno cada 1,3 s (como El Festival)
+const FORMA = 2; // forma de los datos: 2 = una pregunta por persona y una sola votación al final (1 ene)
 
 module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, app, db, save, requireAdmin, fail, setStage, findPlayer, notify = () => {}, festejo = () => {}, venue = () => 'frida' }) {
-  const blank = () => ({ rev: ((db.verdad || {}).rev || 0) + 1, gen: ((db.verdad || {}).gen || 0) + 1, phase: 'insc', max: MAX, players: [], signup: false, signupUntil: 0, drawRoll: null, drawnAt: 0, cur: null, used: [] });
-  const g = () => (db.verdad ||= blank());
+  const blank = () => ({ forma: FORMA, rev: ((db.verdad || {}).rev || 0) + 1, gen: ((db.verdad || {}).gen || 0) + 1, phase: 'insc', max: MAX, players: [], signup: false, signupUntil: 0, drawRoll: null, drawnAt: 0, turn: null, vote: null, used: [] });
+  // una partida guardada con la forma de antes (una persona, «Le creo / No le creo») parte en blanco
+  const g = () => { if (!db.verdad || db.verdad.forma !== FORMA) db.verdad = blank(); return db.verdad; };
   const changed = () => { const s = g(); s.rev = (s.rev || 0) + 1; save(); notify(); };
   const by = (id) => g().players.find((p) => p.id === id);
   const rollingNow = (s) => !!(s.drawRoll && Date.now() - s.drawRoll.at < s.drawRoll.ms - 300);
   const signupOn = (s) => !!s.signup && Date.now() < s.signupUntil;
-  const tally = (c) => { const v = Object.values(c.votes || {}); return { creen: v.filter((x) => x === 'si').length, no: v.filter((x) => x === 'no').length }; };
-  const pickQ = (s, n) => {
-    const out = [];
-    for (let k = 0; k < n; k++) {
-      let free = BANK.map((q, i) => i).filter((i) => !s.used.includes(i));
-      if (!free.length) { s.used = []; free = BANK.map((q, i) => i); }
-      const i = free[crypto.randomInt(free.length)];
-      s.used.push(i); out.push(i);
-    }
-    return out;
+  const pickQ = (s) => {
+    let free = BANK.map((q, i) => i).filter((i) => !s.used.includes(i));
+    if (!free.length) { s.used = []; free = BANK.map((q, i) => i); }
+    const i = free[crypto.randomInt(free.length)];
+    s.used.push(i);
+    return i;
   };
-  const curPub = (s, host) => {
-    const c = s.cur; if (!c) return null;
-    const p = by(c.id); if (!p) return null;
-    const t = tally(c);
+  const nextUp = (s) => s.players.find((p) => !p.asked);
+  // Conteo de la votación entre los que están en juego, de más a menos votos (con empate, en el orden de los que suben)
+  const tally = (v) => {
+    const n = {}; for (const id of v.among) n[id] = 0;
+    for (const id of Object.values(v.votes || {})) if (id in n) n[id]++;
+    return v.among.map((id, k) => ({ id, n: n[id], k })).sort((a, b) => b.n - a.n || a.k - b.k).map(({ id, n: x }) => ({ id, n: x }));
+  };
+  const person = (id) => { const p = by(id); return p ? { id: p.id, name: p.name, place: placeOf(p.name) } : { id, name: '', place: '' }; };
+  const named = (rows) => rows.map((r) => ({ ...person(r.id), n: r.n }));
+  const curPub = (s) => {
+    const p = s.phase === 'juego' && s.turn ? by(s.turn) : null;
+    if (!p) return null;
+    return { id: p.id, name: p.name, place: placeOf(p.name), num: s.players.indexOf(p) + 1, of: s.players.length, q: BANK[p.q] || '' };
+  };
+  const votePub = (s, host) => {
+    const v = s.vote; if (!v) return null;
+    const t = tally(v);
     return {
-      id: p.id, name: p.name, place: placeOf(p.name), asked: c.asked, min: ASK_MIN, max: ASK_MAX, q: BANK[c.qs[c.asked - 1]] || '', open: !!c.open, opened: !!c.opened,
-      result: c.result ? { ...c.result } : null, tie: !c.open && !c.result && c.tie ? { creen: c.tie.creen, no: c.tie.no } : null,
-      ...(host ? { qs: c.qs.slice(0, c.asked).map((i) => BANK[i]), votes: t.creen + t.no, creen: t.creen, no: t.no } : {}),
+      open: !!v.open, round: v.round || 1, among: v.among.map(person),
+      tie: !v.open && v.tie ? { ...v.tie, rows: named(v.tie.rows) } : null,
+      result: v.result ? { ...person(v.result.id), n: v.result.n, at: v.result.at, rows: named(v.result.rows) } : null,
+      ...(host ? { total: t.reduce((a, r) => a + r.n, 0), rows: named(t) } : {}), // el conteo en vivo, solo en el panel
     };
   };
   const pub = (host) => {
     const s = g();
+    const up = nextUp(s);
     return {
       rev: s.rev, gen: s.gen, venue: venue(), title: NAME, phase: s.phase, now: Date.now(), max: s.max,
       signup: signupOn(s), clockUntil: signupOn(s) ? s.signupUntil : 0, clockMs: SIGNUP_MS,
-      players: s.players.map((p) => ({ id: p.id, name: p.name, place: placeOf(p.name), done: !!p.done, won: !!p.won })),
+      players: s.players.map((p) => ({ id: p.id, name: p.name, place: placeOf(p.name), asked: !!p.asked, won: !!p.won, ...(host && p.asked ? { q: BANK[p.q] || '' } : {}) })),
       overflow: s.phase === 'insc' && !signupOn(s) && s.players.length > s.max,
       drawRoll: s.drawRoll && Date.now() - s.drawRoll.at < s.drawRoll.ms + 3000 ? s.drawRoll : null,
       drawn: s.drawnAt && s.phase === 'insc' && !rollingNow(s) ? s.players.map((p) => p.name) : null,
-      cur: curPub(s, host),
+      cur: curPub(s),
+      vote: votePub(s, host),
       winners: s.players.filter((p) => p.won).map((p) => p.name),
-      next: s.players.some((p) => !p.done && (!s.cur || p.id !== s.cur.id)),
+      next: up ? up.name : '', // a quién le toca la pregunta que sigue ('' = ya preguntaron a todos: sigue la votación)
     };
   };
 
@@ -66,9 +83,9 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     const token = String(req.query.token || '');
     if (token && findPlayer(String(req.query.sid || ''), token)) {
       const s = g();
-      out.mine = s.cur && s.cur.votes ? s.cur.votes[token] || null : null;
+      out.mine = s.vote && s.vote.votes ? s.vote.votes[token] || null : null;
       out.me = s.players.some((p) => p.by === token);
-      out.onStage = !!(s.cur && by(s.cur.id) && by(s.cur.id).by === token); // la persona en el escenario no vota por sí misma
+      out.onStage = s.phase !== 'insc' && s.players.some((p) => p.by === token); // las personas del escenario no votan
     }
     res.json(out);
   });
@@ -89,25 +106,26 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     return res.json({ ok: true });
   });
 
-  // Voto desde el celular: «Le creo» (si) o «No le creo» (no); se puede cambiar mientras está abierta
+  // Voto desde el celular: por la persona a la que más le cree (su id); se puede cambiar mientras está abierta
   app.post('/api/verdad/vote', (req, res) => {
     const b = req.body || {};
     const token = String(b.token || '');
     if (!findPlayer(String(b.sid || ''), token)) return fail(res, 403, 'Primero únete a la sala con tu nombre');
     const s = g();
-    if (!s.cur || !s.cur.open) return fail(res, 409, 'La votación está cerrada en este momento');
-    if (b.value !== 'si' && b.value !== 'no') return fail(res, 400, 'Elige «Le creo» o «No le creo»');
-    const mineP = by(s.cur.id);
-    if (mineP && mineP.by === token) return fail(res, 409, 'No puedes votar por ti');
-    s.cur.votes[token] = b.value;
+    const v = s.vote;
+    if (!v || !v.open) return fail(res, 409, 'La votación está cerrada en este momento');
+    if (s.players.some((p) => p.by === token)) return fail(res, 409, 'Estás en el escenario: vota el público');
+    const id = String(b.value || '');
+    if (!v.among.includes(id)) return fail(res, 400, 'Elige a una de las personas del escenario');
+    v.votes[token] = id;
     save();
-    return res.json({ ok: true, mine: b.value });
+    return res.json({ ok: true, mine: id });
   });
 
   // Al agotarse el reloj, las inscripciones se cierran solas
   setInterval(() => { const s = g(); if (s.signup && s.signupUntil && Date.now() >= s.signupUntil) { s.signup = false; changed(); } }, 250).unref();
 
-  const nextUp = (s) => s.players.find((p) => !p.done);
+  const ask = (s, p) => { p.asked = true; p.q = pickQ(s); s.turn = p.id; };
   const actions = {
     signup: (s, b) => {
       if (s.phase !== 'insc') return 'El juego ya empezó';
@@ -137,64 +155,65 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
       for (let i = pool.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       const keep = pool.slice(0, s.max);
       s.drawRoll = { at: Date.now(), ms: keep.length * DRAW_STEP_MS + 900, pool: pool.map((p) => p.name), picks: keep.map((p) => p.name) };
-      s.players = s.players.filter((p) => keep.includes(p));
+      s.players = keep; // en el orden en que salieron de la tómbola: así les toca la pregunta
       s.signup = false; s.drawnAt = Date.now();
       require('./momentos.js').emit('tombola_gira'); require('./momentos.js').emitLater('tombola_resultado', s.drawRoll.ms);
       return null;
     },
-    // Sube la persona (la primera que falta): en pantalla su nombre y la primera pregunta
+    // Suben al escenario: la pregunta para la primera persona
     present: (s) => {
       if (rollingNow(s)) return 'Espera que termine el sorteo en pantalla';
-      if (s.cur && !s.cur.result) return 'Primero termina con la persona que está en el escenario';
-      if (s.phase === 'insc' && s.players.length > s.max) return `Se inscribieron ${s.players.length}: primero sortea a ${s.max === 1 ? 'la persona que sube' : `los ${s.max} que suben`}`;
-      const p = nextUp(s);
-      if (!p) return s.players.length ? 'Ya pasaron todos' : 'Nadie se inscribió todavía';
-      s.phase = 'juego'; s.signup = false;
-      s.cur = { id: p.id, qs: pickQ(s, ASK_MAX), asked: 1, open: false, opened: false, votes: {}, result: null };
+      if (s.phase !== 'insc') return 'El juego ya empezó';
+      if (s.players.length > s.max) return `Se inscribieron ${s.players.length}: primero sortea a ${s.max === 1 ? 'la persona que sube' : `los ${s.max} que suben`}`;
+      if (!s.players.length) return 'Nadie se inscribió todavía';
+      s.phase = 'juego'; s.signup = false; s.vote = null;
+      ask(s, s.players[0]);
       return null;
     },
-    // La pregunta que sigue (hasta 3)
+    // La pregunta para la persona que sigue (una por persona)
     ask: (s) => {
-      const c = s.cur;
-      if (!c || c.result || c.open || c.opened) return 'Ahora no se puede hacer otra pregunta';
-      if (c.asked >= ASK_MAX) return `Ya se hicieron las ${ASK_MAX} preguntas`;
-      c.asked++;
+      if (s.phase !== 'juego') return 'Ahora no se puede hacer otra pregunta';
+      const p = nextUp(s);
+      if (!p) return 'Ya le hiciste la pregunta a cada persona: abre la votación';
+      ask(s, p);
       return null;
     },
     // Cambiar la pregunta que está en pantalla por otra del banco
     other: (s) => {
-      const c = s.cur;
-      if (!c || c.result || c.open || c.opened) return 'Ahora no se puede cambiar la pregunta';
-      c.qs[c.asked - 1] = pickQ(s, 1)[0];
+      const p = s.phase === 'juego' && s.turn ? by(s.turn) : null;
+      if (!p) return 'Ahora no se puede cambiar la pregunta';
+      p.q = pickQ(s);
       return null;
     },
-    // Votación: ¿le creen o no le creen?
+    // La votación del final: ¿a quién le creen más? (otra vez, tras un empate, solo entre los empatados)
     open: (s) => {
-      const c = s.cur;
-      if (!c || c.result) return 'No hay nadie en el escenario';
-      if (c.asked < ASK_MIN) return `Primero haz al menos ${ASK_MIN} preguntas`;
-      c.open = true; c.opened = true; c.votes = {}; c.round = (c.round || 0) + 1; // (round: otra vuelta tras un empate)
+      if (s.phase === 'juego') {
+        const p = nextUp(s);
+        if (p) return `Falta la pregunta para ${p.name}`;
+        s.phase = 'voto'; s.turn = null;
+        s.vote = { open: true, round: 1, among: s.players.map((x) => x.id), votes: {}, tie: null, result: null };
+        return null;
+      }
+      const v = s.vote;
+      if (s.phase !== 'voto' || !v || v.open || v.result) return 'Ahora no se puede abrir la votación';
+      if (!v.tie) return 'La votación ya se cerró';
+      s.vote = { open: true, round: (v.round || 1) + 1, among: v.tie.rows.map((r) => r.id), votes: {}, tie: null, result: null };
       return null;
     },
     close: (s) => {
-      const c = s.cur;
-      if (!c || !c.open) return 'La votación no está abierta';
-      c.open = false;
-      const t = tally(c);
-      const p = by(c.id);
-      if (t.creen === t.no) { c.result = null; c.tie = { ...t, at: Date.now() }; return null; } // empate: se vota de nuevo
-      c.result = { ...t, gana: t.creen > t.no, at: Date.now() };
-      c.tie = null;
-      if (p) { p.done = true; p.won = c.result.gana; }
-      if (c.result.gana) festejo('final'); // ¡le creen! gana el premio: la cortina y el confeti en el GC
+      const v = s.vote;
+      if (s.phase !== 'voto' || !v || !v.open) return 'La votación no está abierta';
+      v.open = false;
+      const rows = tally(v);
+      const top = rows.filter((r) => r.n === rows[0].n);
+      if (top.length > 1) { v.tie = { rows: top, n: top[0].n, at: Date.now() }; v.result = null; return null; } // empate: se vota de nuevo entre ellos
+      v.tie = null;
+      v.result = { id: rows[0].id, n: rows[0].n, rows, at: Date.now() };
+      const p = by(rows[0].id);
+      if (p) p.won = true;
+      s.phase = 'fin';
+      festejo('final'); // la más votada gana el premio: el festejo de siempre en el GC
       return null;
-    },
-    // Siguiente persona (si hay más cupos) o fin del juego
-    next: (s) => {
-      if (!s.cur || !s.cur.result) return 'Primero cierra la votación';
-      if (!nextUp(s)) { s.phase = 'fin'; return null; }
-      s.cur = null;
-      return actions.present(s);
     },
     reset: () => { db.verdad = blank(); return null; },
   };
@@ -211,13 +230,13 @@ module.exports = function verdad({ placeOf = () => '', roscoBusy = () => false, 
     return res.json(pub(true));
   });
 
-  const enCurso = () => { const s = db.verdad; return !!s && s.phase !== 'fin' && (s.players.length > 0 || !!s.cur); };
+  const enCurso = () => { const s = g(); return s.phase !== 'fin' && s.players.length > 0; };
   return {
     rev: () => g().rev, gen: () => g().gen, enCurso,
     clear: () => { db.verdad = blank(); },
     fresh: () => { const s = g(); if (s.phase === 'fin' || !enCurso()) db.verdad = blank(); }, // una partida nueva si la anterior terminó (una en curso no se borra)
-    done: () => { const s = db.verdad; return !!s && (s.phase === 'fin' || (!!s.cur && !!s.cur.result && !nextUp(s))); },
+    done: () => g().phase === 'fin',
     // Sala simulada: lo que pueden hacer las personas virtuales ahora
-    simNow: () => { const s = g(); return { signup: signupOn(s), open: !!(s.cur && s.cur.open), gen: s.gen, asked: s.cur ? s.cur.asked : 0, curBy: s.cur && by(s.cur.id) ? by(s.cur.id).by : '' }; },
+    simNow: () => { const s = g(); return { signup: signupOn(s), open: !!(s.vote && s.vote.open), gen: s.gen }; },
   };
 };
