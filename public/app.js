@@ -2855,6 +2855,10 @@ async function paintGameNav() {
   document.querySelectorAll('[data-game]').forEach((el) => { const done = how === 'sorteo' && g.played.includes(el.dataset.game); el.classList.toggle('g-played', done); el.title = done ? 'Salió en el último sorteo: queda fuera del próximo' : ''; });
   // Karaoke de «Manual»: al panel de la sala light del local de la sala abierta (Cote, 26 dic)
   document.querySelectorAll('[data-kar-light]').forEach((el) => { el.href = `#/karaokectl/${g.venue}`; el.hidden = !!g.evento; });
+  // Tobalaba (Cote, 31 dic: «este show no va a ser a una hora precisa… en el panel del animador en Tobalaba los viernes…
+  // un botón que diga show… que no sea automático»): en el modo animador, con la sala de Tobalaba, se ve «⭐ Show» (pone el
+  // GC Show en pantalla; para volver, se toca el juego). En los otros locales el animador sigue sin ese botón
+  document.body.classList.toggle('anim-show', g.venue === 'tobalaba');
   // Sorteo de uno en uno (Cote, 26 dic: «Que el sorteo sea de una vez por vez»): sin preguntar cuántos juegos se sortean ni
   // casilleros con candado; cada vez que se aprieta sale un juego y siempre se puede sortear otro
   const ready = how === 'sorteo' && !!g.ready && (!g.last || g.ready.at > g.last.at);

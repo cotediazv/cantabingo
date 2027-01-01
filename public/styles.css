@@ -5473,3 +5473,7 @@ body.mx-uno.mx-gana[data-view="jugar"] .card-gana .cell.lalb { font-size: calc((
 /* Sala mexicana (Cote, 31 dic: «Sí, suma los tres»): El Rosko de Frida, el Festival del Despecho y La Hora de la Verdad también en
    «Por sorteo» y «Por votación» (antes solo en Manual). Fuera de la sala mexicana siguen escondidos (hidden: paintGameNav) */
 .games-nav:not(.g-free) .g-mx { display: grid; }
+
+/* Tobalaba: el botón «⭐ Show» sí va en el panel del animador (Cote, 31 dic: «un botón que diga show… que no sea automático»;
+   clase anim-show en el body, la pone paintGameNav cuando la sala es de Tobalaba). Los otros locales, sin cambios */
+body.anim.anim-show .act-nav a[href="#/showctl"] { display: inline-flex !important; }
