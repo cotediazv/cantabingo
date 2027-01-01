@@ -26,6 +26,15 @@
 - En la sala mexicana el juego es «La Corona de Frida», con su diseño y su botón «📺 Poner corona en pantalla»:
   `docs/sala-mexicana.md`.
 
+## GC de El Rosko: la pregunta a la izquierda y el QR chico abajo a la izquierda (Cote, 1 ene) — VIGENTE (rama `claude/rosko-pregunta-izquierda`, sin publicar)
+
+- Cote aprobó para La Corona de Frida un diseño nuevo del GC y pidió que El Rosko también lleve sus puntos 2 y 3: «Pregunta a la
+  izquierda… el lado derecho libre para el animador» y «QR más chico, abajo a la izquierda».
+- En el GC de OBS (`#/escena`) la tarjeta de la pregunta (y debajo la respuesta acertada) va a la izquierda, justo bajo el
+  marcador; el lado derecho queda libre. Si no cabe entre el marcador y el QR, se achica la letra de la pregunta (`wheel-ui.js`).
+  El ranking de la Trivia sigue saliendo a la derecha un momento. El QR de la sala, más chico (11 vh), abajo a la izquierda
+  (`tema-rosco.css`, al final). El tablero del local no cambia.
+
 ## «Es el turno de»: el nombre sin partir (revisión de Code 2, 28 dic) — VIGENTE
 
 - El nombre del turno arriba a la derecha (panel, `/animador`, `/cc`) pasa de línea solo entre palabras; si una palabra no cabe, se achica la letra (`window.fitRankList` en `wheel-ui.js`, `fitRankList` en `cc.html`), hasta unos 14 px. Antes se partía a mitad de palabra («MAXIMILIAN / O SOTO JARA»). Prueba: `test/api/revision-code2-t2.test.js`.
