@@ -332,3 +332,12 @@ html.t2 body.full #rf .rf-picked.rf-des b { width: auto; font-size: 3vh; }
 
 /* GC: la letra en juego sin latido (Cote, 10 dic: el rosco «tiritaba» en el GC) */
 html.t2 body.obs .wheel g.cur circle { animation: none; stroke-width: 2.2px; }
+
+/* GC de El Rosko (Cote, 1 ene, diseño aprobado para La Corona de Frida, puntos 2 y 3, también en El Rosko): la pregunta (y la
+   respuesta acertada) a la IZQUIERDA, bajo el marcador, y el lado derecho libre para el animador; el QR más chico, abajo a la
+   izquierda. El ranking de la Trivia sigue a la derecha (sale un momento). wheel-ui.js pone la pregunta justo bajo el marcador. */
+@media (min-aspect-ratio: 3/2) {
+  html.t2 body.obs.wheel-screen .obs-side:not(.obs-rankside), html.t2 body.has-vm.obs.wheel-screen .obs-side:not(.obs-rankside) { left: 5vh; right: auto; top: 30vh; bottom: 21vh; align-content: start; width: calc((100vw - 94vh) / 2 - 6vh); }
+}
+html.t2 body.obs.wheel-screen .join-qr.bl { left: 5vh; bottom: 5vh; gap: .5vh; padding: .9vh .9vh .7vh; }
+html.t2 body.obs.wheel-screen .join-qr.bl .qr { width: 11vh; height: 11vh; }

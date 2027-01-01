@@ -674,6 +674,12 @@
           ${onGC ? `<div class="obs-wheel">${wheelSVG(st, st.turn, false, true)}</div>` : ''}
           ${st.rank ? `<div class="obs-side obs-rankside ${onGC ? '' : 'wide'}">${rankHTML(st, 'obs-rank')}</div>` : onGC ? `<div class="obs-side">${questionCard(st)}${revealCard(st, 'obs-reveal')}</div>` : st.extra ? `<div class="obs-side">${extraCard(st)}</div>` : ''}
           ${flashCard(st)}`;
+        // La pregunta a la izquierda, justo bajo el marcador (Cote, 1 ene: el lado derecho libre para el animador; tema-rosco.css)
+        { const oc = $('#pw .obs-corner'); const sd = $('#pw .obs-side:not(.obs-rankside)'); if (oc && sd && innerWidth / innerHeight >= 1.5) {
+          sd.style.top = `${Math.round(oc.getBoundingClientRect().bottom + innerHeight * 0.03)}px`;
+          // si la pregunta y la respuesta acertada no caben entre el marcador y el QR, se achica la letra de la pregunta
+          const tx = sd.querySelector('.obs-text'); if (tx) { tx.style.fontSize = ''; let f = parseFloat(getComputedStyle(tx).fontSize); while (sd.scrollHeight > sd.clientHeight + 1 && f > 14) { f -= 2; tx.style.fontSize = `${f}px`; } }
+        } }
         lastQuestion = st.question;
         scheduleRevealEnd(st);
         scheduleFlash(st);
