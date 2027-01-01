@@ -21,8 +21,10 @@ test('el vivo usa los mismos archivos del motor nuevo de /gps', () => {
   // cine; gp-camaras.test.js): las líneas de /gps que el vivo cambió son solo las del pasto y las de esas cámaras
   const vivo3 = new Set(g3.split('\n')); const solo = lee('public/gpsim/gp3d.js').split('\n').filter((l) => !vivo3.has(l));
   // (28 dic, Cote: «más fluida y más lineal»: la cámara de atrás sube, baja y cambia la mirada de a poco; carrera-suave.test.js)
-  assert.ok(solo.length <= 18, `public/gp3d.js es el de /gps salvo el pasto y las cámaras (${solo.length} líneas distintas)`);
-  for (const l of solo) assert.match(l, /GRAND PRIX|abordo|seq = racing|leadQ|lead\.g\.visible|cam: n \}|camOk\(|ecam\.position\.set\(p\.x, p\.y, p\.z\)|if \(p\.sube\) vL\.copy\(OCL\.lp\)/, `solo cambia lo de las cámaras: ${l.trim().slice(0, 80)}`);
+  // (1 ene, Cote: «ese color azul que le sale… cuando el público les carga el turbo»: las dos llamadas a AUTO.turbo pasan el
+  // turbo encendido, la llama azul; carrera-turbo-llama.test.js)
+  assert.ok(solo.length <= 20, `public/gp3d.js es el de /gps salvo el pasto, las cámaras y la llama del turbo (${solo.length} líneas distintas)`);
+  for (const l of solo) assert.match(l, /GRAND PRIX|abordo|seq = racing|leadQ|lead\.g\.visible|cam: n \}|camOk\(|ecam\.position\.set\(p\.x, p\.y, p\.z\)|if \(p\.sube\) vL\.copy\(OCL\.lp\)|if \(c\.cur && AUTO && AUTO\.turbo\) AUTO\.turbo\(c\.cur, /, `solo cambia lo de las cámaras y la llama del turbo: ${l.trim().slice(0, 80)}`);
   for (const f of ['gp-auto3d.js', 'gp-pov.js', 'gp-sonido.js', 'gp-publico.js', 'gp-desafios.js', 'gp-plano.js', 'gp-plano.json', 'gp.css']) {
     assert.equal(lee(`public/${f}`), lee(`public/gpsim/${f}`), `public/${f} es el de /gps`);
   }

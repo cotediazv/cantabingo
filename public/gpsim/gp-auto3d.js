@@ -604,7 +604,82 @@
 
   // El turbo del público: nivel 0..1 (la batería que cargan los toques; 1 = llena o turbo encendido) y la hora en ms para el
   // giro de las aspas. Sirve también con el modelo convertido a otros materiales (gp3d.js): busca las piezas por su nombre
-  function turbo(g, nivel, ms) {
+  // La llama azul del turbo (Cote, 1 ene: «hay que agregarle a los autos ese color azul que le sale eh, cuando el público les
+  // carga el turbo»; la del tráiler): mientras el turbo del público está encendido, una llama azul pegada atrás de la turbina
+  // (núcleo celeste, azul al medio y azul oscuro afuera, que tiembla), un brillo azul que baña la cola del auto, una mancha
+  // azul en el asfalto bajo la cola y una estela azul por el suelo. Liviana: solo sprites y planos aditivos con una textura
+  // de 64 x 64 compartida (sin luces: no cambia los shaders de la escena), hechos la primera vez que ese auto recibe el
+  // turbo; en el modo liviano, menos piezas. LLAMA.alto: a qué altura del auto sale la llama si no tiene turbina
+  var LLAMA = { alto: 0.16, core: '#8fe6ff', mid: '#1a84ff', out: '#0a24ff', dia: '#bff4ff', halo: '#2a74ff', suelo: '#2a6cff' };
+  var llamaTx = null; var estelaTx = null;
+  function llamaTex(T) {
+    if (llamaTx) return llamaTx;
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d');
+    var gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.75)'); gr.addColorStop(0.65, 'rgba(255,255,255,.2)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64); llamaTx = new T.CanvasTexture(c); return llamaTx;
+  }
+  function estelaTex(T) { // la estela del suelo: fuerte pegada al auto (u = 0) y se apaga hacia atrás, con los bordes suaves
+    if (estelaTx) return estelaTx;
+    var c = document.createElement('canvas'); c.width = 64; c.height = 32; var x = c.getContext('2d');
+    var gl = x.createLinearGradient(0, 0, 64, 0); gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(0.35, 'rgba(255,255,255,.55)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gl; x.fillRect(0, 0, 64, 32);
+    x.globalCompositeOperation = 'destination-in'; var gv = x.createLinearGradient(0, 0, 0, 32); gv.addColorStop(0, 'rgba(0,0,0,0)'); gv.addColorStop(0.5, 'rgba(0,0,0,1)'); gv.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gv; x.fillRect(0, 0, 64, 32); estelaTx = new T.CanvasTexture(c); return estelaTx;
+  }
+  function llamaArma(T, g, lite) {
+    // las medidas del auto en su propio grupo (sirve con este modelo y con el GLB de la transmisión, gp3d.js/gp-pov.js, que va
+    // escalado adentro): la caja de sus piezas, con x hacia adelante
+    var bb = new T.Box3(); var mb = new T.Box3(); var inv = new T.Matrix4(); var mm = new T.Matrix4(); var i;
+    g.updateMatrixWorld(true); inv.copy(g.matrixWorld).invert();
+    g.traverse(function (o) { if (!o.isMesh || !o.geometry || o.name === 'llamaPieza' || o.name === 'sombra') return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); mb.copy(o.geometry.boundingBox).applyMatrix4(mm.multiplyMatrices(inv, o.matrixWorld)); bb.union(mb); });
+    if (bb.isEmpty()) bb.set(new T.Vector3(-2.1, 0, -1), new T.Vector3(2.2, 3, 1));
+    // hacia adelante: en este modelo, +x; en la escena (gp3d.js, place), el grupo de cada auto mira hacia -z, así que si `g` no
+    // es este modelo (el GLB de la transmisión va en un grupo propio) es -z deshecho el giro de `g`
+    var F = g.name === 'gp-auto' ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 0, -1).applyQuaternion(g.quaternion.clone().invert());
+    F.y = 0; if (Math.abs(F.x) >= Math.abs(F.z)) F.set(F.x > 0 ? 1 : -1, 0, 0); else F.set(0, 0, F.z > 0 ? 1 : -1);
+    var sz = bb.getSize(new T.Vector3()); var ce = bb.getCenter(new T.Vector3());
+    var L = Math.max(0.1, F.x ? sz.x : sz.z); var H = sz.y;
+    var tu = g.getObjectByName('turbo');
+    var grp = new T.Group(); grp.name = 'llamaTurbo'; grp.userData.lite = !!lite; grp.userData.L = L; grp.userData.suelo = bb.min.y;
+    grp.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), F); // la llama sale hacia -x de su grupo: hacia atrás del auto
+    var p0 = ce.clone().addScaledVector(F, -L * 0.48); p0.y = bb.min.y + H * LLAMA.alto; // sin turbina (el GLB de la transmisión): atrás, al medio, abajo
+    if (tu) { p0.set(-0.12, 0, 0).applyMatrix4(mm.multiplyMatrices(inv, tu.matrixWorld)); } // la boca de la turbina
+    grp.position.copy(p0);
+    var tx = llamaTex(T);
+    function sp(col, arr) { var s = new T.Sprite(new T.SpriteMaterial({ map: tx, color: new T.Color(col), blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false, toneMapped: false })); s.renderOrder = 50; s.name = 'llamaPieza'; grp.add(s); if (arr) arr.push(s); return s; }
+    var P = { core: [], mid: [], out: [], dia: [] }; var nC = lite ? 2 : 5; var nM = lite ? 4 : 10; var nO = lite ? 5 : 14; var nD = lite ? 0 : 3;
+    for (i = 0; i < nC; i++) sp(LLAMA.core, P.core);
+    for (i = 0; i < nM; i++) sp(LLAMA.mid, P.mid);
+    for (i = 0; i < nO; i++) sp(LLAMA.out, P.out);
+    for (i = 0; i < nD; i++) sp(LLAMA.dia, P.dia);
+    P.halo = sp(LLAMA.halo); // el brillo que baña la cola del auto
+    function plano(w, h, tex, col) { var m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tex, color: new T.Color(col), blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 49; m.name = 'llamaPieza'; grp.add(m); return m; }
+    var Lg = L;
+    P.suelo = plano(Lg * 0.9, Lg * 0.6, tx, LLAMA.suelo); // la luz azul en el asfalto, bajo la cola
+    P.estela = plano(Lg * 1.6, Lg * 0.2, estelaTex(T), LLAMA.suelo); P.estela.geometry.translate(Lg * 0.8, 0, 0); P.estela.rotation.z = Math.PI; // la estela: desde la cola hacia atrás (-X)
+    grp.userData.p = P; g.add(grp); return grp;
+  }
+  // on: el turbo encendido; ms: la hora (para el temblor); lite: el modo liviano (menos piezas)
+  function llama(g, on, ms, lite) {
+    var grp = g.userData.llama;
+    if (!on) { if (grp) grp.visible = false; return; }
+    var T = root.THREE; if (!T) return;
+    if (!grp || grp.userData.lite !== !!lite) { if (grp) { g.remove(grp); grp.traverse(function (o) { if (o.material) o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); }); } grp = g.userData.llama = llamaArma(T, g, lite); }
+    grp.visible = true;
+    var P = grp.userData.p; var L = grp.userData.L; var t = (ms || 0) / 1000;
+    var fk = 0.5 + 0.5 * Math.sin(t * 53) * Math.sin(t * 31 + 1); var len = L * (1.35 + 0.3 * fk);
+    var y0 = grp.position.y - grp.userData.suelo; // el suelo, en las medidas de la llama
+    function pon(arr, d0, d1, s0, s1, a0, a1, jit) { var n = arr.length; arr.forEach(function (s, i) { var u = n > 1 ? i / (n - 1) : 0; var d = d0 + (d1 - d0) * u; var j = jit ? Math.sin(t * 40 + i * 1.7) * jit * u : 0; s.position.set(-d * len, j * L * 0.04, 0); var sc = (s0 + (s1 - s0) * u) * L; s.scale.set(sc, sc, 1); s.material.opacity = a0 + (a1 - a0) * u; }); }
+    pon(P.core, 0, 0.25, 0.2, 0.08, 1, 0.45, 0); // (más fuerte que en el tráiler: aquí no hay luz ni resplandor de la cámara)
+    pon(P.mid, 0.02, 0.62, 0.36, 0.15, 0.9, 0.2, 0.6);
+    pon(P.out, 0.04, 1.0, 0.55, 0.24, 0.85, 0.0, 1.2);
+    P.dia.forEach(function (s, i) { s.position.set(-(0.08 + i * 0.075) * len, 0, 0); var sc = L * (0.11 - i * 0.015) * (0.85 + 0.3 * fk); s.scale.set(sc * 1.4, sc, 1); s.material.opacity = 0.9 - i * 0.15; });
+    var hs = L * (0.75 + 0.15 * fk); P.halo.position.set(L * 0.08, 0, 0); P.halo.scale.set(hs, hs, 1); P.halo.material.opacity = 0.75;
+    P.suelo.position.set(L * 0.05, -y0 + L * 0.01, 0); P.suelo.material.opacity = 0.75 + 0.2 * fk;
+    P.estela.position.set(-L * 0.02, -y0 + L * 0.012, 0); P.estela.scale.set(0.9 + 0.2 * fk, 1, 1); P.estela.material.opacity = 0.8;
+  }
+  function turbo(g, nivel, ms, on, lite) {
+    llama(g, !!on, ms, lite);
     var n = Math.max(0, Math.min(1, nivel || 0));
     g.traverse(function (o) {
       if (o.name === 'turboLuz' && o.material && o.material.emissive) { o.material.emissiveIntensity = 0.12 + 2.4 * n; if (o.material.emissive.setRGB) { if (n >= 1) o.material.emissive.setRGB(0.75, 1, 1); else o.material.emissive.set(CONEJO_OJO); } }

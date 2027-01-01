@@ -281,3 +281,9 @@ body.gp-tvfull-on .krb-mark { display: none; } /* (el logo de KRB Stage ya va ar
 #cr.gp-tvfull .cr-tv .cr-tvt .cr-tvv:empty { display: none; }
 #cr.gp-tvfull .cr-tv .cr-repe { top: 13vh; }
 #cr.gp-tvfull.gp-repe-on .cr-tv .cr-tvr .cr-tvob { margin-top: calc(16.875vw + 6.5vh); }
+
+/* La llama azul del turbo (Cote, 1 ene): a bordo de un auto con el turbo encendido, los bordes de la transmisión brillan
+   azul (la llama va detrás de la cámara), como en el celular del piloto. Sin «inset:» (Chrome antiguo) */
+#cr .cr-tv .cr-tvturbo { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; box-shadow: inset 0 0 6vh 1.5vh rgba(54, 140, 255, .75), inset 0 0 1.2vh .4vh rgba(143, 230, 255, .8); animation: crTvTurbo .16s ease-in-out infinite alternate; }
+#cr .cr-tv .cr-tvturbo[hidden] { display: none; }
+@keyframes crTvTurbo { from { opacity: .72; } to { opacity: 1; } }

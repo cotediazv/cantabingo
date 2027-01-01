@@ -837,6 +837,7 @@
       m.updateMatrix(); return m;
     }
     // la batería del público de un equipo, 0..1 (la misma lectura que la tele: llena o con el turbo encendido, 1)
+    function turboOn(h) { return !!(h && h.batOn); } // el turbo del público encendido ahora (la llama azul)
     function turboNivel(h) { return !h ? 0 : h.batOn ? 1 : Math.max(0, Math.min(1, (h.bat || 0) / 100)); } // bat: el % de la batería
     function setCol(car, col) { // el color del equipo: con el autito aprobado, el modelo de ese color (se arma una vez por color)
       if (!car.auto) { car.m.color.set(col); return; }
@@ -1216,7 +1217,7 @@
           var nx = cur + (tgt - cur) * ka; var vl = dt ? (nx - cur) / dt : 0; latS[q.horse] = nx;
           var yaw = Math.max(-4 * D2R, Math.min(4 * D2R, vl * 0.03));
           c.g.visible = true; setCol(c, h ? h.color : '#cccccc'); place(c, q.d / lapU, nx, yaw, 0);
-          if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, turboNivel(h), now); // el turbo del público, con la batería de su equipo
+          if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, turboNivel(h), now, turboOn(h), perf.lite || minOn); // el turbo del público, con la batería de su equipo (encendido: la llama azul)
           if (c.cur && AUTO && AUTO.ruedas) AUTO.ruedas(c.cur, q.d / lapU * TRACK_M / c.cur.userData.k); // las ruedas chicas giran con lo que avanza
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
@@ -1250,7 +1251,7 @@
           else place(c, q.f, q.lat != null ? q.lat * HW : q.off, q.yaw || 0, 0, ES || 1);
           var cfA = camFija || window.GP_CAM; var quiero = cfA && cfA.abordo != null ? q.horse === cfA.abordo : !lead || q.lead; // (pruebas: { abordo: n }, a bordo del auto n; el 0 es el rojo)
           if (quiero) { lead = c; leadQ = gp ? { horse: q.horse, f: gp.f, lat: gp.lateral / HW } : q; }
-          if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, q.lvl != null ? q.lvl : turboNivel(h), now);
+          if (c.cur && AUTO && AUTO.turbo) AUTO.turbo(c.cur, q.lvl != null ? q.lvl : turboNivel(h), now, q.tu != null ? !!q.tu : turboOn(h), perf.lite); // (encendido: la llama azul)
         });
         for (var u = used; u < rivals.length; u++) rivals[u].g.visible = false;
         var lp = new T.Vector3(); if (lead) { var le = lead.g.matrix.elements; lp.set(le[12], le[13], le[14]); } else { at(0, 0, 0); lp.set(tmp.x, tmp.y, tmp.z); }

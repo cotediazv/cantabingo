@@ -2,6 +2,17 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Las 500 Millas: la llama azul del turbo (1 ene, Cote; rama `claude/500-millas-turbo-azul`, sin publicar) — VIGENTE
+
+Pedido de Cote: «Lo único sí, que hay que agregarle a los autos ese color azul que le sale eh, cuando el público les carga el turbo.» y «recuerda que debe cambiar en la vista del GC, en la vista del tablero, que es la transmisión de la carrera en vivo.»
+
+- **Regla: mientras el turbo del público está encendido** (`batOn` de cada auto en el estado; los 3 s de `turboAuto`), el auto lleva el azul del tráiler: la llama azul pegada atrás (azul oscuro afuera, azul al medio, núcleo celeste casi blanco, que tiembla), el brillo azul que baña la cola, la luz azul en el asfalto bajo la cola y la estela azul por el suelo. Se apaga al terminar el turbo. Nada más del juego cambia (física, sobrepasos, choques, tiempos).
+- **Transmisión del tablero, todas las cámaras** (3D, `gp3d.js` → `GPAuto3D.turbo(auto, nivel, ms, encendido, liviano)` en `gp-auto3d.js`): sprites y planos aditivos con una textura de 64 x 64 compartida, sin luces (no cambia los shaders), sin el tono de cámara (`toneMapped: false`) para que el azul no se apague; se arma la primera vez que ese auto recibe el turbo, medido con la caja del auto (sirve con el GLB de la transmisión y con el autito de respaldo). La lista de la transmisión y la repetición de los choques llevan `tu` (el turbo encendido). En el modo liviano de la tele (o la vista mínima del celular), menos piezas. **A bordo** del auto con turbo (la llama queda detrás de la cámara): los bordes de la transmisión brillan azul (`.cr-tvturbo` en `gp-vivo.css`), como en el celular del piloto.
+- **GC de OBS y tele sin 3D** (2D, `gpTurboLlama` en `carrera-ui.js`, con la misma cámara de 50° del dibujo del auto): la llama desde la turbina hacia atrás, la luz en el asfalto y la estela; la llama va encima del auto cuando se ve la turbina y debajo cuando el auto viene de frente. Reemplaza, en Las 500 Millas, el punto naranjo del escape.
+- **Celular del piloto**: los rivales con turbo llevan la llama en su vista 3D; el propio ya tenía los bordes azules del turbo (sin cambios).
+- Las copias de prueba (`/gps`, `/gpp`, `/gpt`) se ven igual: `public/gpsim/gp-auto3d.js` queda igual al del vivo (la regla «el vivo usa los mismos archivos», `gp-vivo-nuevo.test.js`), pero su `gp3d.js` no pasa el turbo encendido, así que en `/gps` no sale la llama; `carrera-ui.js` de las copias no cambia. El resumen fijo del vivo (`gp-simulacion.vivos.json`) se puso al día con `GPS_RESUMEN=1`.
+- Prueba: `test/api/carrera-turbo-llama.test.js` (`batOn` mientras dura y apagado al terminar; la llama con three.js real en Node: aparece solo encendido, azul, aditiva, sin luces, hacia atrás desde la turbina, tiembla, se esconde y vuelve, menos piezas en liviano; las pantallas le pasan el turbo encendido).
+
 ## Las 500 Millas: la transmisión más fluida y lineal (28 dic, Cote por llamada; rama `claude/500-fluidez`, sin publicar) — VIGENTE
 
 Pedido de Cote: la transmisión en vivo «le gusta, pero la quiere un poco más fluida y más lineal. A ratos los autos se pegan "como unos caballazos extraños"».
