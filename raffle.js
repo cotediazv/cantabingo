@@ -302,9 +302,12 @@ module.exports = function raffle({ placeOf = () => '', app, db, save, requireAdm
     if (have) conf()[have] = 'ok';
     else { r.picked.push(name); conf()[name] = 'ok'; r.mode = 'rosco'; }
     r.llaves = (r.llaves || []).filter((n) => key(n) !== key(name)).concat(have || name); // el panel anuncia «Entró con el QR»
+    r.llaveAt = Date.now(); // (pickAt: si después se carga el rosko, ya están en el juego)
     r.declined = declined().filter((n) => key(n) !== key(name));
     save(); notify();
     return null;
   };
-  return { fresh, llave, game: () => gameOf(db.raffle) };
+  // Cuándo salieron los últimos sorteados (la tómbola o la inscripción): si después se cargó un rosko, ya están en el juego
+  const pickAt = () => { const r = db.raffle || {}; return Math.max((r.roll || {}).at || 0, (r.batch || {}).at || 0, (r.drawRoll || {}).at || 0, r.llaveAt || 0); };
+  return { fresh, llave, pickAt, game: () => gameOf(db.raffle) };
 };

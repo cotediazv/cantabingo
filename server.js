@@ -1256,6 +1256,8 @@ const connectedNames = () => {
 const llaveJuego = {};
 const llaveVigente = {};
 const llaveGen = {};
+const llaveLlena = {}; // llaveLlena[familia]() = true si el juego ya está cargado con todos sus participantes (la llave no suma a nadie)
+const LLAVE_LLENA = { celular: 'Ya están los 3 concursantes; espera el próximo juego', panel: 'Ya están los 3 elegidos' };
 const LLAVE_TXT = { rosco: 'El Rosko', desafio: '¿Quién quiere ser ganador?', festival: 'El Festival', objeto: 'El objeto más extraño', carrera: 'Las 500 Millas', despecho: 'Festival del Despecho', verdad: 'La Hora de la Verdad' };
 const llaveNombre = (fam) => (fam === 'rosco' && salaMx() ? 'La Corona de Frida' : LLAVE_TXT[fam]); // sala mexicana: La Corona de Frida (Cote, 1 ene)
 // El código de la llave del juego en curso (nuevo si empezó otra partida)
@@ -1263,7 +1265,7 @@ const llaveCode = (fam) => {
   db.llaves ||= {};
   const gen = llaveGen[fam] ? String(llaveGen[fam]()) : '';
   let k = db.llaves[fam];
-  if (!k || k.gen !== gen) { k = db.llaves[fam] = { code: crypto.randomBytes(6).toString('hex'), gen }; save(); }
+  if (!k || k.gen !== gen) { k = db.llaves[fam] = { code: crypto.randomBytes(6).toString('hex'), gen, ...(k ? { prev: k.code } : {}) }; save(); } // prev: el anterior, para explicar por qué ya no entra (3.ª revisión, 2 ene)
   return k;
 };
 // «📱 Inscribir a alguien con QR» (Cote, 1 ene: «Cosa que lo apriete y se le despliegue el QR en pantalla en grande. Para que
@@ -1275,6 +1277,7 @@ const llaveQrPub = () => {
   const q = db.llaveQr; if (!q || !LLAVE_TXT[q.fam]) return null;
   if (q.ok) return Date.now() - q.okAt < LLAVE_OK_MS ? { fam: q.fam, juego: llaveNombre(q.fam), ok: q.ok, okAt: q.okAt, place: placeOf(q.ok) } : null;
   if (llaveVigente[q.fam] && !llaveVigente[q.fam]()) return null; // el juego ya no está en curso (o Las 500 Millas ya corrió)
+  if (llaveLlena[q.fam] && llaveLlena[q.fam]()) return null; // El Rosko ya cargado con los 3 (3.ª revisión, 2 ene)
   const k = llaveCode(q.fam); if (k.code !== q.code) return null; // empezó otra partida: el QR viejo ya no vale
   return { fam: q.fam, juego: llaveNombre(q.fam), code: q.code, at: q.at };
 };
@@ -1282,6 +1285,7 @@ app.post('/api/llave/qr', requireAdmin, (req, res) => {
   const b = req.body || {}; const fam = String(b.juego || '');
   if (b.on === false || b.on === 0 || b.on === '0') { db.llaveQr = null; save(); aviso(); return res.json({ llaveQr: null }); }
   if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
+  if (llaveLlena[fam] && llaveLlena[fam]()) return fail(res, 409, LLAVE_LLENA.panel); // (3.ª revisión, 2 ene)
   if (!llaveJuego[fam]) return fail(res, 409, `${LLAVE_TXT[fam]} todavía no recibe participantes por QR`);
   if (llaveVigente[fam] && !llaveVigente[fam]()) return fail(res, 409, `${llaveNombre(fam)} no está en juego ahora`);
   db.llaveQr = { fam, code: llaveCode(fam).code, at: Date.now() }; save(); aviso();
@@ -1291,7 +1295,8 @@ app.get('/api/llave', requireAdmin, (req, res) => {
   const fam = String(req.query.juego || '');
   if (!LLAVE_TXT[fam]) return fail(res, 400, 'Juego desconocido');
   const k = llaveCode(fam);
-  res.json({ code: k.code, juego: fam, listo: !!llaveJuego[fam], vigente: fam === 'carrera' && llaveVigente[fam] ? !!llaveVigente[fam]() : true }); // Las 500 Millas: el QR, solo mientras se definen los pilotos (Cote, 27 dic)
+  const lleno = !!(llaveLlena[fam] && llaveLlena[fam]()); // El Rosko y La Corona ya cargados: sin QR, con el motivo (3.ª revisión, 2 ene)
+  res.json({ code: k.code, juego: fam, listo: !!llaveJuego[fam], vigente: lleno ? false : fam === 'carrera' && llaveVigente[fam] ? !!llaveVigente[fam]() : true, ...(lleno ? { lleno: LLAVE_LLENA.panel } : {}) }); // Las 500 Millas: el QR, solo mientras se definen los pilotos (Cote, 27 dic)
 });
 app.post('/api/llave', (req, res) => {
   const b = req.body || {};
@@ -1305,6 +1310,10 @@ app.post('/api/llave', (req, res) => {
   if (dq) { const err = carreraApi.dspLlave(dq[1], Number(dq[2]), token); if (err) return fail(res, 409, err); return res.json({ ok: true, juego: 'carrera', nombre: 'Las 500 Millas', name: pl.name }); }
   const fam = Object.keys(db.llaves || {}).find((f) => code && db.llaves[f].code === code);
   const k = fam && db.llaves[fam];
+  // juego ya cargado con todos (antes que «ya no vale»: el código cambia al cargar el rosko y el panel pudo mostrar el anterior
+  // unos segundos; 3.ª revisión, 2 ene)
+  const famLleno = fam || Object.keys(db.llaves || {}).find((f) => code && db.llaves[f].prev === code);
+  if (famLleno && llaveLlena[famLleno] && llaveLlena[famLleno]()) return fail(res, 409, LLAVE_LLENA.celular);
   if (!k || (llaveGen[fam] && String(llaveGen[fam]()) !== k.gen)) return fail(res, 410, 'Este código QR ya no vale: pídele al animador el nuevo');
   if (llaveVigente[fam] && !llaveVigente[fam]()) return fail(res, 409, `${LLAVE_TXT[fam]} no está en juego ahora`);
   if (!llaveJuego[fam]) return fail(res, 409, `${LLAVE_TXT[fam]} todavía no recibe participantes por QR`);
@@ -1329,6 +1338,10 @@ const vote = require('./vote.js')({ eventoNombre, placeOf, app, db, save, requir
 // Llave del QR del animador: El Rosko y ¿Quién quiere ser ganador? (sorteado y confirmado), El Festival y El objeto más
 // extraño (inscrito y dentro, sin sorteo)
 for (const g of ['rosco', 'desafio']) { llaveJuego[g] = ({ name }) => raffleApi.llave(name); llaveVigente[g] = () => raffleApi.game() === g; }
+// El Rosko y La Corona ya cargados con sus 3 concursantes (3.ª revisión, 2 ene: quien entraba con el QR veía «¡Estás dentro!» y no
+// quedaba jugando; en los primeros segundos, «Este código QR ya no vale»): la llave ya no suma a nadie. El panel no muestra el QR
+// (dice «Ya están los 3 elegidos») y el celular de quien lo escanee, «Ya están los 3 concursantes; espera el próximo juego».
+llaveLlena.rosco = () => { const t = raffleApi.pickAt(); return raffleApi.game() === 'rosco' && !!roscoRef && !!t && roscoRef.cargadoDesde(t); };
 // La llave cambia solo con otra partida (abrir o recargar el panel no la cambia: el QR sigue valiendo mientras alguien escribe
 // su nombre; abogado del diablo, 26 dic): El Rosko, al cambiar de juego, «Empezar de nuevo» el sorteo, crear o reiniciar el
 // rosko; ¿Quién quiere ser ganador?, al cambiar de juego, «Empezar de nuevo», empezar o terminar una partida

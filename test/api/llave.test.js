@@ -182,3 +182,32 @@ test('el aviso de rechazo de la llave no se borra solo en el celular', async () 
   assert.ok(app.includes("const close = () => { const el = document.getElementById('qrs-big'); if (el && el.dataset.u) el.remove(); };"));
   assert.ok(app.includes("el.id = 'qrs-big'; el.dataset.u = url();")); // el QR agrandado sí lleva data-u
 });
+
+test('llave en El Rosko ya cargado con los 3 (3.ª revisión, 2 ene): no dice «¡Estás dentro!» ni «ya no vale»: «Ya están los 3 concursantes; espera el próximo juego»', async () => {
+  await srv.admin.post('/api/raffle/open', { game: 'rosco' });
+  await srv.admin.post('/api/raffle/reset');
+  const ppl = []; for (const n of ['SARA', 'TITO', 'UMA', 'VERO']) ppl.push(await srv.join(sid, n, 'CARGADO'));
+  const conns = []; for (const p of ppl) { const c = srv.sse(`/api/sessions/${sid}/events?token=${p.token}`); await c.next(); conns.push(c); } // conectados (entran al sorteo)
+  await srv.admin.post('/api/raffle/signup', { on: true });
+  for (const p of ppl.slice(0, 3)) await srv.ok('POST', '/api/raffle/join', { sid, token: p.token });
+  await srv.admin.post('/api/raffle/signup', { on: false });
+  await srv.admin.post('/api/raffle/draw');
+  const viejo = await code('rosco'); // el QR que tenía el panel antes de cargar
+  assert.equal((await srv.admin.get('/api/llave?juego=rosco')).vigente, true, 'antes de cargar, el QR inscribe');
+  const r = await srv.ok('GET', '/api/raffle');
+  await new Promise((ok) => setTimeout(ok, (r.drawRoll ? r.drawRoll.ms : 0) + 100));
+  await srv.admin.post('/api/wheels', { players: r.picked, letters: 'ABCDE', seconds: 60 }); // «Cargar el juego»
+  const k = await srv.admin.get('/api/llave?juego=rosco');
+  assert.equal(k.vigente, false, 'el panel ya no ofrece el QR');
+  assert.equal(k.lleno, 'Ya están los 3 elegidos');
+  for (const c of [viejo, k.code]) {
+    const e = await usar(ppl[3], c);
+    assert.equal(e.status, 409, 'ni «¡Estás dentro!» (200) ni «ya no vale» (410)');
+    assert.equal(e.body.error, 'Ya están los 3 concursantes; espera el próximo juego');
+  }
+  assert.ok(!(await srv.ok('GET', '/api/raffle')).picked.includes('VERO CARGADO'));
+  assert.equal((await srv.admin.call('POST', '/api/llave/qr', { juego: 'rosco', on: true })).status, 409, 'tampoco el QR grande');
+  await srv.admin.post('/api/raffle/reset'); // otra partida: el QR vuelve
+  assert.equal((await srv.admin.get('/api/llave?juego=rosco')).vigente, true);
+  for (const c of conns) await c.close();
+});

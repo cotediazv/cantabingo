@@ -2,6 +2,22 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## El QR del animador con el juego ya cargado (3.ª revisión, 2 ene) — VIGENTE (rama `claude/minimo-dos`, sin publicar)
+
+- La tercera revisión (Duet, sobre `main` 6325b94f) encontró en La Corona y El Rosko que, con el juego ya cargado y los 3 ya
+  elegidos, quien entraba con el QR directo del panel veía «¡Estás dentro!» en el celular pero **no quedaba jugando** (la llave lo
+  sumaba al sorteo, no al rosko ya cargado); en los primeros segundos, además, le decía «Este código QR ya no vale» (el código
+  cambia al cargar el rosko y el panel seguía mostrando el anterior hasta 15 s).
+- Ahora, con el rosko (o La Corona) **cargado después del sorteo, con concursantes que siguen y sin ganador** (`cargadoDesde` en
+  `wheel.js`, `pickAt` en `raffle.js`, `llaveLlena.rosco` en `server.js`):
+  - el panel (plataforma y `/animador`) **no muestra el QR**: en su lugar, «🔑 Llave de emergencia · El Rosko» y **«Ya están los 3
+    elegidos: el QR vuelve en el próximo juego»** (`GET /api/llave` responde `vigente: false` y `lleno`); el código se pide cada
+    5 s (antes 15) y al cambiar de pantalla del panel. `/cc` no tenía ese QR chico (sigue igual);
+  - el celular de quien escanee el QR (el nuevo o el que quedó en pantalla) dice **«Ya están los 3 concursantes; espera el próximo
+    juego»** (409), nunca «¡Estás dentro!» ni «ya no vale»; el QR grande de los tres botones tampoco se abre.
+  - Con otra partida (sorteo nuevo), el QR vuelve. Antes de cargar el juego, el QR inscribe como siempre.
+- Prueba: `test/api/llave.test.js` (última prueba).
+
 ## Si faltan jugadores: tres botones (Cote, 1 ene; rama `claude/tres-botones`, sin publicar) — VIGENTE
 
 - Cote: «Tres botones. Hacer nuevo sorteo.» «Dos, inscribir a alguien con QR.» «Comenzar el juego así nomás.» Para todos los juegos con inscripción («Para todos»). En El Rosko y La Corona de Frida: con menos de 3 entre los que salieron y los inscritos que quedan; el verde carga el juego con los que hay (y los inscritos que quedan). En ¿Quién quiere ser ganador?, ver `docs/desafio.md`. Texto completo, palabras de Cote y detalle en `docs/animador.md`.

@@ -5661,3 +5661,5 @@ body.llave-qr-on img.qr { visibility: hidden; }
 /* «▶ Comenzar el juego con los que hay» deshabilitado (faltan participantes): gris también en el panel de la plataforma, como en
    /animador y /cc (antes quedaba verde oscuro y parecía activo) */
 button.paso.tres-go:disabled { background: #4a4752; border-color: #4a4752; color: rgba(255, 255, 255, .6); }
+/* El Rosko y La Corona ya cargados con los 3 (3.ª revisión, 2 ene): en lugar del QR del animador, el motivo */
+.qrs.qrs-lleno .qrs-txt span { color: #f4bf5a; font-weight: 800; }

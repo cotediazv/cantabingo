@@ -3880,6 +3880,7 @@ window.qrSala = (() => {
   // El QR es una llave (Cote, 26 dic): lleva a la sala con el código del juego en curso, que da el servidor; quien lo escanea
   // queda agregado directo al juego (sin sorteo). Si no se puede pedir el código, el QR lleva a la sala como antes.
   const codes = {}; let codeAt = 0;
+  const llenos = {}; // El Rosko y La Corona ya cargados con los 3: sin QR, con el motivo (3.ª revisión, 2 ene: «¡Estás dentro!» sin jugar)
   const famOf = (hash) => { const g = GAMES.find(([re]) => re.test(hash || '')); return g ? g[2] : ''; };
   // La dirección de la sala: la del público si se eligió una en el Centro de control; si no, la raíz de este mismo sitio
   // (no /animador: el QR del teléfono del animador lleva a la sala, no al ingreso del animador)
@@ -3901,7 +3902,7 @@ window.qrSala = (() => {
   // Lo pone (o lo vuelve a poner, si el panel se volvió a dibujar) al final del panel
   const mount = (box, game) => {
     let el = box.querySelector(':scope > #qrs');
-    if (el && el.dataset.g === game && el.dataset.u === url()) return el;
+    if (el && el.dataset.g === game && el.dataset.u === url() && !el.dataset.lleno) return el;
     if (el) el.remove();
     el = document.createElement('div'); el.id = 'qrs'; el.className = 'panel qrs'; el.dataset.g = game; el.dataset.u = url();
     el.innerHTML = small(game);
@@ -3919,18 +3920,26 @@ window.qrSala = (() => {
     const el = box && box.querySelector(':scope > #qrs');
     if (!game) { if (el) el.remove(); close(); return; }
     const fam = famOf(location.hash);
-    if (fam && (!(fam in codes) || Date.now() - codeAt > 15000)) { // el código del juego en curso (cambia con cada partida)
+    if (fam && (!(fam in codes) || Date.now() - codeAt > 5000)) { // (cada 5 s, antes 15: al cargar El Rosko, el QR viejo se iba tarde; 3.ª revisión, 2 ene) // el código del juego en curso (cambia con cada partida)
       codeAt = Date.now(); if (!(fam in codes)) codes[fam] = '';
-      api('GET', `/api/llave?juego=${fam}`).then((x) => { codes[fam] = x.vigente === false ? '' : x.code; }).catch(() => {});
+      api('GET', `/api/llave?juego=${fam}`).then((x) => { codes[fam] = x.vigente === false ? '' : x.code; llenos[fam] = x.lleno || ''; }).catch(() => {});
     }
     // «Llave de emergencia» (Cote, 27 dic: el QR lo dejó en la sala, no jugando): el QR de un juego sale solo con su código ya
     // recibido y en su momento (Las 500 Millas: mientras se definen los pilotos); nunca un QR sin llave que deja de público
+    if (fam && !codes[fam] && llenos[fam]) { // sin QR: el motivo, en el mismo lugar
+      close();
+      if (el && el.dataset.lleno === llenos[fam]) return;
+      if (el) el.remove();
+      const n = document.createElement('div'); n.id = 'qrs'; n.className = 'panel qrs qrs-lleno'; n.dataset.lleno = llenos[fam];
+      n.innerHTML = `<div class="qrs-txt"><small>🔑 Llave de emergencia · ${esc(game)}</small><span>${esc(llenos[fam])}: el QR vuelve en el próximo juego</span></div>`;
+      box.appendChild(n); return;
+    }
     if (fam && !codes[fam]) { if (el) el.remove(); close(); return; }
     const big = document.getElementById('qrs-big'); if (big && big.dataset.u !== url()) open(game);
     mount(box, game);
   };
   setInterval(sync, 700);
-  window.addEventListener('hashchange', () => { close(); setTimeout(sync, 50); });
+  window.addEventListener('hashchange', () => { close(); codeAt = 0; setTimeout(sync, 50); }); // (otra pantalla del panel: el código al día de inmediato)
   return { url, gameOf, small, open, close, mount, sync };
 })();
 

@@ -692,6 +692,9 @@ module.exports = function wheelGame({ placeOf = () => '', app, db, save, require
   // queda en El Rosko aunque se apriete otra cosa (pedido de Cote, tras sacarlo de pantalla sin querer con un botón del bingo)
   api.inPlay = () => Object.values(db.wheels).some((w) => (w.players && w.players.some(active) && winnerOf(w) < 0
     && (w.runningSince || w.players.some((c) => c.status.some((x) => x !== 'pending')))) || (!!w.frida && !!w.players && fridaTied(w).length > 1)); // La Corona de Frida: también durante la pregunta extra
+  // ¿Ya se cargó un rosko (o La Corona) después de t, con concursantes que siguen y sin ganador? (3.ª revisión, 2 ene: con el
+  // juego ya cargado, la llave del QR del animador sumaba a alguien al sorteo pero no al juego: «¡Estás dentro!» sin jugar)
+  api.cargadoDesde = (t) => Object.values(db.wheels).some((w) => w.created > t && w.players && w.players.length && w.players.some(active) && winnerOf(w) < 0);
   // La Corona de Frida en juego (para el aviso «¿Seguro que quieres salir del juego?» del menú)
   api.fridaEnJuego = () => Object.values(db.wheels).some((w) => !!w.frida && w.players && ((w.players.some(active) && winnerOf(w) < 0) || fridaTied(w).length > 1));
   // Borra roscos: todos, o solo los creados antes de cierta fecha. Corta sus conexiones y relojes.
