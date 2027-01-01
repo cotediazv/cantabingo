@@ -2245,7 +2245,7 @@ views.tablero = async () => {
         else stop = await views.bingoFull(); // bingo, o la portada si no hay nada en juego
         joinQr({ sorteo: 'tr', rueda: 'tr', show: 'br', enpie: 'br' }[show]);
         // Los conejos de KRB en la pantalla «Sala de juegos» y en las de los juegos, en los espacios libres (Cote, 27 dic)
-        if (window.krbConejos) { if (CONEJOS_EN.includes(show)) { window.krbConejos.on(); window.krbConejos.nueva(); } else window.krbConejos.off(); }
+        if (window.krbConejos) { if (CONEJOS_EN.includes(show) || (show === 'karaoke' && window.SALA_MX)) { window.krbConejos.on(); window.krbConejos.nueva(); } else window.krbConejos.off(); } // sala mexicana: también en el karaoke, los monitos de relleno (31 dic)
       }
       mark();
     } finally { busy = false; if (again) { again = false; apply(); } }

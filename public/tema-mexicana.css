@@ -113,3 +113,26 @@ html.mx.t2 #fb .fb-mx4 .fb-row > span.lam.last img { filter: drop-shadow(0 0 .5v
 html.mx #gc .gc-big-wrap > .gc-big, html.mx.t2 #fb .gc-big-wrap > .gc-big { background: var(--mx-papel) repeat-x 0 0 / auto 6vh, radial-gradient(120% 80% at 50% -10%, rgba(228, 0, 124, .35), transparent 70%) #2a0f2e; padding-top: 9vh; }
 html.mx.t2 #gc .gc-big-wrap > .gc-big, html.mx.t2 #fb .gc-big-wrap > .gc-big { border-left-color: #e4007c; }
 html.mx #gc .gc-big-count, html.mx #fb .gc-big-count { background: #ffb400; color: #2a0f2e; }
+
+/* ---------- Los seis juegos de la sala mexicana con su temática (Cote, 31 dic: «REVISEN TODOS LOS GC Y TABLERO DE LOS JUEGOS,
+   QUE TENGAN TODOS LA TEMATICA»): El objeto más extraño y el Festival del Despecho (#vf, #vg), El Rosko de Frida (#pw),
+   La Hora de la Verdad (#vf.vd-full, #vg) y Karaoke (#kf, #kg). Solo con la clase «mx». ---------- */
+/* Tablero: el título baja para no quedar bajo el papel picado de arriba */
+html.mx.t2 body.full #vf, html.mx.t2 body.full #kf { padding-top: 8.4vh; }
+html.mx.t2 body.full #pw { padding-top: 6.2vh; box-sizing: border-box; }
+/* Títulos de los juegos en letra de lotería, en cempasúchil */
+html.mx.t2 #vf .vf-top > b, html.mx.t2 #kf .kf-top > b, html.mx.t2 #pw .rv-head b, html.mx.t2 #pw .pw-title { font-family: var(--mx-titulo); font-weight: 400; color: #ffb400; letter-spacing: .02em; text-shadow: .35vh .35vh 0 #8a0045; }
+html.mx.t2 #vf .vf-top > span { background: #00a6a6; color: #fff; }
+/* GC de OBS: el zócalo en noche morada, con el papel picado colgando sobre él, como en la Lotería Enchilada */
+html.mx.t2 #vg .vg-bar, html.mx.t2 #kg .kg-bar { overflow: visible; }
+html.mx.t2 #vg .vg-bar::after, html.mx.t2 #kg .kg-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - .2vh); height: 5.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; transform: scaleY(-1); pointer-events: none; }
+html.mx.t2 #vg .vg-main, html.mx.t2 #kg .kg-now { background: linear-gradient(90deg, rgba(42, 15, 46, .97), rgba(61, 21, 68, .95)); }
+html.mx.t2 #vg .vg-side, html.mx.t2 #kg .kg-next { background: #3d1544; }
+html.mx.t2 #vg .vg-tag, html.mx.t2 #kg .kg-tag { background: #e4007c; }
+html.mx.t2 #vg .vg-tag b, html.mx.t2 #kg .kg-tag b { font-family: var(--mx-titulo); font-weight: 400; }
+/* El Rosko de Frida en OBS: la tarjeta de la pregunta con papel picado arriba */
+html.mx.t2 body.obs .obs-question { background: var(--mx-papel) repeat-x 0 0 / auto 4.6vh, linear-gradient(180deg, #3d1544, #2a0f2e); padding-top: 8vh; }
+/* lo que va sobre el zócalo sube un poco, para que el papel picado no lo tape */
+html.mx.t2 #vg .vg-qr, html.mx.t2 #vg .vg-list, html.mx.t2 #vg .vk-card { bottom: 29vh; }
+html.mx.t2 #kg .kg-qr { bottom: 30vh; }
+html.mx.t2 body.full .join-qr.tr { top: 7vh; }

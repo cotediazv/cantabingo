@@ -29,7 +29,7 @@ const SIGNUP_MS = 90000; // El objeto más extraño: la inscripción dura 90 seg
 // public/despecho-canciones.js. Sin la variante, El Festival queda igual.
 const DESPECHO = require('./public/despecho-canciones.js');
 
-module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, venue, notify, festejo = () => {} }) {
+module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', app, db, save, requireAdmin, fail, setStage, findPlayer, venue, notify, festejo = () => {}, salaMx = () => false }) {
   const DRAW_STEP_MS = 1300; // la tómbola del sorteo de participantes: uno cada 1,3 s
   // Mientras gira la tómbola en pantalla no se sube a nadie (simulación del 26 nov: el botón verde se podía apretar y cortaba el sorteo)
   const rollingNow = (s) => !!(s.drawRoll && Date.now() - s.drawRoll.at < s.drawRoll.ms - 300);
@@ -65,8 +65,11 @@ module.exports = function vote({ eventoNombre = () => '', placeOf = () => '', ap
   };
   const finalists = () => (v().final ? v().players.filter((p) => v().final.ids.includes(p.id)).map((p) => ({ id: p.id, no: no(p), name: p.name, place: placeOf(p.name), thing: p.thing || '' })) : []);
 
+  // Sala mexicana (Cote, 31 dic: «ES FESTIVAL DEL DESPECHO»): ahí el concurso de karaoke es siempre el Festival del Despecho,
+  // nunca «El Festival de Frida», entre por donde entre (Manual, sorteo, votación, «Nuevo concurso» o un enlace viejo)
+  const mxDespecho = (s) => { if (s && s.mode === 'karaoke' && s.variante !== 'despecho' && salaMx()) { s.variante = 'despecho'; s.title = DESPECHO.NOMBRE; } return s; };
   const pub = () => {
-    const s = v();
+    const s = mxDespecho(v());
     const open = by(s.open);
     const last = by(s.last);
     return {

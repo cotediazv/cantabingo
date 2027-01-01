@@ -91,3 +91,50 @@ test('sala mexicana: en vez de los conejos de KRB, los monitos que quedaron fuer
   assert.match(read('public/styles.css'), /\.kcj\.kcj-mx\.kcj-espejo img \{ transform: scaleX\(-1\); \}/);
   assert.match(read('public/pv.html'), /\.kcj-mx\.kcj-espejo img \{ -webkit-transform: scaleX\(-1\); transform: scaleX\(-1\); \}/);
 });
+
+test('sala mexicana: el Festival es siempre el «Festival del Despecho» (Cote, 31 dic: «ES FESTIVAL DEL DESPECHO»), nunca «Festival de Frida»', async () => {
+  const srv = await startServer();
+  try {
+    const p = await srv.admin.post('/api/projects', { name: 'Tarde de juegos', theme: 'frida', count: 30, format: 'numbers', values: 75, headers: 'BINGO', freeCenter: false, startNumber: 1 });
+    const s = await srv.admin.post(`/api/projects/${p.id}/session`, { name: p.name, theme: 'frida', patterns: ['linea'], tematica: 'mexicana' });
+    const ana = await srv.join(s.id, 'Ana', 'Pérez');
+    const sinFrida = async (donde) => {
+      for (const u of ['/api/vote', '/api/carton', `/api/sessions/${s.id}/state`, '/api/gamedraw', '/api/stage']) {
+        const txt = JSON.stringify(await srv.admin.get(u));
+        assert.doesNotMatch(txt, /Festival de (Frida|Mercado|Tobalaba)/, `${donde}: ${u}`);
+      }
+      assert.doesNotMatch(JSON.stringify(await srv.admin.get('/api/vote/host')), /Festival de (Frida|Mercado|Tobalaba)/, `${donde}: /api/vote/host`);
+    };
+    await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+    await srv.admin.post('/api/gamedraw/free', { game: 'despecho' });
+    await srv.admin.post('/api/vote/host', { action: 'signup', on: true });
+    await srv.ok('POST', '/api/vote/join', { sid: s.id, token: ana.token, song: 'Rata de dos patas', artist: 'Paquita la del Barrio' });
+    assert.equal((await srv.admin.get('/api/vote')).title, 'Festival del Despecho');
+    assert.equal((await srv.admin.get('/api/carton')).title, 'Festival del Despecho');
+    await sinFrida('jugando');
+    // aunque el concurso de karaoke se arme por otro camino (el panel de siempre, un enlace viejo), en la sala mexicana es el Despecho
+    await srv.admin.post('/api/vote/host', { action: 'reset' });
+    await srv.admin.post('/api/vote/host', { action: 'mode', mode: 'karaoke' });
+    const v = await srv.admin.get('/api/vote');
+    assert.equal(v.title, 'Festival del Despecho');
+    assert.equal(v.variante, 'despecho');
+    await sinFrida('nuevo concurso');
+    // y El Rosko de Frida se llama así también en el cartón del GC
+    await srv.admin.post('/api/gamedraw/free', { game: 'roskofrida' });
+    await srv.admin.post('/api/wheels', { frida: true, players: ['ana', 'beto'], seconds: 60 });
+    assert.equal((await srv.admin.get('/api/carton')).title, 'El Rosko de Frida');
+  } finally { await srv.stop(); }
+});
+
+test('sala normal: El Festival de siempre, con el nombre del local (sin cambios)', async () => {
+  const srv = await startServer();
+  try {
+    const p = await srv.admin.post('/api/projects', { name: 'Tarde de juegos', theme: 'frida', count: 30, format: 'numbers', values: 75, headers: 'BINGO', freeCenter: false, startNumber: 1 });
+    await srv.admin.post(`/api/projects/${p.id}/session`, { name: p.name, theme: 'frida', patterns: ['linea'] });
+    await srv.admin.post('/api/gamedraw/mode', { how: 'manual' });
+    await srv.admin.post('/api/gamedraw/free', { game: 'festival' });
+    const v = await srv.admin.get('/api/vote');
+    assert.equal(v.title, 'El Festival de Frida');
+    assert.equal(v.variante, undefined);
+  } finally { await srv.stop(); }
+});
