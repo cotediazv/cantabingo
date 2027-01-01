@@ -2,6 +2,37 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Revisión de la noche, etapa por etapa (Cote, 2 ene) — VIGENTE (rama `claude/revision-noche`, sin publicar)
+
+Cote: «Una vez que se publique todo, debes hacer una revision, etapa por etapa tanto en el tablero, como en el gc, celular del
+animador y celular del publico…. Todo debe tener coherencia… ponle sonidos a lo que creas que falte» y «Corrije errores de diseño,
+porte de palabras». Recorrido con la sala simulada (temática mexicana, Frida) y las cuatro pantallas a la vez (más `/cc`): los seis
+juegos de la sala mexicana, El Rosko y Las 500 Millas. Solo arreglos, coherencia y sonidos; nada de diseño nuevo.
+- **Tómbola de los inscritos en el GC, abajo** (como el tequilazo y los concursantes: «ya no más sobre las cabezas»): La Corona,
+  El Rosko, El objeto, el Festival, La Hora de la Verdad y Las 500 Millas. En el GC va en el lugar de la franja (`window.vrAbajo`
+  en `vote-ui.js`), con el título arriba y los nombres en una fila, enteros (se achican). El tablero sigue con la tarjeta al centro.
+- **Inscritos en el GC en dos columnas desde 5** (solo los nombres), para que la lista quede baja, sobre la franja.
+- **Al terminar, el GC pasa a la sala de juegos** también en El objeto, el Festival y La Hora de la Verdad (15 s después del
+  ganador; si hay tequilazo, cuando termina de mostrarse).
+- **La Corona en el celular del animador**: las cuatro alternativas a la vista sobre los botones de abajo (nombre y pregunta más
+  compactos, sin repetir la respuesta: la correcta ya va con borde verde). Arriba de la pregunta decía «undefined · Fácil»: ahora
+  «Vida y obra de Frida Kahlo» o «Cultura de México».
+- **Letras**: el aviso «Se le acabó el tiempo a…» del tablero de El Rosko, más grande; la pregunta de La Hora de la Verdad en el GC,
+  en hasta dos líneas a 3 vh (antes unos 20 px); la gran final del tablero (El objeto y el Festival) con los dos nombres enteros
+  (antes cortados a los lados); la gran final del GC medida contra la franja; el ganador del tequilazo en el GC con «Votó en las N
+  votaciones» entero; el título del juego en el celular del animador ya no queda bajo «⋯ Opciones».
+- **La figura de la Lotería no tapa el juego**: si sale una carta mientras se ve «La figura de esta lotería», la figura se va (en
+  el GC esperaba a la cortina y tapaba la carta que caía).
+- **El ganador grande de El Rosko y La Corona en el GC** (6 s): sin los logos de arriba encima de la tarjeta.
+- **Las 500 Millas**: la tarjeta del ganador del público en el GC iba fija abajo, debajo de la pista (nombre cortado); ahora va
+  abajo y al centro del recuadro de la cámara, como las otras franjas.
+- **Sonidos nuevos** (sistema `sfx`, en el tablero y en el GC, una vez por pantalla, nada con `?mudo=1`): La Corona, el fallo y el
+  «pasa» también en el GC y un «ta-dá» al completar las cinco letras; la Lotería, la moneda con cada carta en el tablero (el GC ya
+  tiene la suya) y la fanfarria al salir «¡Lotería!»; El objeto y el Festival, la campanita al cerrar antes la inscripción o la
+  votación y al terminar la canción; La Hora de la Verdad, el reloj suave de la inscripción, la campanita de cada pregunta y un golpe
+  al abrir la votación y en el empate.
+- Prueba: `test/api/revision-noche.test.js` (con navegador: la tómbola del GC abajo y la del tablero al centro).
+
 ## Revisión en vivo sobre la cámara (Cote, 2 ene) — VIGENTE (rama `claude/mx-inicio-corona`)
 
 1. **Inicio del GC con la sala mexicana** (Cote: «¿Y no debería ya estar así?»; «Sí, pues se supone que eso es lo que te había
