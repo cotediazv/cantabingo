@@ -5611,3 +5611,17 @@ body.rk-wingrande #venue-mark { display: none !important; }
 /* Celular del animador (revisión de la noche): «⋯ Opciones» (fijo arriba a la derecha) tapaba el final del título del juego
    («FESTIVAL DEL DES…»); el título deja ese espacio libre y, si no cabe, pasa a la línea de abajo */
 body.anim #app .panel > h1:first-child { padding-right: 112px; }
+/* La Corona de Frida en el celular del animador (revisión de la noche, 2 ene): las cuatro alternativas quedaban debajo de los
+   botones fijos de abajo (había que bajar la pantalla para tocar la que eligió el concursante). Con la pregunta en curso, el
+   nombre y la pregunta van más compactos y no se repite la respuesta (la alternativa correcta ya va con borde verde), así las
+   cuatro se ven en los 2/3 de arriba, como pidió Cote (25 nov: «todo lo necesario en los 2/3 de arriba») */
+body.anim #rosco-ctl.con-alts .w-who { padding: 6px 10px; }
+body.anim #rosco-ctl.con-alts .w-who b { font-size: 1.3rem; }
+body.anim #rosco-ctl.con-alts .w-qtext { font-size: 1.15rem; line-height: 1.25; }
+body.anim #rosco-ctl.con-alts .w-answer { display: none; }
+body.anim #rosco-ctl.con-alts .w-alts { margin: 6px 0; }
+body.anim #rosco-ctl.con-alts .w-alts button { min-height: 44px; padding: 6px 10px; font-size: 16px; }
+/* Las 500 Millas, GC del ganador del público (revisión de la noche, 2 ene): la tarjeta iba fija abajo a la izquierda y quedaba
+   debajo de la pista del GC (el nombre cortado por la pista); ahora va donde van las otras franjas del juego, abajo y al centro
+   del recuadro de la cámara, sobre la pista */
+#crg .crg-low .gps8 { position: relative; left: auto; bottom: auto; width: -webkit-fit-content; width: fit-content; max-width: 100%; margin: 0 auto; }

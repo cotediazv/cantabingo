@@ -266,13 +266,19 @@
   views.verdadGC = async () => {
     document.body.classList.add('obs', 'gc-screen');
     app.innerHTML = '<div id="vg"></div><div id="vg-win"></div>';
-    let heard = false; const snd = vdSonidos();
+    let heard = false; const snd = vdSonidos(); let finT = null;
     const FIT = '.vg-main > b, .vg-side > b, .vd-fit';
     const stop = follow((st, roll, win) => {
       const box = $('#vg');
       if (!box) return;
       if (win && !heard) { sfx.played.push('win'); sfx.play('win'); } // la fanfarria del tablero también en el GC (Cote, 1 ene)
       heard = win; snd.paint(st);
+      // Al terminar, el GC pasa a la sala de juegos (Cote, 2 ene: «al terminar un juego, tiene que mantenerse el GC y cambiar a la
+      // sala de juegos»; revisión de la noche): 15 s después de conocerse a la persona más creída, como la Lotería
+      clearTimeout(finT);
+      const res = st.vote && st.vote.result;
+      if (!res) document.body.classList.remove('si-fin');
+      else finT = setTimeout(() => { if ($('#vg') && window.gcSalaFin) window.gcSalaFin($('#vg')); }, Math.max(0, res.at + 15000 - st.now) + 300);
       $('#vg-win').innerHTML = '';
       const s = sceneOf(st);
       const sub = s.q || s.sub || '';
@@ -286,6 +292,6 @@
       box.innerHTML = html;
       if (window.t2 && window.t2()) { fitAll(box, FIT); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if ($('#vg') === box) fitAll(box, FIT); }); } // los nombres enteros, también con las letras mexicanas
     });
-    return () => { stop(); snd.stop(); document.body.classList.remove('obs', 'gc-screen'); };
+    return () => { stop(); snd.stop(); clearTimeout(finT); document.body.classList.remove('obs', 'gc-screen'); };
   };
 })();

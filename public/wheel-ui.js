@@ -234,6 +234,7 @@
         const alts = st.runningSince && st.crowd && !st.extra ? st.crowd.options : null;
         const akey = alts ? `${st.crowd.key}|${alts.join('|')}|${q.a || ''}` : '';
         $('#w-alts').hidden = !alts;
+        $('#rosco-ctl').classList.toggle('con-alts', !!alts); // celular del animador: las cuatro alternativas a la vista sobre los botones (styles.css)
         if ($('#w-alts').dataset.k !== akey) {
           $('#w-alts').dataset.k = akey;
           $('#w-alts').innerHTML = alts ? `<small>Toca la alternativa que eligió</small><div>${alts.map((o, i) => `<button type="button" class="${o === q.a ? 'w-alt-ok' : ''}" data-pick="${i}" data-good="${o === q.a ? 1 : 0}"><b>${'ABCD'[i] || i + 1}</b>${esc(o)}</button>`).join('')}</div>` : '';

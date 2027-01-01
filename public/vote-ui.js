@@ -502,8 +502,18 @@
     const fitDuel = () => { const d = $('#vg .vg-main > b.vg-duel'); const bar = d && d.closest('.vg-bar'); window.fitDuelEl(d, bar ? () => bar.clientHeight * 0.9 : null); };
     const fitGC = () => { if (window.t2 && window.t2()) document.querySelectorAll('#vg .vg-main > b:not(.vg-duel), #vg .vg-main > span, #vg .vg-side > b').forEach((el) => window.fitOneLine(el)); fitDuel(); };
     const snd = votoSonidos('#vg'); // los mismos sonidos del tablero (Cote, 1 ene)
+    let finT = null;
     const stop = follow((st, celebrating, first) => {
       snd.paint(st, first);
+      // Al terminar el concurso, el GC pasa a la sala de juegos (Cote, 2 ene: «Y al terminar un juego, tiene que mantenerse el GC y
+      // cambiar a la sala de juegos»; revisión de la noche: El objeto y el Festival se quedaban con la franja del ganador): 15 s
+      // después del ganador, como la Lotería; si hay tequilazo, cuando termina de mostrarse. Si después se sortea el tequilazo,
+      // la franja vuelve sola (se redibuja) y al terminar pasa otra vez a la sala.
+      clearTimeout(finT);
+      if (st.phase !== 'winner') document.body.classList.remove('si-fin');
+      const finAt = st.phase === 'winner' && st.winAt ? Math.max(st.winAt + 15000, st.trago ? st.trago.at + st.trago.ms + 20000 : 0) : 0;
+      const aSala = () => { if (!$('#vg') || !window.gcSalaFin) return; if (document.body.classList.contains('vtg-on')) { finT = setTimeout(aSala, 1000); return; } window.gcSalaFin($('#vg')); }; // con el tequilazo todavía en pantalla, espera
+      if (finAt) finT = setTimeout(aSala, Math.max(0, finAt - st.now) + 700);
       const box = $('#vg');
       if (!box) return;
       $('#vg-win').innerHTML = celebrating ? winHTML(st) : '';
@@ -526,7 +536,7 @@
       box.className = `th-${st.venue}`;
       swap = setTimeout(() => { if ($('#vg')) { $('#vg').innerHTML = html; $('#vg').className = `th-${st.venue} ${html ? 'on' : ''}`; fitGC(); whenFonts(fitGC); } }, box.innerHTML ? 650 : 0);
     });
-    return () => { stop(); snd.stop(); clearTimeout(swap); document.body.classList.remove('obs', 'gc-screen'); };
+    return () => { stop(); snd.stop(); clearTimeout(swap); clearTimeout(finT); document.body.classList.remove('obs', 'gc-screen'); };
   };
 
   // Tablero del DJ: lo mismo a pantalla completa, con la lista de participantes al costado

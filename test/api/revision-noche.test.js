@@ -86,6 +86,18 @@ test('La Corona: el panel dice de qué es la pregunta (antes «undefined · Fác
   assert.match(read('public/tema-juegos.css'), /html\.t2 #vg \.vg-list:has\(> div:nth-child\(6\)\) \{ display: grid; grid-template-columns: repeat\(2, auto\);/);
 });
 
+test('al terminar, el GC pasa a la sala de juegos también en El objeto, el Festival y La Hora de la Verdad; Las 500 Millas: el ganador del público sobre la pista; La Corona: alternativas a la vista en el celular del animador', () => {
+  const vu = read('public/vote-ui.js');
+  assert.match(vu, /const finAt = st\.phase === 'winner' && st\.winAt \? Math\.max\(st\.winAt \+ 15000, st\.trago \? st\.trago\.at \+ st\.trago\.ms \+ 20000 : 0\) : 0;/);
+  assert.match(vu, /window\.gcSalaFin\(\$\('#vg'\)\); \};/);
+  const vd = read('public/verdad-ui.js');
+  assert.match(vd, /else finT = setTimeout\(\(\) => \{ if \(\$\('#vg'\) && window\.gcSalaFin\) window\.gcSalaFin\(\$\('#vg'\)\); \}, Math\.max\(0, res\.at \+ 15000 - st\.now\) \+ 300\);/);
+  const css = read('public/styles.css');
+  assert.match(css, /#crg \.crg-low \.gps8 \{ position: relative; left: auto; bottom: auto;/);
+  assert.match(css, /body\.anim #rosco-ctl\.con-alts \.w-answer \{ display: none; \}/);
+  assert.match(read('public/wheel-ui.js'), /\$\('#rosco-ctl'\)\.classList\.toggle\('con-alts', !!alts\);/);
+});
+
 test('con navegador: la tómbola del concurso en el GC queda abajo y la del tablero al centro', async (t) => {
   const br = await lanzar();
   if (!br) { t.skip('sin navegador'); return; }
