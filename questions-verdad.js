@@ -1,6 +1,6 @@
 // «La Hora de la Verdad» (sala mexicana de los sábados en Frida Kahlo; Cote, 31 dic: «El juego de escrúpulos que se llame
 // La Hora De La Verdad»): dilemas picantes, como el juego de mesa Escrúpulos, para adultos y picarones sin ser groseros ni
-// explícitos. El animador le hace 2 o 3 a la persona sorteada y el público vota en el celular si le cree o no le cree.
+// explícitos. El animador le hace una a cada persona que sube y, al final, el público vota a quién le cree más (1 ene).
 // Para cambiar o agregar preguntas basta con editar esta lista (una por línea).
 const RAW = `
 Tu ex te escribe a las 3 de la mañana: «¿Estás despierto?». ¿Contestas?

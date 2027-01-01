@@ -2,7 +2,8 @@
 // de /gps, con su resumen fijo); este módulo aparte hace jugar a las mismas personas virtuales (db.sim.bots):
 //   - Festival del Despecho: algunas se inscriben escribiendo una canción de despecho (de los ejemplos de
 //     public/despecho-canciones.js). Las notas del 1 al 10 y la final las sigue votando simulador.js.
-//   - La Hora de la Verdad: algunas se inscriben y todas votan «Le creo» o «No le creo».
+//   - La Hora de la Verdad: algunas se inscriben y, al final, todas votan por la persona del escenario a la que más le creen
+//     (Cote, 1 ene; antes «Le creo» o «No le creo» por cada una).
 // La Corona de Frida no necesita nada aparte: la Trivia del Rosko la contesta simulador.js como en El Rosko.
 module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
   const EJ = require('./public/despecho-canciones.js').LISTA;
@@ -16,7 +17,7 @@ module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
   const timers = new Set();
   const later = (ms, fn) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
   const delay = (b, lo, hi) => rnd(lo, hi) * 1000 * (b.speed || 1);
-  let faith = { key: '', p: 0.5 }; // cuánto le cree la sala a la persona del escenario (una vez por votación)
+  let faith = { key: '', w: [] }; // a quién le cree más la sala (pesos por persona, una vez por votación)
 
   const tick = () => {
     const m = db.sim;
@@ -34,19 +35,22 @@ module.exports = function simuladorMx({ db, port, listaLargo = 30 }) {
     const vd = db.verdad;
     if (stage === 'verdad' && vd) {
       if (vd.signup && Date.now() < vd.signupUntil) {
-        for (const b of bots) {
-          if (!once(`vdjoin:${vd.gen}:${b.token}`) || !chance(0.06)) continue;
+        // al menos 3 se inscriben (suben 3: «Si son tres personas, y son tres preguntas»; Cote, 1 ene) y más o menos 1 de cada 16
+        bots.forEach((b, k) => {
+          if (!once(`vdjoin:${vd.gen}:${b.token}`) || !(k < 3 || chance(0.06))) return;
           later(delay(b, 3, 30), () => post('/api/verdad/join', { sid, token: b.token }));
-        }
+        });
       }
-      const c = vd.cur;
-      if (c && c.open) {
-        const key = `${vd.gen}:${c.id}:${c.round || 0}`;
-        if (faith.key !== key) faith = { key, p: rnd(0.35, 0.75) };
-        const who = (vd.players || []).find((p) => p.id === c.id);
+      // La votación del final (Cote, 1 ene): cada una vota por la persona del escenario a la que más le cree
+      const vt = vd.vote;
+      if (vt && vt.open && (vt.among || []).length) {
+        const key = `${vd.gen}:${vt.round || 1}`;
+        if (faith.key !== key) faith = { key, w: vt.among.map(() => rnd(0.5, 1.5)) }; // a quién le cree más la sala (una vez por votación)
+        const enEsc = new Set((vd.players || []).map((p) => p.by)); // las personas del escenario no votan
+        const pick = () => { let r = Math.random() * faith.w.reduce((a, x) => a + x, 0); for (let k = 0; k < faith.w.length; k++) { r -= faith.w[k]; if (r <= 0) return vt.among[k]; } return vt.among[vt.among.length - 1]; };
         for (const b of bots) {
-          if (!who || who.by === b.token || !chance(b.active || 0.9) || !once(`vdvoto:${key}:${b.token}`)) continue;
-          later(delay(b, 1, 10), () => post('/api/verdad/vote', { sid, token: b.token, value: chance(faith.p) ? 'si' : 'no' }));
+          if (enEsc.has(b.token) || !chance(b.active || 0.9) || !once(`vdvoto:${key}:${b.token}`)) continue;
+          later(delay(b, 1, 10), () => post('/api/verdad/vote', { sid, token: b.token, value: pick() }));
         }
       }
     }

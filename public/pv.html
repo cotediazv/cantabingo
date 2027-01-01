@@ -1123,26 +1123,30 @@
     every(stageTimers, 500, function () { if (st) paint(); });
   }
   // La Hora de la Verdad (sala mexicana de Frida; Cote, 31 dic): quién está en el escenario, la pregunta picante, la votación
-  // «Le creo» / «No le creo» y el resultado. Misma información que el tablero, en la versión liviana.
+  // y el resultado. Desde el 1 ene (Cote: «Si son tres personas, y son tres preguntas, hay que hacer una pregunta por persona.
+  // Y al final, las personas tienen que votar por el que le creen.»): una pregunta para cada persona y, al final, una sola
+  // votación con los nombres. Misma información que el tablero, en la versión liviana.
   function sVerdad() {
     var last = ''; var st = null;
+    function rowsOf(list, won) { var o = '<ol class="rows" style="margin:2rem 3rem 0">'; for (var k = 0; k < list.length; k++) o += '<li class="fit' + (won && list[k].id !== won ? ' off' : k === 0 && won ? ' top' : '') + '"><em>' + (k + 1) + '</em>' + h(list[k].name) + (list[k].n != null ? '<i>' + list[k].n + (list[k].n === 1 ? ' voto' : ' votos') + '</i>' : '') + (list[k].place ? '<small class="cplace">' + h(list[k].place) + '</small>' : '') + '</li>'; return o + '</ol>'; }
     function paint() {
-      var s = st; var c = s.cur; var k;
+      var s = st; var c = s.cur; var v = s.vote; var k;
       var rolling = s.drawRoll && (s.now - s.drawRoll.at) + (new Date().getTime() - s.got) < s.drawRoll.ms;
       var left = s.clockUntil ? Math.max(0, Math.ceil((s.clockUntil - s.now - (new Date().getTime() - s.got)) / 1000)) : 0;
       var sig = JSON.stringify([s.rev, rolling, left]);
       if (sig === last) return;
       last = sig;
+      var up = s.drawn; if (!up && s.phase === 'insc' && !s.signup && !s.overflow && s.players.length) { up = []; for (k = 0; k < s.players.length; k++) up.push(s.players[k].name); }
       var o = '<div class="abs g-title fit">La Hora de la Verdad</div><div class="abs v-body" style="top:16rem">';
       if (rolling) o += '<b class="big fit" style="display:block;margin-top:3rem">' + se('🎲') + ' Sorteo</b><div class="mid" style="margin-top:2rem">¿Quién sube al escenario?</div>';
-      else if (c && c.result) o += '<div class="mid gold" style="margin-top:2rem">' + (c.result.gana ? '¡Le creen! Gana el premio' : 'No le creen') + '</div><b class="big fit" style="display:block;margin-top:2rem">' + h(c.name) + '</b><div class="mid" style="margin-top:2rem">Le creo: ' + c.result.creen + ' · No le creo: ' + c.result.no + '</div>';
-      else if (c && c.open) o += '<div class="mid gold">' + h(c.name) + (c.place ? '<small class="cplace">' + h(c.place) + '</small>' : '') + '</div><b class="big fit" style="display:block;margin-top:3rem">¿Le crees?</b><div class="mid gold" style="margin-top:2rem">Vota en tu celular: Le creo o No le creo</div>';
-      else if (c && c.tie) o += '<div class="mid gold">' + h(c.name) + '</div><b class="big fit" style="display:block;margin-top:3rem">¡Empate!</b><div class="mid" style="margin-top:2rem">Votamos de nuevo</div>';
-      else if (c) o += '<div class="mid gold">' + h(c.name) + (c.place ? '<small class="cplace">' + h(c.place) + '</small>' : '') + '</div><div class="mid" style="margin-top:1.2rem">Pregunta ' + c.asked + ' de ' + c.max + '</div><b class="mid" style="display:block;font-size:3.8rem;line-height:1.15;margin:1.4rem 3rem">' + h(c.q) + '</b>';
-      else if (s.phase === 'fin') o += '<div class="mid gold" style="margin-top:3rem">' + (s.winners.length ? 'Ganaron el premio' : 'Nadie ganó el premio') + '</div>' + (s.winners.length ? '<b class="big fit" style="display:block;margin-top:2rem">' + h(s.winners.join(' · ')) + '</b>' : '');
+      else if (v && v.result) o += '<div class="mid gold" style="margin-top:2rem">¡Le creen más! Gana el premio</div>' + rowsOf(v.result.rows, v.result.id);
+      else if (v && v.open) o += '<b class="big fit" style="display:block;margin-top:2rem">¿A quién le crees más?</b><div class="mid gold" style="margin-top:1.4rem">Vota en tu celular</div>' + rowsOf(v.among, '');
+      else if (v && v.tie) o += '<b class="big fit" style="display:block;margin-top:2rem">¡Empate!</b><div class="mid gold" style="margin-top:1.4rem">Votamos de nuevo</div>' + rowsOf(v.tie.rows, '');
+      else if (c) o += '<div class="mid gold">' + h(c.name) + (c.place ? '<small class="cplace">' + h(c.place) + '</small>' : '') + '</div><div class="mid" style="margin-top:1.2rem">Pregunta ' + c.num + ' de ' + c.of + '</div><b class="mid" style="display:block;font-size:3.8rem;line-height:1.15;margin:1.4rem 3rem">' + h(c.q) + '</b>';
+      else if (s.phase === 'fin') o += '<div class="mid gold" style="margin-top:3rem">' + (s.winners.length ? 'Ganó el premio' : 'Nadie ganó el premio') + '</div>' + (s.winners.length ? '<b class="big fit" style="display:block;margin-top:2rem">' + h(s.winners.join(' · ')) + '</b>' : '');
       else if (s.signup) o += '<b class="big fit" style="display:block;margin-top:3rem">¿Te atreves a decir la verdad?</b><div class="mid gold" style="margin-top:2rem">Inscríbete desde tu celular · ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + '</div>';
-      else if (s.drawn) { o += '<div class="mid gold" style="margin-top:2rem">' + (s.drawn.length > 1 ? '¡Ellos suben al escenario!' : '¡Sube al escenario!') + '</div><ol class="rows" style="margin-top:2rem">'; for (k = 0; k < s.drawn.length; k++) o += '<li><em>' + (k + 1) + '</em>' + h(s.drawn[k]) + '</li>'; o += '</ol>'; }
-      else o += '<b class="big fit" style="display:block;margin-top:3rem">Preguntas picantes</b><div class="mid" style="margin-top:2rem">Tú decides en tu celular: Le creo o No le creo</div><div class="mid gold" style="margin-top:2rem">Si le creen, gana el premio</div>';
+      else if (up) { o += '<div class="mid gold" style="margin-top:2rem">' + (up.length > 1 ? '¡Ellos suben al escenario!' : '¡Sube al escenario!') + '</div><ol class="rows" style="margin-top:2rem">'; for (k = 0; k < up.length; k++) o += '<li class="fit"><em>' + (k + 1) + '</em>' + h(up[k]) + '</li>'; o += '</ol>'; }
+      else o += '<b class="big fit" style="display:block;margin-top:3rem">Preguntas picantes</b><div class="mid" style="margin-top:2rem">Una para cada persona en el escenario</div><div class="mid gold" style="margin-top:2rem">Al final votas en tu celular: ¿a quién le crees más?</div>';
       o += '</div>' + qrFoot();
       view.innerHTML = o;
       fitAll();

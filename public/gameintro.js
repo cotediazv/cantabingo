@@ -14,7 +14,7 @@
       return [all[0], { key: 'bingo', icon: '🌶️', title: 'Lotería Enchilada', lines: ['Cada uno tiene su cartón de lotería en el celular: 16 cartas en las columnas T, A, C, O', 'Marca las cartas que van saliendo', 'Gana quien completa primero el cartón lleno'] }, all[4],
         { key: 'roskofrida', icon: '🌺', title: 'La Corona de Frida', lines: ['Te inscribes desde el celular y sorteamos 3 concursantes', 'Una pregunta por cada letra de F-R-I-D-A, sobre Frida Kahlo y lo más conocido de México', 'Gana quien acierta más. Tú juegas la Trivia desde el celular'] },
         { key: 'despecho', icon: '💔', title: 'Festival del Despecho', lines: ['Concurso de karaoke de canciones de despecho: te inscribes desde el celular con tu canción', 'Cantas y el público pone nota del 1 al 10', 'Gana el mejor promedio'] },
-        { key: 'verdad', icon: '🔥', title: 'La Hora de la Verdad', lines: ['Te inscribes desde el celular y sorteamos quién sube', 'El animador le hace 2 o 3 preguntas picantes', 'El público vota en el celular «Le creo» o «No le creo»: si le creen, gana el premio'] }, all[7]];
+        { key: 'verdad', icon: '🔥', title: 'La Hora de la Verdad', lines: ['Te inscribes desde el celular y sorteamos 3 que suben', 'El animador le hace una pregunta picante a cada uno', 'Al final votas en el celular a quién le crees más: el más votado gana el premio'] } /* Cote, 1 ene */, all[7]];
     }
     return [
       { key: 'reglas', icon: '🗳️', title: '¡Tú eliges el próximo juego!', lines: ['Entra a la sala escaneando el código QR', 'Cuando parta la votación, toca en tu celular el juego que quieres', 'Tienes 30 segundos y puedes cambiar tu voto', 'Gana el que tenga más de la mitad de los votos. Si ninguno completa el quórum, habrá segunda vuelta entre los dos más votados.'] },
@@ -92,11 +92,10 @@
           '<text x="' + tx + '" y="' + (ty + 40) + '" text-anchor="middle" font-size="42" font-weight="900" font-style="italic" fill="#ffffff">' + tags[n][3] + '</text></g>';
       }
       return '<svg viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image href="/img/lamina-500-millas.jpg" xlink:href="/img/lamina-500-millas.jpg" x="0" y="0" width="1280" height="720"/>' + t + '</svg>';
-    } else if (key === 'verdad') { // La Hora de la Verdad: el celular con «Le creo» y «No le creo»
+    } else if (key === 'verdad') { // La Hora de la Verdad: el celular con los tres nombres para votar a quién le cree más (1 ene)
       s += '<rect x="70" y="6" width="80" height="128" rx="13" fill="#1b1838" stroke="#ffffff" stroke-width="3"/>' +
-        '<rect class="gi-pulse" x="80" y="40" width="60" height="30" rx="8" fill="#2e9e4f"/><text x="110" y="61" text-anchor="middle" font-size="13" fill="#ffffff">Le creo</text>' +
-        '<rect x="80" y="80" width="60" height="30" rx="8" fill="#d7263d"/><text x="110" y="100" text-anchor="middle" font-size="11" fill="#ffffff">No le creo</text>' +
         '<text x="110" y="28" text-anchor="middle" font-size="18" fill="' + C.verdad + '">🔥</text>';
+      for (var vq = 0; vq < 3; vq++) s += '<rect' + (vq === 1 ? ' class="gi-pulse"' : '') + ' x="80" y="' + (40 + vq * 30) + '" width="60" height="24" rx="7" fill="' + (vq === 1 ? '#ffc400' : '#2a2650') + '" stroke="#ffffff" stroke-width="1.5"/><text x="110" y="' + (57 + vq * 30) + '" text-anchor="middle" font-size="13" fill="' + (vq === 1 ? '#2a1030' : '#ffffff') + '">' + (vq + 1) + '</text>';
     } else {
       var ks = ['bingo', 'rosco', 'festival', 'objeto', 'desafio', 'carrera']; var hs = [62, 96, 48, 30, 74, 84];
       for (var k = 0; k < 6; k++) s += '<rect class="gi-bar" style="animation-delay:' + (k * 0.2).toFixed(1) + 's" x="' + (26 + k * 29) + '" y="' + (120 - hs[k]) + '" width="22" height="' + hs[k] + '" rx="6" fill="' + C[ks[k]] + '"/>';
