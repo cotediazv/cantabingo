@@ -350,7 +350,7 @@ var SALA_NOMBRE = { frida: 'Tarde de juegos', kennedy: 'Noche de juegos', tobala
 function mxSt(st) { return !!st && st.tematica === 'mexicana' && !!window.LOTERIA; } // Lotería Enchilada (sala mexicana, 31 dic)
 function letra(st, v) { if (mxSt(st)) return LOTERIA.COLUMNAS.charAt(LOTERIA.columna(v)); var hs = String(st.headers || 'BINGO'); for (var c = 0; c < 5; c++) if (v <= Math.floor(((c + 1) * st.values) / 5)) return hs.charAt(c); return hs.charAt(4); }
 function conLetra(st, v) { if (mxSt(st)) return LOTERIA.etiqueta(v); return st.format === 'numbers' ? letra(st, v) + ' ' + v : String(v); }
-function figName(id) { var all = LINES.concat(SHAPES, LETTERS); for (var i = 0; i < all.length; i++) if (all[i][0] === id) return all[i][1]; return id; }
+function figName(id) { if (window.LOTERIA && /^mitad/.test(id || '') && LOTERIA.figura(id)) return LOTERIA.figura(id).name; var all = LINES.concat(SHAPES, LETTERS); for (var i = 0; i < all.length; i++) if (all[i][0] === id) return all[i][1]; return id; }
 // Pedido de Cote (21 nov): en el iPad las figuras se ven dibujadas (como en la plataforma completa), no solo sus nombres.
 // FIGMASK: casillas de cada figura en el cartón de 5 x 5 (bit i = casilla i, por filas), sacadas de patterns.js
 // El siguiente participante aparece recién cuando sube (pedido de Cote, 24 nov: el animador ve lo mismo que la pantalla)
@@ -365,7 +365,7 @@ function mini(id, mx) {
 function figPicker(sel, mx) {
   sel = sel || 'linea';
   if (mx && window.LOTERIA) { // Lotería Enchilada (31 dic): las figuras del cartón de 4x4
-    sel = LOTERIA.FIGURA; var fx = []; var fa = LOTERIA.figuras(); for (var fq = 0; fq < fa.length; fq++) if (fa[fq].id === sel) fx.push(fa[fq]); // siempre cartón lleno (Cote, 31 dic)
+    sel = LOTERIA.elegible(sel); var fx = []; for (var fq = 0; fq < LOTERIA.ELEGIBLES.length; fq++) fx.push(LOTERIA.figura(LOTERIA.ELEGIBLES[fq])); // las seis figuras (orden de Cote, 2 ene): cartón lleno, las cuatro mitades y cualquier mitad
     var ox = '<input type="hidden" id="fig" value="' + h(sel) + '"><div class="figs">';
     for (var q = 0; q < fx.length; q++) ox += '<button type="button" class="fig' + (fx[q].id === sel ? ' on' : '') + '" data-a="pickFig" data-f="' + fx[q].id + '">' + mini(fx[q].id, true) + '<span>' + h(fx[q].name) + '</span></button>';
     return ox + '</div>';
@@ -667,7 +667,10 @@ views.bingo = function () {
         o += '<div class="panel"><h1>' + h(bingoName(st.name, st.theme, st.tematica)) + '</h1><div class="muted">Ronda ' + st.round + ' · ' + st.players + ' participantes · ' + (st.players * st.cardsPerPlayer) + ' de ' + st.totalCards + ' cartones repartidos · quedan ' + Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min</div><p style="margin:8px 0 0">Figura: <b>' + h(figName(st.patterns[0])) + '</b></p>' + (!st.drawn.length && !st.winConfirmed ? '<p style="margin:8px 0 0">' + btn('🔄 Cambiar la figura', 'cambiarFig') + '</p>' : '') + '</div>';
         if (!st.drawn.length) o += howto(mxSt(st) ? LOTERIA.NOMBRE : 'Bingo', BINGO_HOWTO);
         var n = st.drawn.length;
-        if (st.tematica === 'mexicana' && window.LOTERIA) o += '<div class="panel"><div class="balls lcs">' + (n ? LOTERIA.html(st.drawn[n - 1], 'lc-cc lc-big', st.loteriaImgs, '', LOTERIA.etiqueta(st.drawn[n - 1])) : '<span class="ball"><small></small><b>—</b></span>') + (n > 1 ? LOTERIA.html(st.drawn[n - 2], 'lc-cc prev', st.loteriaImgs, '', LOTERIA.etiqueta(st.drawn[n - 2])) : '<span class="ball prev"><small></small><b>—</b></span>') + (n ? '<div class="ccann">📣 ' + h(LOTERIA.etiqueta(st.drawn[n - 1]) + ' · ' + LOTERIA.nombre(st.drawn[n - 1])) + '</div>' : '') + '<div class="muted">VALOR ACTUAL · ANTERIOR</div></div>'; // temática mexicana (Cote, 31 dic): cada número, una carta de lotería
+        // Lotería Enchilada (orden de Cote, 2 ene): con ganador, sin las cartas que salieron ni «Sacar carta»: solo Confirmar y Seguir jugando
+        var mxGan = false; for (var mg = 0; mg < st.results.length; mg++) if (mxSt(st) && st.results[mg].validated && !st.results[mg].dismissed && !st.results[mg].confirmed) mxGan = true;
+        if (mxGan) o += '<div class="panel">';
+        else if (st.tematica === 'mexicana' && window.LOTERIA) o += '<div class="panel"><div class="balls lcs">' + (n ? LOTERIA.html(st.drawn[n - 1], 'lc-cc lc-big', st.loteriaImgs, '', LOTERIA.etiqueta(st.drawn[n - 1])) : '<span class="ball"><small></small><b>—</b></span>') + (n > 1 ? LOTERIA.html(st.drawn[n - 2], 'lc-cc prev', st.loteriaImgs, '', LOTERIA.etiqueta(st.drawn[n - 2])) : '<span class="ball prev"><small></small><b>—</b></span>') + (n ? '<div class="ccann">📣 ' + h(LOTERIA.etiqueta(st.drawn[n - 1]) + ' · ' + LOTERIA.nombre(st.drawn[n - 1])) + '</div>' : '') + '<div class="muted">VALOR ACTUAL · ANTERIOR</div></div>'; // temática mexicana (Cote, 31 dic): cada número, una carta de lotería
         else o += '<div class="panel"><div class="balls"><span class="ball"><small>' + (n ? letra(st, st.drawn[n - 1]) : '') + '</small><b>' + (n ? st.drawn[n - 1] : '—') + '</b></span><span class="ball prev"><small>' + (n > 1 ? letra(st, st.drawn[n - 2]) : '') + '</small><b>' + (n > 1 ? st.drawn[n - 2] : '—') + '</b></span><div class="muted">VALOR ACTUAL · ANTERIOR</div></div>';
         // Ganadores
         var w = []; var seen = {};
@@ -684,23 +687,25 @@ views.bingo = function () {
           }
           o += '</div>';
         }
-        if (mxSt(st)) o += '<div class="center">' + btn(st.bigQr ? '📱 Quitar QR' : '📱 QR en pantalla', 'bigqr', d('on', st.bigQr ? '' : '1'), 'qr-chico') + '</div>'; // Lotería Enchilada: botón chico (Cote, 31 dic)
+        if (mxGan) { /* nada más: Confirmar o Seguir jugando */ } else if (mxSt(st)) o += '<div class="center">' + btn(st.bigQr ? '📱 Quitar QR' : '📱 QR en pantalla', 'bigqr', d('on', st.bigQr ? '' : '1'), 'qr-chico') + '</div>'; // Lotería Enchilada: botón chico (Cote, 31 dic)
         else o += '<div class="center">' + btn(st.bigQr ? '📱 QR grande en pantalla: quitar' : '📱 Mostrar QR grande en pantalla', 'bigqr', d('on', st.bigQr ? '' : '1')) + '</div>';
         // «Anda al público» (pedido de Cote, 24 nov, para las luces): después de los primeros ocho números
-        if (st.publico && st.publico.due) o += btn('🚶 Anda al público', 'host', d('x', 'publico'), 'big primary paso', w.length > 0) + '<p class="muted center">Baja al público: anda mesa por mesa preguntando los números.</p>';
+        if (mxGan) { /* sin «Sacar carta» */ } else if (st.publico && st.publico.due) o += btn('🚶 Anda al público', 'host', d('x', 'publico'), 'big primary paso', w.length > 0) + '<p class="muted center">Baja al público: anda mesa por mesa preguntando los números.</p>';
         else o += btn(mxSt(st) ? '🃏 Sacar carta' : 'Generar un número', 'host', d('x', 'draw'), 'big primary paso', w.length > 0);
-        o += '<div class="center">' + btn('Selección manual', 'manual', '', manual ? 'on' : '') + '</div>';
-        if (manual) {
+        if (!mxGan) o += '<div class="center">' + btn('Selección manual', 'manual', '', manual ? 'on' : '') + '</div>';
+        if (manual && !mxGan) {
           o += '<div class="grid75">';
           var per = Math.floor(st.values / 5);
           if (mxSt(st)) { var cols = LOTERIA.reparto(); for (var mc = 0; mc < 4; mc++) { o += '<span class="l">' + LOTERIA.COLUMNAS.charAt(mc) + '</span>'; for (var mv = 0; mv < cols[mc].length; mv++) o += btn(cols[mc][mv], 'pickNum', d('v', cols[mc][mv]), st.drawn.indexOf(cols[mc][mv]) >= 0 ? 'on' : '', st.drawn.indexOf(cols[mc][mv]) >= 0); } } // Lotería Enchilada: G A N A
           else for (var c = 0; c < 5; c++) { o += '<span class="l">' + h(String(st.headers).charAt(c)) + '</span>'; for (var v = c * per + 1; v <= (c + 1) * per; v++) o += btn(v, 'pickNum', d('v', v), st.drawn.indexOf(v) >= 0 ? 'on' : '', st.drawn.indexOf(v) >= 0); }
           o += '</div>';
         }
+        if (mxGan) o += '</div>'; else {
         o += '</div><div class="panel"><h2>Orden de salida</h2><div class="chips">';
         for (var q = 0; q < st.drawn.length; q++) o += '<span>' + h(conLetra(st, st.drawn[q])) + '</span>';
         if (!st.drawn.length) o += '<span class="muted">Aún no se ha generado ningún valor.</span>';
-        o += '</div></div>' + nav('bingo', st.drawn.length > 0) + foot();
+        o += '</div></div>'; }
+        o += nav('bingo', st.drawn.length > 0) + foot();
         render(o);
       });
     });
@@ -750,7 +755,7 @@ views.ronda = function () {
     if (!s) { go('#/'); return; }
     api('GET', '/api/sessions/' + s.id + '/host/state', null, function (e2, st) {
       if (!st) return;
-      render(topBar(['#/bingo', 'Volver al bingo anterior']) + '<h1>' + h(st.name) + '</h1><div class="panel"><h2>Ronda ' + (st.round + 1) + ': ¿qué figura se juega?</h2>' + figPicker(st.patterns[0]) +
+      render(topBar(['#/bingo', 'Volver al bingo anterior']) + '<h1>' + h(st.name) + '</h1><div class="panel"><h2>Ronda ' + (st.round + 1) + ': ¿qué figura se juega?</h2>' + figPicker(st.patterns[0], mxSt(st)) +
         '<p class="muted">Se borran los números sorteados y las marcas de la ronda ' + st.round + '. Cada participante sigue con su mismo cartón.</p>' + btn('Iniciar la ronda ' + (st.round + 1), 'ronda', '', 'big primary paso') + '</div>');
     });
   });
