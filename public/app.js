@@ -1729,6 +1729,13 @@ views.jugar = async (sid) => {
       body = g.vista ? '<p class="pvote-wait">Mira la pantalla: ya viene el sorteo del próximo juego.</p>' // sala mexicana: «Por sorteo», antes de iniciarlo
         : ready || rolling ? '<p class="pvote-wait">Mira la pantalla: la tómbola elige el próximo juego…</p>'
         : g.last ? `<p class="pvote-ask">El próximo juego es<b>${info[g.last.game].icon} ${esc(info[g.last.game].name)}</b></p><p class="pact-next">¡Prepárate!</p>` : '<p class="pvote-wait">Mira la pantalla: ya viene el sorteo del próximo juego.</p>';
+    } else if (k === 'qr' && temaMx(st)) {
+      // Sala mexicana (orden de Cote, 2 ene): QR chico arriba, «Agranda el QR» (ventana emergente sin salir del juego),
+      // «Inscribe a tu mesa» en vez de «Invita a tus amigos» y la sala de juegos con sus cinco juegos
+      head = '';
+      body = `<div class="mx-sala"><button type="button" class="mx-qr" data-mx-qr>${qr(joinUrl())}<span>Agranda el QR</span></button>
+        <div class="mx-insc"><b>Inscribe a tu mesa</b><p>Que escaneen el código QR de la pantalla para entrar a la sala</p><em>Ya viene el próximo juego</em></div>
+        <div class="mx-inv"><small>Te invitamos a participar en la</small><b>Sala de juegos</b><ul>${['Lotería Enchilada', 'El objeto más extraño', 'La Corona de Frida', 'Festival del Despecho', 'La Hora de la Verdad'].map((n, i) => `<li class="mx-j${i}">${esc(n)}</li>`).join('')}</ul></div></div>`;
     } else if (k === 'qr') {
       head = '📱 Invita a tus amigos';
       body = '<p class="pvote-wait">Que escaneen el código QR de la pantalla para entrar a la sala.</p><p class="pact-next">Ya viene el próximo juego</p>';
@@ -1749,9 +1756,10 @@ views.jugar = async (sid) => {
       head = `🎮 ${st.theme === 'evento' ? `Los Juegos de ${venueShort()}` : (st.name || window.salaNombre(st.theme))}`; // Noche / Tarde de juegos (orden 15)
       body = `<p class="pvote-ask">¡Ya estás en la sala!<b>Mira la pantalla: ya viene el próximo juego</b></p><p class="pact-next">${temaMx(st) ? 'Lotería Enchilada, El objeto más extraño, La Corona de Frida, Festival del Despecho o La Hora de la Verdad' : 'Bingo, El Rosko, El Festival o El objeto más extraño'}</p>`; // sala mexicana (31 dic): sus juegos
     }
-    const html = `<div class="pvote-head"><b>${esc(head)}</b></div>${body}`;
-    if (html !== actShown) { actShown = html; box.innerHTML = html; }
+    const html = `${head ? `<div class="pvote-head"><b>${esc(head)}</b></div>` : ''}${body}`;
+    if (html !== actShown) { actShown = html; box.innerHTML = html; box.classList.toggle('pact-mxsala', !head); }
     box.onclick = async (e) => {
+      if (e.target.closest('[data-mx-qr]')) { window.mxQrGrande(); return; } // «Agranda el QR» (sala mexicana)
       const ib = e.target.closest('[data-insc]');
       if (ib) { // «Inscribirme» (Cote, 26 dic)
         ib.disabled = true;
@@ -3000,6 +3008,15 @@ const GAME_INFO = (venue) => ({
   verdad: { icon: '🔥', name: 'La Hora de la Verdad', href: '#/verdadctl' },
   carrera: { icon: '🏁', name: 'Las 500 Millas', href: '#/carreractl' }, // (Cote, 27 dic: «Ya, las 500 millas») // el Grand Prix en el lugar de El Gran Premio (Cote por Code 0, 20 dic) // entre los juegos disponibles desde el 13 dic (Cote)
 });
+// «Agranda el QR» en el celular de la sala mexicana (orden de Cote, 2 ene): el QR grande en una ventana emergente, sin salir
+// del juego, con «Inscribe a tu mesa»; se cierra tocando fuera o la ✕
+window.mxQrGrande = () => {
+  const old = document.getElementById('mx-qrpop'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'mx-qrpop'; el.className = 'mx-qrpop';
+  el.innerHTML = `<div class="mx-qrpop-in"><button type="button" class="mx-qrpop-x" aria-label="Cerrar">✕</button><b>Inscribe a tu mesa</b><p>Que escaneen este código QR para entrar a la sala</p>${qr(joinUrl())}</div>`;
+  el.onclick = (e) => { if (e.target === el || e.target.closest('.mx-qrpop-x')) el.remove(); };
+  document.body.appendChild(el);
+};
 // Menú de juegos (pedido de Cote, 21 nov): tres botones grandes, «Manual», «Por sorteo» y «Por votación», y nada más;
 // al tocar uno se despliega lo de esa modalidad en su momento (Manual: los juegos para tocar y el karaoke; Por sorteo: el
 // botón del sorteo, de uno en uno, y los juegos solo para elegir directo después de «Iniciar sorteo»; Por votación: la
