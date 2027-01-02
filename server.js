@@ -50,7 +50,8 @@ const temaMx = (s) => !!s && s.tematica === 'mexicana';
 function makeCardMx() {
   const cols = LOTERIA.reparto();
   const card = new Array(16);
-  for (let c = 0; c < 4; c++) { const pool = shuffle(cols[c].slice()); for (let r = 0; r < 4; r++) card[r * 4 + c] = pool[r]; }
+  // cada columna (T, A, C, O) de menor a mayor, de arriba abajo (orden de Cote, 2 ene)
+  for (let c = 0; c < 4; c++) { const pool = shuffle(cols[c].slice()).slice(0, 4).sort((a, b) => a - b); for (let r = 0; r < 4; r++) card[r * 4 + c] = pool[r]; }
   return card;
 }
 function makeCardsMx(count) {
@@ -59,6 +60,12 @@ function makeCardsMx(count) {
   return cards;
 }
 const mxValues = () => LOTERIA.activas(); // las cartas que pueden salir en la tómbola
+// Lotería Enchilada (orden de Cote, 2 ene): «el sistema detecta al ganador al salir la carta… y a los 2 segundos aparece el
+// ganador en todas las pantallas». Mientras tanto el resultado queda guardado (el cartón ya se completó) pero no se publica.
+const MX_WIN_MS = Math.max(0, Number(process.env.MX_WIN_MS || 2000));
+const mxOculto = (s, r) => temaMx(s) && !!r.showAt && r.showAt > Date.now();
+// hay un ganador de la Lotería sin confirmar (visible o por aparecer): no se sacan más cartas hasta «Confirmar» o «Seguir jugando»
+const mxGanadorPendiente = (s) => temaMx(s) && s.results.some((r) => r.validated && !r.dismissed && !r.confirmed);
 const patDone = (s, pid, m) => (temaMx(s) ? LOTERIA.completa(pid, m) : PATTERNS.completed(pid, m)); // figura completa (4x4 o 5x5)
 const SALA_TIPO = { frida: 'Tarde de juegos', kennedy: 'Noche de juegos', tobalaba: 'Noche de juegos' };
 const salaNombre = (v) => (SALA_TIPO[v] ? (SALA_CON_LOCAL ? `${SALA_TIPO[v]} de ${SALA_LOCAL[v]}` : SALA_TIPO[v]) : '');
@@ -200,9 +207,11 @@ function evaluate(s) {
         // se le marcan solas las casillas ya anunciadas y la celebración sale en todas las pantallas.
         const drawnNow = new Set(s.drawn);
         s.marks[cardNo] = cardOf(s, cardNo).reduce((all, v, i) => (v !== 0 && drawnNow.has(v) ? [...all, i] : all), []);
-        s.results.push({ cardNo, pattern: pid, name: owners[cardNo], place: spots[cardNo], validated: true, at: s.drawn.length });
+        const showAt = temaMx(s) && MX_WIN_MS ? Date.now() + MX_WIN_MS : 0; // Lotería Enchilada: aparece a los 2 s
+        s.results.push({ cardNo, pattern: pid, name: owners[cardNo], place: spots[cardNo], validated: true, at: s.drawn.length, ...(showAt ? { showAt } : {}) });
         s.hideWin = false;
-        s.celebrateAt = Date.now(); // desde cuándo hay celebración: a los 6 s el GC la recoge abajo
+        s.celebrateAt = showAt || Date.now(); // desde cuándo hay celebración: a los 6 s el GC la recoge abajo
+        if (showAt) setTimeout(() => { if (db.sessions[s.id]) { broadcast(s, true); aviso(); } }, MX_WIN_MS + 30); // a los 2 s, todas las pantallas
         added = true;
       }
     }
@@ -240,16 +249,31 @@ const currentGame = (s) => {
   if (st === 'bingo') return bingoStarted(s) && !roundOver(s) ? { game: 'bingo' } : null;
   return null;
 };
+// Lotería Enchilada (orden de Cote, 2 ene): lo que necesitan tablero, GC y celulares para la figura y el ganador
+function mxEstado(s, visibles) {
+  const f = LOTERIA.figura((s.patterns || [])[0]) || LOTERIA.figura(LOTERIA.FIGURA);
+  const espera = s.results.filter((r) => r.validated && !r.dismissed && mxOculto(s, r));
+  const gan = visibles.filter((r) => r.validated && !r.dismissed);
+  const g = gan.find((r) => r.confirmed) || gan[0];
+  return {
+    mxFigura: { id: f.id, name: f.name }, // la figura elegida (cartón lleno, mitades)
+    mxFiguras: LOTERIA.ELEGIBLES.map((id) => ({ id, name: LOTERIA.figura(id).name })), // las seis que se pueden elegir
+    mxWinPending: espera.length > 0, // hay ganador detectado, todavía en los 2 s (no se muestra)
+    mxWinAt: espera.length ? Math.min(...espera.map((r) => r.showAt)) : 0, // cuándo aparece
+    mxGanador: g ? { name: g.name || '', cardNo: g.cardNo, place: g.place || '', figura: (LOTERIA.figura(g.pattern) || f).name, confirmed: !!g.confirmed, tie: new Set(gan.map((r) => r.cardNo)).size > 1 } : null, // el ganador en pantalla (desde los 2 s)
+  };
+}
 function publicState(s, full = false) { // eslint-disable-line complexity
   const p = db.projects[s.projectId];
-  const results = full ? s.results : s.results.filter((r) => r.validated && !r.dismissed).map((r) => ({ cardNo: r.cardNo, pattern: r.pattern, validated: true, name: r.name }));
+  const visibles = s.results.filter((r) => !mxOculto(s, r)); // Lotería Enchilada: el ganador, a los 2 s
+  const results = full ? visibles : visibles.filter((r) => r.validated && !r.dismissed).map((r) => ({ cardNo: r.cardNo, pattern: r.pattern, validated: true, name: r.name }));
   return {
     id: s.id, name: s.name, round: s.round, closed: !!s.closed, expires: s.expires,
     format: p.format, headers: temaMx(s) ? LOTERIA.COLUMNAS : p.headers, values: temaMx(s) ? mxValues().length : p.values, items: p.items, showName: s.showName, // Lotería Enchilada: columnas G A N A y las cartas en uso
     gc: s.gc || gcDefaults(), startNumber: p.startNumber, theme: s.theme || 'frida',
     // Celebración a pantalla completa mientras haya ganadores y el moderador no la haya quitado
     bigQr: !!s.bigQr, tieWinner: s.tieWinner || null, rollMs: 6500, figAt: s.figAt || 0,
-    celebrate: !s.hideWin && s.results.some((r) => r.validated && !r.dismissed),
+    celebrate: !s.hideWin && visibles.some((r) => r.validated && !r.dismissed),
     // Durante El Rosko los celulares cambian el cartón por las preguntas del rosko en curso
     luzKar: luzKar(), // el karaoke de la sala light está en pantalla: el celular puede pedir canciones
     stage: db.stage || 'bingo', roscoId: db.stage === 'rueda' ? (Object.values(db.wheels || {}).sort((a, b) => b.created - a.created)[0] || {}).id || null : null,
@@ -273,7 +297,7 @@ function publicState(s, full = false) { // eslint-disable-line complexity
     players: Object.values(s.players).length,
     ...(full ? { current: currentGame(s) } : {}),
     // Temática mexicana: la carta de cada número cantado (en el orden de drawn) y los dibujos que ya existen. Sin la temática, nada
-    ...(temaMx(s) ? { tematica: 'mexicana', cartas: s.drawn.map((v) => LOTERIA.nombre(v)), loteriaImgs: loteriaImgs() } : {}),
+    ...(temaMx(s) ? { tematica: 'mexicana', cartas: s.drawn.map((v) => LOTERIA.nombre(v)), loteriaImgs: loteriaImgs(), ...mxEstado(s, visibles) } : {}),
   };
 }
 // Los avisos se agrupan: si llegan muchos cambios seguidos (cientos de personas entrando o
@@ -301,9 +325,10 @@ const roundOver = (s) => s.results.some((r) => r.confirmed && !r.dismissed);
 // «Anda al público» (pedido de Cote, 24 nov, para las luces): después de los primeros ocho números del bingo, el
 // animador tiene que bajar al público antes de seguir; el panel no deja sacar el noveno número hasta que lo acepta.
 const PUBLICO_AT = 8;
-const needsPublico = (s) => s.drawn.length >= PUBLICO_AT && s.publicoRound !== s.round && !roundOver(s);
+const needsPublico = (s) => !temaMx(s) && s.drawn.length >= PUBLICO_AT && s.publicoRound !== s.round && !roundOver(s);
 function draw(s, value) {
   if (roundOver(s)) return false;
+  if (mxGanadorPendiente(s)) { stopAuto(s); return false; } // Lotería Enchilada: con ganador, solo «Confirmar» o «Seguir jugando»
   if (needsPublico(s)) { stopAuto(s); return false; }
   const p = db.projects[s.projectId];
   const mx = temaMx(s) ? mxValues() : null; // Lotería Enchilada: solo las cartas en uso
@@ -643,7 +668,7 @@ app.delete('/api/projects/:id', (req, res) => {
 });
 
 const cleanPatterns = (list, mx) => {
-  if (mx) return [LOTERIA.FIGURA]; // Lotería Enchilada: siempre cartón lleno (Cote, 31 dic: «siempre es a cartón lleno»)
+  if (mx) return [LOTERIA.elegible((Array.isArray(list) ? list : [])[0])]; // Lotería Enchilada: una de las seis figuras (orden de Cote, 2 ene); si no, cartón lleno
   const out = [...new Set((Array.isArray(list) ? list : []).filter((x) => (mx ? LOTERIA.figura(x) : PATTERNS.byId[x])))].slice(0, 1); // un patrón por ronda (Lotería Enchilada: las figuras de 4x4)
   return out.length ? out : ['linea'];
 };
@@ -695,6 +720,7 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
   switch (req.params.action) {
     case 'draw':
       if (roundOver(s)) return fail(res, 400, 'El ganador ya fue confirmado: para seguir hay que iniciar la siguiente ronda');
+      if (mxGanadorPendiente(s)) return fail(res, 409, 'Hay un ganador: confirma el ganador o sigue jugando');
       if (needsPublico(s)) return fail(res, 409, 'Primero anda al público: toca «Anda al público»');
       if (!draw(s, b.value == null ? null : parseInt(b.value, 10))) return fail(res, 400, 'No se pudo generar ese valor');
       break;
@@ -720,6 +746,7 @@ app.post('/api/sessions/:sid/host/:action', (req, res) => {
       evaluate(s);
       break;
     case 'confirmwin': { // el animador da por bueno al ganador que está en pantalla
+      if (temaMx(s) && !s.results.some((r) => r.validated && !r.dismissed && !mxOculto(s, r))) return fail(res, 400, 'Todavía no hay un ganador en pantalla'); // Lotería Enchilada: el ganador aparece a los 2 s
       const tied = new Set(s.results.filter((r) => r.validated && !r.dismissed).map((r) => r.cardNo)).size > 1;
       if (tied && !s.tieWinner) return fail(res, 400, 'Hay un empate: primero hay que desempatar por sorteo');
       for (const r of s.results) {

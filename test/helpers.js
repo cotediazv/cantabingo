@@ -27,7 +27,7 @@ async function startServer({ env = {}, data, port: fixedPort } = {}) {
     cwd: ROOT,
     // KRB_FECHA: un miércoles a media mañana, cuando no corre nada automático (salas, karaoke del jueves).
     // Las pruebas de horarios ponen otra fecha.
-    env: { ...process.env, PORT: String(port), DATA_FILE: dataFile, ADMIN_USER: ADMIN.user, ADMIN_PASS: ADMIN.pass, KARAOKE_CLAVE: '', KRB_FECHA: QUIET, RESPALDO_AUTO: '0', KARAOKE_FORMS: '0', CANAL_CARPETA: '', CANAL_INICIO_KENNEDY: '', CARRERA_MODO: 'tap', /* las pruebas del clásico parten en 'tap'; las del Grand Prix piden 'gp' */ // el respaldo automático solo en su prueba
+    env: { ...process.env, PORT: String(port), DATA_FILE: dataFile, ADMIN_USER: ADMIN.user, ADMIN_PASS: ADMIN.pass, KARAOKE_CLAVE: '', KRB_FECHA: QUIET, RESPALDO_AUTO: '0', KARAOKE_FORMS: '0', CANAL_CARPETA: '', CANAL_INICIO_KENNEDY: '', CARRERA_MODO: 'tap', MX_WIN_MS: '0', /* la Lotería muestra al ganador a los 2 s; las pruebas, al tiro (la espera se prueba en loteria-figuras.test.js) */ /* las pruebas del clásico parten en 'tap'; las del Grand Prix piden 'gp' */ // el respaldo automático solo en su prueba
       SEMILLAS_DIR: path.join(dir, 'sin-semillas'), // los videos semilla del repositorio, solo en su prueba
       GLOSA_TEST_URL: 'http://127.0.0.1:9/glosa', // las pruebas no salen a internet (la programación de los locales)
       ...env },

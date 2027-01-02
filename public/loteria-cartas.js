@@ -81,7 +81,31 @@
       ];
       return L.FIGURAS;
     },
-    figura: function (id) { var f = L.figuras(); for (var i = 0; i < f.length; i++) if (f[i].id === id) return f[i]; return null; },
+    // Las figuras que se eligen en la Lotería Enchilada (orden de Cote, 2 ene: «cartón lleno (la de hoy), mitad superior, mitad
+    // inferior, mitad izquierda, mitad derecha, cualquier mitad (gana la primera mitad que se complete)»). Cartón 4x4.
+    ELEGIBLES: ['lleno', 'mitad-sup', 'mitad-inf', 'mitad-izq', 'mitad-der', 'mitad'],
+    MITADES: null,
+    mitades: function () {
+      if (L.MITADES) return L.MITADES;
+      var sup = 255; var inf = 65280; var izq = 13107; var der = 52428; // filas 0-1, filas 2-3, columnas 0-1, columnas 2-3
+      L.MITADES = [
+        { id: 'mitad-sup', name: 'Mitad superior', variants: [sup] },
+        { id: 'mitad-inf', name: 'Mitad inferior', variants: [inf] },
+        { id: 'mitad-izq', name: 'Mitad izquierda', variants: [izq] },
+        { id: 'mitad-der', name: 'Mitad derecha', variants: [der] },
+        { id: 'mitad', name: 'Cualquier mitad', variants: [sup, inf, izq, der] }
+      ];
+      return L.MITADES;
+    },
+    figura: function (id) { var f = L.figuras().concat(L.mitades()); for (var i = 0; i < f.length; i++) if (f[i].id === id) return f[i]; return null; },
+    // Una figura que se puede elegir en la Lotería (si no, el cartón lleno)
+    elegible: function (id) { for (var i = 0; i < L.ELEGIBLES.length; i++) if (L.ELEGIBLES[i] === id) return id; return L.FIGURA; },
+    // Cuántas casillas le faltan a «m» para completar la figura (con varias variantes, la más cercana)
+    faltan: function (id, m) {
+      var f = L.figura(id) || L.figura(L.FIGURA); var best = 16;
+      for (var i = 0; i < f.variants.length; i++) { var v = f.variants[i]; var k = 0; for (var b = 0; b < 16; b++) if ((v & (1 << b)) && !(m & (1 << b))) k++; if (k < best) best = k; }
+      return best;
+    },
     // La variante de la figura que completan las casillas de «m», o 0
     completa: function (id, m) { var f = L.figura(id); if (!f) return 0; for (var i = 0; i < f.variants.length; i++) if ((m & f.variants[i]) === f.variants[i]) return f.variants[i]; return 0; },
     // La grilla de 4x4 de una figura (16 <i>; las de la figura con class="x"), para dibujarla en cualquier pantalla

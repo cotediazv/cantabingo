@@ -114,10 +114,10 @@ test('sin la temática el bingo queda idéntico: el mismo estado de siempre', as
   assert.equal(carton.carta, undefined);
   assert.equal(carton.small, 'Último número');
   await close(sid);
-  // Mismas claves que con la temática, salvo las tres de la carta
+  // Mismas claves que con la temática, salvo las de la carta, la figura y el ganador
   const mx = await jugar('mexicana');
   const extra = Object.keys(mx.st).filter((k) => !(k in st)).sort();
-  assert.deepEqual(extra, ['cartas', 'loteriaImgs', 'tematica']);
+  assert.deepEqual(extra, ['cartas', 'loteriaImgs', 'mxFigura', 'mxFiguras', 'mxGanador', 'mxWinAt', 'mxWinPending', 'tematica']); // + la figura y el ganador de la Lotería (orden de Cote, 2 ene)
   assert.deepEqual(Object.keys(st).filter((k) => !(k in mx.st)), []);
   await close(mx.sid);
   // Un valor que no es la temática no la pone
