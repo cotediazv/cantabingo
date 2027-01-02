@@ -31,9 +31,6 @@
   <!-- Sala mexicana (Cote, 31 dic: «la estética tiene que ser distinta… como mexicana»): todo bajo «html.mx» -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Alfa+Slab+One&display=swap">
   <link rel="stylesheet" href="tema-mexicana.css">
-  <!-- Lotería Enchilada (2 ene): tablero y GC del video aprobado, letra Anton (solo con «html.mx») -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
-  <link rel="stylesheet" href="tema-mx-pantallas.css">
   <script>
     // La clase del diseño nuevo se pone antes de dibujar, para que no parpadee (tema.js la mantiene al día con el servidor)
     (function () {
@@ -58,6 +55,9 @@
       try { if (localStorage.getItem('mx') === '1') document.documentElement.className += ' mx'; } catch (e) { /* sin almacenamiento */ }
     })();
   </script>
+  <!-- Lotería Enchilada (2 ene): tablero y GC del video aprobado, letra Anton (solo con «html.mx») -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+  <link rel="stylesheet" href="tema-mx-pantallas.css">
 </head>
 <body>
   <main id="app"></main>
