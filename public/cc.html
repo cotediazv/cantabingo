@@ -745,7 +745,7 @@ views.figura = function () {
       // «Cambiar la figura» desde el panel del bingo (Cote, 13 dic): mientras no haya salido el primer número
       var cambiar = S.chFig && !st.drawn.length; S.chFig = false;
       if (st.started && !cambiar) { go('#/bingo'); return; }
-      render(topBar(cambiar ? ['#/bingo', 'Volver al bingo'] : ['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme, st.tematica)) + '</h1><div class="panel"><h2>' + (cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?') + '</h2>' + figPicker(st.patterns[0], mxSt(st)) + btn(cambiar ? '✔ Jugar con esta figura' : 'Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
+      render(topBar(cambiar ? ['#/bingo', 'Volver al bingo'] : ['#/juegos', 'Juegos']) + '<h1>' + h(bingoName(st.name, st.theme, st.tematica)) + '</h1><div class="panel"><h2>' + (cambiar ? 'Cambiar la figura: ¿qué figura se juega?' : '¿Qué figura se juega?') + '</h2>' + figPicker(st.patterns[0], mxSt(st)) + btn(cambiar ? '✔ Jugar con esta figura' : mxSt(st) ? 'Empezar la lotería' : 'Empezar el bingo', 'figura', '', 'big primary paso') + '</div>');
     });
   });
 };
