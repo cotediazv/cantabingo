@@ -9,6 +9,7 @@
 <!-- Letras del diseño nuevo (pedido de Cote, 22 nov): solo se usan con la clase «t2» puesta en <html> -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Alfa+Slab+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
 <!--
   Pantalla de los locales, versión liviana (pedido de Cote, 21 nov): la misma pantalla vertical, escrita para navegadores
   antiguos (el Chrome del decodificador de Kennedy y el iPad viejo con iOS 9.3.5). JavaScript antiguo (ES5, sin flechas,
@@ -460,6 +461,12 @@
   .lc.lc-lamina > img { display: block; width: 100%; height: 100%; }
   /* Lotería Enchilada: las anteriores con su lámina aprobada, en chico (31 dic) */
   .prev .lc.lc-lamina, .t2 .prev .lc.lc-lamina { height: 6.833em; padding: 0; background: #141119; box-shadow: 0 .2em .5em rgba(0, 0, 0, .35); border-radius: .3em; }
+  /* Lotería Enchilada (orden del 2 ene, video aprobado): letra Anton en mayúsculas, blanco y amarillo #ffc21a, en vez de Rye y
+     Alfa Slab One; bordes de las láminas en fucsia #e6007e. Solo con la sala mexicana. */
+  .mx .kf-top > b, .mx.t2 .kf-top > b, .mx .g-title, .mx.t2 .g-title { font-family: Anton, Impact, "Arial Narrow", sans-serif; color: #ffc21a; text-transform: uppercase; letter-spacing: .01em; }
+  .mx .lc-num, .mx .lc-name, .mx.t2 .lc-num, .mx.t2 .lc-name, .mx .prev .lc span, .mx.t2 .prev .lc span, .mx .big, .mx.t2 .big { font-family: Anton, Impact, "Arial Narrow", sans-serif; font-weight: 400; }
+  .mx .gold, .mx.t2 .gold { color: #ffc21a; }
+  .mx .lc.lc-lamina, .mx .prev .lc.lc-lamina { border: .25em solid #e6007e; box-sizing: border-box; }
   /* «📱 Inscribir a alguien con QR» (Cote, 1 ene): la llave del juego en grande; al entrar alguien, su nombre (llaveOver) */
   #lqv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 90; background: rgba(8, 7, 14, .9); text-align: center; }
   #lqv .lqv-c { position: absolute; left: 3rem; right: 3rem; top: 18rem; padding: 3rem 2rem; background: #1b1533; border: .5rem solid #f4bf5a; border-radius: 3rem; }
