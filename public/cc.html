@@ -1504,7 +1504,14 @@ A.drawMode = function (el) {
   clearTimeout(goTimer);
   if (S.navMode === how) { S.navMode = null; refresh(); return; } // tocar la desplegada la vuelve a plegar
   S.navMode = how;
-  if (howOf(S.draw) === how) { refresh(); if (how === 'votacion') gvAutoIntro(); return; }
+  if (howOf(S.draw) === how) {
+    refresh();
+    // Sala mexicana (Cote, 1 ene: «si es manual, tiene que ir a la pantalla uno…»): también con la misma modalidad se avisa al
+    // servidor, que pasa las pantallas al tiro
+    if (S.draw && S.draw.mexicana) { api('POST', '/api/gamedraw/mode', { how: how }, function (err, r) { if (err) toast(err); else if (r) S.draw = r; refresh(); if (how === 'votacion') gvAutoIntro(); }); return; }
+    if (how === 'votacion') gvAutoIntro();
+    return;
+  }
   if (S.draw) { S.draw.how = how; S.draw.free = how === 'manual'; S.draw.ready = null; } // se despliega al instante
   refresh();
   api('POST', '/api/gamedraw/mode', { how: how }, function (err) { if (err) toast(err); if (how === 'votacion') gvAutoIntro(); else refresh(); });

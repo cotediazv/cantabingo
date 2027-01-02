@@ -1719,7 +1719,8 @@ views.jugar = async (sid) => {
       const ready = g.ready && (!g.last || g.ready.at > g.last.at);
       const rolling = !ready && g.last && !g.last.direct && (g.now || Date.now()) < g.last.at + 4800;
       head = '🎲 Sorteo del próximo juego';
-      body = ready || rolling ? '<p class="pvote-wait">Mira la pantalla: la tómbola elige el próximo juego…</p>'
+      body = g.vista ? '<p class="pvote-wait">Mira la pantalla: ya viene el sorteo del próximo juego.</p>' // sala mexicana: «Por sorteo», antes de iniciarlo
+        : ready || rolling ? '<p class="pvote-wait">Mira la pantalla: la tómbola elige el próximo juego…</p>'
         : g.last ? `<p class="pvote-ask">El próximo juego es<b>${info[g.last.game].icon} ${esc(info[g.last.game].name)}</b></p><p class="pact-next">¡Prepárate!</p>` : '<p class="pvote-wait">Mira la pantalla: ya viene el sorteo del próximo juego.</p>';
     } else if (k === 'qr') {
       head = '📱 Invita a tus amigos';
@@ -3083,7 +3084,10 @@ document.addEventListener('click', async (e) => {
   if (how !== 'sorteo') window.gameDrawReady = false;
   applyNavOpen(false); // se despliega al instante, sin esperar al servidor
   const g = await api('GET', '/api/gamedraw').catch(() => null);
-  if (!g || (g.how || (g.free ? 'manual' : 'sorteo')) !== how) { try { await api('POST', '/api/gamedraw/mode', { how }); } catch (err) { fail(err); } }
+  // Sala mexicana (Cote, 1 ene: «si es manual, tiene que ir a la pantalla uno. Si es a sorteo, tiene que ir a la pantalla del
+  // sorteo. Si es a la votación, a la pantalla de la votación»): también con la misma modalidad se avisa al servidor, que pasa
+  // las pantallas al tiro
+  if (!g || (g.how || (g.free ? 'manual' : 'sorteo')) !== how || g.mexicana) { try { await api('POST', '/api/gamedraw/mode', { how }); } catch (err) { fail(err); } }
   // «Por votación» ya no parte sola la presentación (Cote, 24 nov): el animador toca «Iniciar instrucciones»
   paintGameNav();
 });
@@ -3192,6 +3196,7 @@ views.juegoDraw = async (kind) => {
     const g = await api('GET', '/api/gamedraw').catch(() => null);
     if (!alive || !g) return;
     g.offset = g.now - Date.now(); // diferencia de reloj con el servidor
+    if (g.vista) g.ready = g.vista; // sala mexicana: «Por sorteo» ya muestra los juegos que pueden salir (Cote, 1 ene)
     const key = JSON.stringify([g.last && g.last.at, g.played, g.total, g.list, g.ready && g.ready.at]);
     if (key === last) return;
     last = key;

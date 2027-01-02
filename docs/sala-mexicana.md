@@ -2,6 +2,32 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Elegir cómo sigue: las pantallas pasan al tiro (Cote, 1 ene) — VIGENTE (rama `claude/mx-elegir-pantalla`, sin publicar)
+
+- Cote (llamada del 1 ene, 21:46): «si es manual, tiene que ir a la pantalla uno. Si es a sorteo, tiene que ir a la pantalla
+  del sorteo. Si es a la votación, a la pantalla de la votación.» Es el momento en que termina un juego y el animador elige
+  cómo sigue con «👆 Manual», «🎲 Por sorteo» o «🗳️ Por votación».
+- Antes: solo cambiaba el celular del animador; el tablero, el celular del público y `pv.html` se quedaban en el ganador hasta
+  el paso siguiente, y el GC pasaba solo a la sala de juegos unos 15 s después, sin relación con el botón.
+- Ahora, en la sala mexicana, apenas se aprieta el botón (también si ya era la modalidad elegida) el tablero, el GC, el celular
+  del público y `pv.html` pasan al tiro:
+  - **Manual** → la pantalla uno: la sala de juegos con su QR para entrar (escenario `qr` con `invita`; en el GC, la franja «Te
+    invitamos a jugar en la Sala de juegos»).
+  - **Por sorteo** → la pantalla del sorteo de juegos antes de girar: «Sorteo del N.º juego» con los juegos que pueden salir
+    (escenario `juego` con `db.gameDraw.vista`; el sorteo no se inicia: el panel sigue con «🎲 Iniciar sorteo del N.º juego» y
+    después «🎰 Girar la tómbola», como siempre). El celular dice «Mira la pantalla: ya viene el sorteo del próximo juego.».
+  - **Por votación** → la votación del juego, en cero, con los cinco juegos de la sala mexicana (escenario `votojuego`, fase
+    `idle`); el celular dice «Cuando se abra la votación, aquí aparecerán los juegos.». Después, «📢 Iniciar instrucciones» (o
+    «Iniciar votación sin instrucciones») sigue igual. En `/cc` la presentación parte sola, como siempre.
+- Si esa pantalla ya está puesta (el sorteo iniciado o girando, una votación en pantalla), no se toca. Con una partida a medias
+  (un juego sin terminar) el botón no saca el juego de pantalla: para eso está el aviso «¿Seguro que quieres salir del juego?»
+  al elegir otro.
+- Sin la temática mexicana, nada cambia (las pantallas siguen en el ganador hasta el paso siguiente).
+- Dónde: `mxPantalla()` y `vistaOf()` en `/api/gamedraw/mode` (`server.js`); el panel y `/animador` avisan al servidor también
+  con la misma modalidad (`data-draw-mode` en `app.js`; `A.drawMode` en `cc.html` para `/cc` y `/ca`); las pantallas leen
+  `vista` en `views.juegoDraw` (`app.js`, tablero y GC) y en `sDraw` (`pv.html`). Sin cambios de diseño ni colores.
+- Prueba: `test/api/mx-elegir-pantalla.test.js` (con navegador: los botones de la plataforma, `/animador` y `/cc`).
+
 ## Mínimo 2 participantes (Cote, 2 ene) — VIGENTE (rama `claude/minimo-dos`, sin publicar)
 
 - Cote: «no tiene sentido hacer una competencia con una sola persona cuando es una competencia de varias personas»; «O sea,

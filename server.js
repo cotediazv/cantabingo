@@ -1608,7 +1608,7 @@ app.post('/api/juego/salir', requireAdmin, (req, res) => {
   const keep = String((req.body || {}).keep || '');
   res.json({ ok: true, borrados: salirDe(keep), enCurso: enCurso() });
 });
-const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: drawGames(), evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now(), ...(salaMx() ? { mexicana: true, mx: MX_GAMES } : {}) });
+const drawPub = () => ({ enCurso: enCurso(), ...db.gameDraw, vista: vistaOf() || undefined, total: (db.gameDraw.list || []).length + 1, how: howOf(), free: howOf() === 'manual', undo: undefined, undoable: !!(db.gameDraw.undo || []).length, games: drawGames(), evento: EVENTO, ...(EVENTO ? { eventoNombre: eventoNombre() } : {}), venue: (Object.values(db.sessions)[0] || {}).theme || 'frida', now: Date.now(), ...(salaMx() ? { mexicana: true, mx: MX_GAMES } : {}) });
 app.get('/api/gamedraw', (_req, res) => res.json(drawPub()));
 // Los juegos sorteados de la noche, en orden: 1.º, 2.º, 3.º… (sin un total fijado antes: Cote, 26 dic)
 db.gameDraw.list ||= [];
@@ -1631,9 +1631,43 @@ app.post('/api/gamedraw/mode', requireAdmin, (req, res) => {
     if (['voting', 'result', 'intro'].includes(db.gameVote.phase)) gvCancel(); // una votación (o su presentación) a medio hacer se cancela
     if (db.stage === 'votojuego' && !roscoLock('qr')) setStage('qr', { invita: true });
   }
+  if (how !== 'sorteo') db.gameDraw.vista = null;
+  if (salaMx()) mxPantalla(how);
   save();
   res.json(drawPub());
 });
+// Sala mexicana (Cote, llamada del 1 ene, 21:46: «si es manual, tiene que ir a la pantalla uno. Si es a sorteo, tiene que ir a
+// la pantalla del sorteo. Si es a la votación, a la pantalla de la votación.»): apenas el animador aprieta «Manual», «Por
+// sorteo» o «Por votación», el tablero, el GC, los celulares y pv.html pasan al tiro: Manual → la sala de juegos (el QR para
+// entrar, la pantalla uno); Por sorteo → la pantalla del sorteo de juegos antes de girar (los juegos que pueden salir; el
+// panel sigue con «Iniciar sorteo del N.º juego»: `vista`, no `ready`); Por votación → la votación del juego, antes de las
+// instrucciones. Con una partida a medias no se saca el juego de pantalla (para eso está el aviso «¿Seguro que quieres salir
+// del juego?» al elegir otro). Sin la temática mexicana, nada cambia.
+const mxPantalla = (how) => {
+  if (enCurso().length || roscoLock('qr')) return;
+  const g = db.gameDraw;
+  if (how === 'manual') { if (db.stage !== 'qr') setStage('qr', { invita: true }); return; }
+  if (how === 'sorteo') {
+    const ready = g.ready && (!g.last || g.ready.at > g.last.at);
+    const rolling = g.last && !g.last.direct && Date.now() < g.last.at + 6000;
+    if (db.stage === 'juego' && (ready || rolling)) return; // el sorteo ya está en pantalla
+    g.vista = { at: Date.now(), pool: drawGames().filter((x) => !(g.last && g.last.game === x)) };
+    setStage('juego');
+    return;
+  }
+  if (db.stage === 'votojuego') return; // la votación ya está en pantalla
+  const v = db.gameVote;
+  if (!['intro', 'voting'].includes(v.phase) && !(v.phase === 'result' && v.runoff)) { gvStopTimer(); db.gameVote = gvBlank(); db.gameVote.options = drawGames().slice(); } // una votación vieja no vuelve: la de ahora, en cero
+  setStage('votojuego');
+};
+// La pantalla del sorteo antes de «Iniciar sorteo» (sala mexicana): solo mientras no haya un sorteo iniciado ni uno nuevo
+const vistaOf = () => {
+  const g = db.gameDraw; const v = g.vista;
+  if (!v || howOf() !== 'sorteo' || !salaMx()) return null;
+  if (g.last && g.last.at >= v.at) return null;
+  if (g.ready && (!g.last || g.ready.at > g.last.at)) return null;
+  return v;
+};
 // El Festival o El objeto más extraño elegidos (a mano, por sorteo o por votación): si ya hay un concurso de ese tipo sin
 // ganador, sigue el mismo (con sus inscritos, cupos y título); si no, empieza uno nuevo
 const startContest = (game) => {

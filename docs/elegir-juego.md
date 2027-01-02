@@ -2,6 +2,13 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Sala mexicana: los tres botones pasan las pantallas al tiro (Cote, 1 ene) — VIGENTE (rama `claude/mx-elegir-pantalla`, sin publicar)
+
+- Cote: «si es manual, tiene que ir a la pantalla uno. Si es a sorteo, tiene que ir a la pantalla del sorteo. Si es a la
+  votación, a la pantalla de la votación.» Solo en la sala mexicana: Manual → la sala de juegos (QR), Por sorteo → la pantalla
+  del sorteo antes de iniciarlo, Por votación → la votación en cero. Detalle en `docs/sala-mexicana.md`. Las salas normales no
+  cambian.
+
 ## Votación en la sala mexicana: dibujos propios (revisión 2, 2 ene) — VIGENTE (rama `claude/revision-2`, sin publicar)
 
 - En la presentación antes de votar, la Lotería Enchilada tiene su dibujo (cartón T A C O con fichas y una lámina que cae,
