@@ -2,6 +2,33 @@
 
 > Detalle movido desde `CLAUDE.md` el 14 dic, al ordenar el CLAUDE.md. El texto es el mismo de antes; arriba va lo vigente y, si hay, lo reemplazado va en «Historia» al final.
 
+## Lotería Enchilada: figuras, ganador a los 2 s y los dos celulares (orden de Cote, 2 ene) — VIGENTE (rama `claude/lx-logica`, sin publicar)
+
+- Orden aprobada por Cote lámina por lámina (2 ene). Solo con la temática mexicana; el bingo normal no cambia.
+- **Figuras** (cartón 4x4): cartón lleno, mitad superior, mitad inferior, mitad izquierda, mitad derecha y cualquier mitad (gana la
+  primera mitad que se complete). `LOTERIA.ELEGIBLES`, `mitades()`, `elegible()` y `faltan()` en `public/loteria-cartas.js`;
+  `cleanPatterns()` en `server.js` acepta solo esas seis (otra → cartón lleno). «Te faltan N» cuenta lo que pide la figura;
+  completa: «¡Cartón lleno!» o «¡Figura completa!». Panel (`patternPicker`, seis en dos filas con la explicación abajo) y `/cc`
+  (`figPicker`, también en la ronda siguiente).
+- **Cada columna (T, A, C, O) de menor a mayor**, de arriba abajo (`makeCardMx`; los cartones ya repartidos en una sala abierta no cambian).
+- **Ganador**: se detecta al salir la carta; el cartón se completa solo (también en el celular, al tiro: `mxCompletos`) y a los
+  **2 s** aparece en todas las pantallas (`MX_WIN_MS`, 2000; en las pruebas, 0 salvo `loteria-figuras.test.js`). Con un ganador
+  sin confirmar no salen más cartas (409) y no se confirma antes de que aparezca. Celular del animador: sin las cartas ni «Sacar
+  carta»: solo «Confirmar ganador» (chaya) y «Seguir jugando» (`mx-gan`; en `/cc`, `mxGan`).
+- **Sin «Anda al público»** en la Lotería (`needsPublico`).
+- **Estado nuevo** (solo sala mexicana): `mxFigura {id, name}`, `mxFiguras` (las seis), `mxWinPending` (ganador detectado, en los 2 s),
+  `mxWinAt` (cuándo aparece), `mxCompletos` (cartones ya completos en los 2 s) y `mxGanador {name, cardNo, place, figura, confirmed, tie}`
+  (desde los 2 s). `results` y `celebrate` recién a los 2 s.
+- **Celular del animador**: «Escoge la forma de poner el juego» sobre Manual / Por sorteo / Por votación; «Manual» lleva siempre al
+  menú «Juegos» (los cinco juegos en colores; el karaoke queda chico abajo) y, desde otro panel (después de un ganador), va directo
+  a `#/juegos` y las pantallas vuelven a la sala de juegos. «← Escoge la forma» vuelve a los tres botones.
+- **Celular del público**: en la sala de juegos, QR chico arriba, «Agranda el QR» (ventana emergente con el QR grande, sin salir),
+  «Inscribe a tu mesa» y los cinco juegos. En juego, la carta que tiene: su espacio con borde fucsia y «¡La tienes!»; se
+  ARRASTRA la carta a su espacio (dedo y mouse, eventos `pointer`; tocar el espacio también marca). «Actualizar y marcar lo que
+  falta» más chico. Ganador: «¡Felicidades! Completaste el cartón. Anda al escenario con tu celular».
+- **Letra**: Anton en mayúsculas, blanco y amarillo #ffc21a en los títulos de los celulares mexicanos.
+- CSS en `public/tema-mx-juego.css` (enlazada en `index.html`). Prueba: `test/api/loteria-figuras.test.js`.
+
 ## Lotería Enchilada: revisión 3 (3 ene) — VIGENTE (rama `claude/revision-3`, sin publicar)
 
 - **Panel (animador 390x844 y plataforma)**: con un ganador nuevo, «¡HAY UN GANADOR!» y el nombre quedan enteros a la vista, justo
