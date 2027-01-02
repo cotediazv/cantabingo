@@ -88,3 +88,4 @@ html.mx body[data-view="jugar"] #sync { font-family: "Anton", Impact, "Arial Nar
 html.mx body[data-view="jugar"] .card-mx .grid5.head span { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; }
 html.mx #host-bingo h1#title, html.mx body[data-view="jugar"] .card-mx .card-top span, html.mx body[data-view="jugar"] #sync, html.mx body[data-view="jugar"] #title { font-family: "Anton", Impact, "Arial Narrow", sans-serif !important; font-weight: 400 !important; text-transform: uppercase; }
 html.mx #host-bingo h1#title { color: #ffc21a; letter-spacing: .01em; }
+html.mx #host-bingo .g-mx-tit { display: none; } /* después del ganador, los tres botones chicos, como en la lámina 11 */
