@@ -2,6 +2,33 @@
 
 > Pedido de Cote, 31 dic (sin publicar todavía). Arriba va lo vigente; lo reemplazado, en «Historia» al final.
 
+## Lotería Enchilada: tablero y GC del video aprobado (Cote, 2 ene) — VIGENTE (rama `claude/lx-pantallas`, sin publicar)
+
+Orden aprobada por Cote lámina por lámina (el video y las láminas son la referencia; «nada que no esté aquí»). Esta rama hace
+solo el tablero (también `pv.html`) y el GC; la lógica (figuras, ganador a los 2 s, Manual → menú) y los dos celulares van en
+`claude/lx-logica`. Todo con la clase `mx` (sala con «Temática mexicana»): hoja nueva `public/tema-mx-pantallas.css` (después de
+`tema-mexicana.css`) y `public/mx-pantallas.js`; la sala normal queda igual (capturas antes y después).
+- **Letra**: Anton en mayúsculas, blanco y amarillo `#ffc21a`, en vez de Rye / Alfa Slab en el tablero y el GC (variables
+  `--mx-titulo`, `--mx-slab`, `--t-disp`); fucsia `#e6007e`. Sin flores, sin la red de puntos del fondo, sin monitos en la sala
+  de juegos y en el tablero de la Lotería; luces de colores que se cruzan en el fondo del tablero; papel picado arriba y abajo en
+  el tablero y solo arriba en el GC.
+- **Sala de juegos** (lámina 1). GC (`#si.si-mx`, `bingo-gc.js`): QR sin texto con borde fucsia grueso, «Te invitamos a participar
+  en la SALA DE JUEGOS» y los cinco juegos en dos líneas sin karaoke (`mxJuegosGC`), la hora real arriba a la izquierda y, 10 s de
+  cada 20, «A continuación» (la programación del local; sin nada anunciado, «Karaoke · 22:00») (`mxReloj`). Tablero
+  (`mxSalaTablero`, desde `views.qrFull`): «Escanea el código QR, pon tu nombre, apellido y participa», QR con borde fucsia, los
+  cinco juegos parejos y abajo «N participantes conectados» (número real, cada 4 s y con cada aviso).
+- **En juego** (láminas 4 a 7). GC (`#gc.mxg`): QR con borde fucsia arriba de la franja; cuadro de la figura en fucsia; antes de la
+  primera carta «Escanea el código QR con tu celular y participa», con carta «Completa el cartón»; con carta la franja termina
+  antes de la carta grande (nunca la tapa); las letras llenan la franja (`mxLlena`); «Lotería Enchilada» más ancha y menos alta.
+  La carta entra con la animación original (espiral y estrella, `lot-in` / `lot-on`, sin cambios); bordes fucsia. Tablero
+  (`#fb.mxl`, `board-full.js`): última carta grande hasta la fila de la O, las cuatro anteriores abajo junto a «Van N de 54».
+- **QR en pantalla**: tablero grande, centrado; GC al 60 %, abajo al centro; título amarillo.
+- **La figura**: «La figura de esta lotería», el 4x4 y el nombre, a pantalla completa en tablero y GC.
+- **Ganador** (láminas 9 y 10): tablero «¡Lotería Enchilada!», nombre y cartón (sin rayos); GC en la misma franja: «Lotería
+  Enchilada», el nombre y «¡Ganador! · Cartón #N · figura», con fuegos artificiales sobre la cámara y detrás del GC, a velocidad
+  normal (segundos reales, `mxFuegos`). «Confirmar ganador» sigue con la chaya de siempre.
+- Prueba: `test/api/lx-pantallas.test.js`.
+
 ## Elegir cómo sigue: las pantallas pasan al tiro (Cote, 1 ene) — VIGENTE (rama `claude/mx-elegir-pantalla`, sin publicar)
 
 - Cote (llamada del 1 ene, 21:46): «si es manual, tiene que ir a la pantalla uno. Si es a sorteo, tiene que ir a la pantalla

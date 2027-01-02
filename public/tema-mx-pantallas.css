@@ -184,3 +184,9 @@ html.mx.t2 body.full #fb.mxl .gc-big-wrap > .gc-big.fb-bigqr { padding: 0 !impor
 html.mx.t2 body.full #fb.mxl .gc-big.fb-bigqr .gc-big-title { font-size: 15vh !important; line-height: 1.05; }
 html.mx .gc-big.fb-bigqr .gc-big-count, html.mx #gc .gc-big.mxq .gc-big-count { font-family: Anton, Impact, sans-serif !important; font-size: 4.4vh; letter-spacing: .01em !important; padding: .6vh 1.6vh; clip-path: none; }
 html.mx #gc .gc-big.mxq .gc-big-count { font-size: 2.6vh; }
+html.mx.t2 body.full #fb.mxl .gc-big.fb-bigqr::before, html.mx.t2 body.full #fb.mxl .gc-big.fb-bigqr::after { content: none !important; }
+html.mx.t2 body.full #fb.mxl .gc-big.fb-bigqr { outline: 0 !important; }
+/* Los títulos de los demás juegos de la sala mexicana, en el tablero y el GC: Anton en mayúsculas, amarillo */
+html.mx.t2 body.full #vf .vf-top > b, html.mx.t2 body.full #kf .kf-top > b, html.mx.t2 body.full #pw .rv-head b, html.mx.t2 body.full #pw .pw-title,
+html.mx.t2 body.obs #vg .vg-tag b, html.mx.t2 body.obs #kg .kg-tag b { text-transform: uppercase; color: #ffc21a; }
+html.mx #corona .crn-title { font-family: Anton, Impact, "Arial Narrow", sans-serif; font-size: 64px; letter-spacing: .02em; text-transform: uppercase; color: #ffc21a; }

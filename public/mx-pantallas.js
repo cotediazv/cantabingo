@@ -65,11 +65,12 @@
     const box = el.clientWidth; if (!box) return;
     let f = parseFloat(getComputedStyle(el).fontSize);
     const ancho = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
-    for (let i = 0; i < 40 && ancho() > box; i++) { f *= 0.96; el.style.fontSize = `${f.toFixed(1)}px`; }
+    for (let i = 0; i < 40 && (ancho() > box || el.scrollWidth > el.clientWidth + 1); i++) { f *= 0.96; el.style.fontSize = `${f.toFixed(1)}px`; }
     if (soloAchica) return;
     const n = (el.textContent || '').length;
     const sobra = box - ancho() - 2;
     if (n > 1 && sobra > 0) el.style.letterSpacing = `${Math.min(sobra / n, f * 0.3).toFixed(2)}px`;
+    for (let i = 0; i < 20 && el.scrollWidth > el.clientWidth + 1; i++) el.style.letterSpacing = `${(parseFloat(el.style.letterSpacing) || 0) * 0.8}px`; // nunca cortada
   };
 
   // Fuegos artificiales: cohetes que suben y estallan en chispas de colores que caen y se apagan. El tiempo se mide en segundos
