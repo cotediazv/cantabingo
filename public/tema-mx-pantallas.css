@@ -178,3 +178,9 @@ html.mx.t2 body.full #fb.mxl .bwin::before { content: none; }
 html.mx.t2 body.full .venue-mark.vm-full { bottom: 6.6vh; }
 /* Sin monitos en la sala de juegos y en el tablero de la Lotería (el video aprobado no los tiene: «sin monitos caminando») */
 html.mx body.full:has(#fb.mxs) .kcj-capa, html.mx body.full:has(#fb.mxl) .kcj-capa { display: none !important; }
+/* QR en pantalla, tablero: centrado, sin recuadro (el QR con su borde fucsia y el título amarillo grande) */
+html.mx.t2 body.full #fb.mxl .gc-big-wrap { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; transform: none; }
+html.mx.t2 body.full #fb.mxl .gc-big-wrap > .gc-big.fb-bigqr { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.mx.t2 body.full #fb.mxl .gc-big.fb-bigqr .gc-big-title { font-size: 15vh !important; line-height: 1.05; }
+html.mx .gc-big.fb-bigqr .gc-big-count, html.mx #gc .gc-big.mxq .gc-big-count { font-family: Anton, Impact, sans-serif !important; font-size: 4.4vh; letter-spacing: .01em !important; padding: .6vh 1.6vh; clip-path: none; }
+html.mx #gc .gc-big.mxq .gc-big-count { font-size: 2.6vh; }
