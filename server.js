@@ -264,7 +264,7 @@ function mxEstado(s, visibles) {
     mxGanador: g ? { name: g.name || '', cardNo: g.cardNo, place: g.place || '', figura: (LOTERIA.figura(g.pattern) || f).name, confirmed: !!g.confirmed, tie: new Set(gan.map((r) => r.cardNo)).size > 1 } : null, // el ganador en pantalla (desde los 2 s)
   };
 }
-function publicState(s, full = false) { // eslint-disable-line complexity
+function publicState(s, full = false) {
   const p = db.projects[s.projectId];
   const visibles = s.results.filter((r) => !mxOculto(s, r)); // Lotería Enchilada: el ganador, a los 2 s
   const results = full ? visibles : visibles.filter((r) => r.validated && !r.dismissed).map((r) => ({ cardNo: r.cardNo, pattern: r.pattern, validated: true, name: r.name }));
