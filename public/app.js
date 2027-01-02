@@ -383,13 +383,17 @@ const miniHTML = (id, g) => {
   return `<span class="mini">${Array.from({ length: 25 }, (_, i) => `<i class="${m & (1 << i) ? 'x' : ''}"></i>`).join('')}</span>`;
 };
 const patternsInline = (ids, g) => ids.map((id) => `<span class="pat-inline">${miniHTML(id, g)} ${esc(patOf(g, id).name)}</span>`).join('');
+// Lotería Enchilada: qué se gana con cada figura (debajo de las seis)
+const figTxt = (id) => ({ lleno: 'Gana el que llena las 16 cartas del cartón.', 'mitad-sup': 'Gana el que llena las 8 cartas de la mitad de arriba.', 'mitad-inf': 'Gana el que llena las 8 cartas de la mitad de abajo.', 'mitad-izq': 'Gana el que llena las 8 cartas de la mitad izquierda.', 'mitad-der': 'Gana el que llena las 8 cartas de la mitad derecha.', mitad: 'Gana el primero que llena cualquier mitad (8 cartas).' })[id] || '';
+document.addEventListener('change', (e) => { const r = e.target.closest('.pat-mx input[name="pattern"]'); const t = r && document.querySelector('.pat-mx-txt'); if (t) t.textContent = figTxt(r.value); });
 // Pedido de Cote (20 nov): las figuras agrupadas en Líneas, Figuras y Letras, para elegir más rápido
 const PAT_GROUPS = [['Líneas', ['linea', 'horizontal', 'vertical', 'diagonal', 'dos-lineas']], ['Letras', null]];
 function patternPicker(selected = ['linea'], g) {
   const one = (p) => `<label class="pat">
     <input type="radio" name="pattern" value="${p.id}" ${selected[0] === p.id ? 'checked' : ''}>${miniHTML(p.id, g)}<span>${esc(p.name)}</span></label>`;
   // Lotería Enchilada: las figuras del cartón de 4x4 (línea de 4, cuatro esquinas, cartón lleno…)
-  if (temaMx(g)) return `<div class="patterns">${one(window.LOTERIA.figura(window.LOTERIA.FIGURA)).replace(' checked>', '>').replace('type="radio"', 'type="radio" checked')}</div><p class="muted small" style="margin-top:8px">En la Lotería Enchilada se gana siempre con el cartón lleno (16 cartas).</p>`; // Cote, 31 dic: «siempre es a cartón lleno»
+  // Lotería Enchilada (orden de Cote, 2 ene): seis figuras, cartón lleno, las cuatro mitades y cualquier mitad
+  if (temaMx(g)) { const sel = window.LOTERIA.elegible(selected[0]); return `<div class="patterns pat-mx">${window.LOTERIA.ELEGIBLES.map((id) => one(window.LOTERIA.figura(id)).replace(' checked>', '>').replace('type="radio"', id === sel ? 'type="radio" checked' : 'type="radio"')).join('')}</div><p class="muted small pat-mx-txt" style="margin-top:8px">${esc(figTxt(sel))}</p>`; }
   const lines = PATTERNS.list.filter((p) => PAT_GROUPS[0][1].includes(p.id));
   const letters = PATTERNS.list.filter((p) => /^Figura [A-Z]$/.test(p.name));
   const shapes = PATTERNS.list.filter((p) => !lines.includes(p) && !letters.includes(p));
@@ -1282,6 +1286,9 @@ async function hostConsole(p) {
     { const html = temaMx(st) ? '✔ Confirmar ganador<small class="chaya">(tirar chaya)</small>' : '✔ Confirmar ganador'; if ($('#confirmwin').innerHTML !== html) $('#confirmwin').innerHTML = html; }
     $('#tie-hint').hidden = !(tied && !st.tieWinner);
     $('#win-confirmed').hidden = !confirmed;
+    // Lotería Enchilada (orden de Cote, 2 ene): con ganador, sin las cartas que salieron y sin «Sacar carta»: solo
+    // «Confirmar ganador» y «Seguir jugando»
+    if ($('#host-bingo')) $('#host-bingo').classList.toggle('mx-gan', temaMx(st) && pending > 0);
     // Pedido de Cote (20 nov): con el ganador aceptado, desaparece todo lo del bingo y queda solo lo que viene (el menú
     // de juegos con el sorteo)
     const done = $('#host-bingo');
@@ -1873,6 +1880,9 @@ views.jugar = async (sid) => {
       const c = me.cards.find((x) => x.no === r.cardNo);
       c.cells.forEach((v, i) => { if (v !== 0 && st.drawn.includes(v)) marks[c.no].add(i); });
     }
+    // Lotería Enchilada (orden de Cote, 2 ene): «el cartón se completa solo aunque la persona no la haya arrastrado» al tiro;
+    // el ganador aparece a los 2 s
+    if (temaMx(st)) for (const no of st.mxCompletos || []) { const c = me.cards.find((x) => x.no === no); if (c) c.cells.forEach((v, i) => { if (v !== 0 && st.drawn.includes(v)) marks[c.no].add(i); }); }
     // Sombra de la figura. Si el patrón admite varias formas (cualquier línea, dos líneas…),
     // se sombrea la que este cartón lleva más avanzada.
     const bits = (x) => { let n = 0; for (; x; x &= x - 1) n++; return n; };
@@ -1880,20 +1890,38 @@ views.jugar = async (sid) => {
     // Cuántas casillas de la figura le quedan por marcar a este cartón
     const noteFor = (m) => {
       const left = bits(bestFor(m) & ~m);
-      if (temaMx(st)) return left === 0 ? '¡Cartón lleno!' : left === 1 ? 'Te falta 1 carta' : `Te faltan ${left} cartas`; // Lotería Enchilada: siempre cartón lleno
+      if (temaMx(st)) return left === 0 ? (st.patterns[0] === 'lleno' ? '¡Cartón lleno!' : '¡Figura completa!') : left === 1 ? 'Te falta 1 carta' : `Te faltan ${left} cartas`; // Lotería Enchilada: siempre cartón lleno
       return left === 0 ? '¡Figura completa!' : left === 1 ? 'Te falta 1 número' : `Te faltan ${left} números`;
     };
     // Lotería Enchilada (Cote, 31 dic): todo en una sola pantalla (la carta que salió, el cartón y «Actualizar»), sin el
     // cuadro de abajo con el nombre del juego, el jugador, la ronda y «Cartón lleno»
     document.body.classList.toggle('mx-uno', temaMx(st) && me.cards.length === 1 && window.LOTERIA.LAMINA);
     document.body.classList.toggle('mx-gana', !!mine.length); // con «¡Lotería!» arriba, las casillas se achican un poco para que todo siga cabiendo
-    $('#banner').innerHTML = mine.length ? `<div class="bingo-banner">${window.bx('¡BINGO!', temaMx(st))}</div>` : '';
+    // Lotería Enchilada (orden de Cote, 2 ene): ventana emergente en el celular del ganador
+    const felic = '<div class="mx-felic" role="dialog"><div class="mx-felic-in"><b>¡Felicidades!</b><span>Completaste el cartón</span><em>Anda al escenario con tu celular</em></div></div>';
+    const ban = mine.length ? (temaMx(st) ? felic : `<div class="bingo-banner">${window.bx('¡BINGO!', temaMx(st))}</div>`) : '';
+    if ($('#banner').innerHTML !== ban) $('#banner').innerHTML = ban;
     $('#cards').innerHTML = me.cards.map((c) => {
       const m = maskOf(c);
       const green = mine.filter((r) => r.cardNo === c.no).reduce((g, r) => g | patDone(st, r.pattern, m), 0);
       return cardHTML(st, c.cells, { no: me.startNumber + c.no - 1, marks: m, green, hint: st.started ? bestFor(m) : 0, note: st.started ? noteFor(m) : '' });
     }).join('');
     if (temaMx(st)) { window.LOTERIA.ajusta($('#now')); window.LOTERIA.ajusta($('#cards')); } // nombres de las cartas enteros
+    // Lotería Enchilada (orden de Cote, 2 ene): «cuando sale una carta que tiene, se marca su espacio con borde fucsia y dice
+    // "¡La tienes!", sin tapar la carta. La persona la ARRASTRA a su espacio»
+    let tiene = '';
+    if (temaMx(st) && !mine.length && !st.winConfirmed) {
+      const last = st.drawn[st.drawn.length - 1];
+      me.cards.forEach((c) => { const i = c.cells.indexOf(last); if (last && i >= 0 && !marks[c.no].has(i) && !tiene) tiene = `${c.no}:${i}`; });
+    }
+    $('#now').dataset.drag = tiene;
+    $('#now').classList.toggle('mx-tiene', !!tiene);
+    if (tiene) {
+      const [no, i] = tiene.split(':');
+      const cell = $(`#cards .card[data-no="${me.startNumber + Number(no) - 1}"] .cell[data-i="${i}"]`);
+      if (cell) cell.classList.add('mx-tienes');
+      $('#now').insertAdjacentHTML('beforeend', '<b class="mx-latienes">¡La tienes!</b>');
+    }
     // Lotería Enchilada: la casilla recién marcada se gira (0,5 s), aunque el cartón se vuelva a dibujar a medio giro
     const ahora = Date.now();
     Object.keys(giros).forEach((k) => {
@@ -1905,8 +1933,8 @@ views.jugar = async (sid) => {
       if (cell) { cell.style.animationDelay = `-${pasó}ms`; cell.classList.add('girando'); }
     });
   };
-  $('#cards').onclick = async (e) => {
-    const cell = e.target.closest('.cell');
+  $('#cards').onclick = (e) => tocar(e.target.closest('.cell'));
+  const tocar = async (cell) => {
     if (!cell || !st) return;
     const c = me.cards.find((x) => String(me.startNumber + x.no - 1) === cell.closest('.card').dataset.no);
     const i = Number(cell.dataset.i);
@@ -1926,6 +1954,34 @@ views.jugar = async (sid) => {
     render();
     try { await api('POST', `/api/sessions/${sid}/mark`, { token: me.token, cardNo: c.no, cell: i, on }); } catch (err) { on ? marks[c.no].delete(i) : marks[c.no].add(i); render(); fail(err); }
   };
+  // Arrastrar la carta que salió a su espacio (dedo o mouse; Lotería Enchilada, orden de Cote, 2 ene)
+  let drag = null;
+  const dragOff = () => { if (drag) { drag.ghost.remove(); drag = null; } };
+  const dragDown = (e) => {
+    const src = e.target.closest('#now .lc');
+    if (!src || !$('#now').dataset.drag || src.closest('.history')) return;
+    e.preventDefault();
+    dragOff();
+    const r = src.getBoundingClientRect();
+    const ghost = src.cloneNode(true);
+    ghost.classList.add('mx-ghost');
+    ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:9999;pointer-events:none;margin:0`;
+    document.body.appendChild(ghost);
+    drag = { ghost, dx: e.clientX - r.left, dy: e.clientY - r.top };
+  };
+  const dragMove = (e) => { if (!drag) return; e.preventDefault(); drag.ghost.style.left = `${e.clientX - drag.dx}px`; drag.ghost.style.top = `${e.clientY - drag.dy}px`; };
+  const dragUp = (e) => {
+    if (!drag) return;
+    dragOff();
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = under && under.closest('#cards .cell');
+    if (cell && cell.classList.contains('mx-tienes')) tocar(cell);
+    else if (!(under && under.closest('#now'))) toast('Arrástrala a su espacio, el del borde fucsia');
+  };
+  $('#now').addEventListener('pointerdown', dragDown);
+  document.addEventListener('pointermove', dragMove);
+  document.addEventListener('pointerup', dragUp);
+  document.addEventListener('pointercancel', dragOff);
   $('#sync').onclick = async (e) => {
     e.target.disabled = true;
     try {
@@ -1986,7 +2042,7 @@ views.jugar = async (sid) => {
   const onFs = () => { if (!document.fullscreenElement && $('#live') && $('#live').classList.contains('full') && $('#live').requestFullscreen) setFull(false); };
   document.addEventListener('fullscreenchange', onFs);
   const off = subscribe(sid, (s) => { st = s; render(); startLive(); }, () => { store.del(key); backToStart(); }, false, me.token);
-  return () => { off(); stopRosco(); clearInterval(karTimer); clearInterval(voteTimer); clearInterval(instaOn); clearInterval(gvTimer); window.phoneGvote.stop(); clearInterval(actTimer); clearInterval(desafioTimer); liveFor = null; player = null; document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('visibilitychange', onBack); document.body.classList.remove('live-open'); };
+  return () => { dragOff(); document.removeEventListener('pointermove', dragMove); document.removeEventListener('pointerup', dragUp); document.removeEventListener('pointercancel', dragOff); off(); stopRosco(); clearInterval(karTimer); clearInterval(voteTimer); clearInterval(instaOn); clearInterval(gvTimer); window.phoneGvote.stop(); clearInterval(actTimer); clearInterval(desafioTimer); liveFor = null; player = null; document.removeEventListener('fullscreenchange', onFs); document.removeEventListener('visibilitychange', onBack); document.body.classList.remove('live-open'); };
 };
 // Canal de Twitch de cada local (uno por local: KRB Stage en Frida, KRB Stage Kennedy en Kennedy, KRB Stage 3 en Tobalaba)
 const LIVE_CHANNELS = { frida: 'krbstage', kennedy: 'krbstagekennedy', tobalaba: 'krbstage3' };
@@ -2980,8 +3036,9 @@ function activitiesNav(current, opts = {}) {
   ];
   setTimeout(paintGameNav, 0);
   return `<div class="act-nav games-nav ${navFoldState() ? 'g-folded' : ''}${opts.lobby ? ' g-lobby' : ''}"><button type="button" class="g-unfold" data-nav-unfold>▸ Ver otros juegos y actividades</button>
+    <h2 class="g-mx-tit" hidden>Escoge la forma de poner el juego</h2>
     <div class="g-modes" role="tablist"><button type="button" role="tab" data-draw-mode="manual"><span>👆</span>Manual</button><button type="button" role="tab" data-draw-mode="sorteo"><span>🎲</span>Por sorteo</button><button type="button" role="tab" data-draw-mode="votacion"><span>🗳️</span>Por votación</button></div>
-    <section class="g-body"><p class="g-free-title">👆 Toca el siguiente juego</p><section class="g-vote"></section>
+    <section class="g-body"><p class="g-mx-back" hidden><a href="#" data-mx-formas>← Escoge la forma</a></p><h2 class="g-mx-jue" hidden>Juegos</h2><p class="g-free-title">👆 Toca el siguiente juego</p><section class="g-vote"></section>
     <button type="button" class="primary big g-draw paso" data-paso="9" data-game-draw>🎲 Sortear juego</button>
     <button type="button" class="g-undo" data-game-undo disabled>⬅️ Un paso atrás</button>
     <p class="g-direct" hidden>…o toca un juego para elegirlo directo, sin tómbola</p>
@@ -3026,6 +3083,10 @@ async function paintGameNav() {
   // Copia de eventos: el nombre del evento y sus juegos; Manual, Por sorteo y Por votación, como en los locales (orden 13 de
   // Code 0, pedido de Cote, 28 nov)
   window.marcaMx(!!g.mexicana); // sala mexicana (31 dic): «Lotería Enchilada» y su estética
+  // Lotería Enchilada (orden de Cote, 2 ene): «Escoge la forma de poner el juego» y, con «Manual», el menú «Juegos»
+  document.querySelectorAll('.g-mx-tit, .g-mx-jue, .g-mx-back').forEach((el) => { el.hidden = !g.mexicana; });
+  document.querySelectorAll('.games-nav').forEach((n) => n.classList.toggle('g-mxmenu', !!g.mexicana));
+  if (g.mexicana && store.get('mxManual')) { store.del('mxManual'); navOpen = 'manual'; }
   if (g.evento) {
     if (g.eventoNombre) window.EVENTO_NOMBRE = g.eventoNombre;
     document.querySelectorAll('.games-nav [data-game]').forEach((el) => { el.hidden = !(g.games || []).includes(el.dataset.game); });
@@ -3079,7 +3140,13 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const how = b.dataset.drawMode;
   clearTimeout(window.gameDrawGo);
-  if (navOpen === how) { navOpen = null; applyNavOpen(false); return; }
+  // Sala mexicana (orden de Cote, 2 ene): «"Manual" lleva siempre al menú con los cinco juegos» (también después de un ganador)
+  const mxMan = window.SALA_MX && how === 'manual';
+  if (mxMan && !/^#\/juegos/.test(location.hash)) {
+    try { await api('POST', '/api/gamedraw/mode', { how }); } catch (err) { fail(err); }
+    store.set('mxManual', '1'); location.hash = '#/juegos'; return;
+  }
+  if (navOpen === how && !mxMan) { navOpen = null; applyNavOpen(false); return; }
   navOpen = how;
   if (how !== 'sorteo') window.gameDrawReady = false;
   applyNavOpen(false); // se despliega al instante, sin esperar al servidor
@@ -3090,6 +3157,11 @@ document.addEventListener('click', async (e) => {
   if (!g || (g.how || (g.free ? 'manual' : 'sorteo')) !== how || g.mexicana) { try { await api('POST', '/api/gamedraw/mode', { how }); } catch (err) { fail(err); } }
   // «Por votación» ya no parte sola la presentación (Cote, 24 nov): el animador toca «Iniciar instrucciones»
   paintGameNav();
+});
+// «← Escoge la forma» (sala mexicana): del menú «Juegos» vuelve a los tres botones
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-mx-formas]')) return;
+  e.preventDefault(); navOpen = null; applyNavOpen(false);
 });
 // Deshacer (pedido de Cote): vuelve el sorteo de juegos al paso anterior (antes de «Iniciar sorteo», de la tómbola
 // o de elegir un juego directo)

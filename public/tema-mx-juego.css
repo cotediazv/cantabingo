@@ -1,0 +1,51 @@
+/* Lotería Enchilada, sala mexicana (orden de Cote, 2 ene): los dos celulares (animador y público). Solo con html.mx. */
+@import url("https://fonts.googleapis.com/css2?family=Anton&display=swap");
+
+/* Celular del animador: «Escoge la forma de poner el juego» sobre Manual / Por sorteo / Por votación */
+html.mx .g-mx-tit, html.mx .g-mx-jue { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; color: #ffc21a; text-align: center; line-height: 1.08; letter-spacing: .01em; margin: 6px 0 14px; font-size: 30px; }
+html.mx .g-mx-back { margin: 0 0 4px; font-size: 13px; }
+html.mx .g-mx-back a { color: #ffc21a; }
+html.mx .games-nav.g-mxmenu:not(.g-free) .g-mx-back, html.mx .games-nav.g-mxmenu:not(.g-free) .g-mx-jue { display: none; }
+/* «Manual» → el menú «Juegos»: solo los juegos, grandes y de colores */
+html.mx .games-nav.g-mxmenu.g-free .g-modes, html.mx .games-nav.g-mxmenu.g-free .g-mx-tit, html.mx .games-nav.g-mxmenu.g-free .g-free-title,
+html.mx .games-nav.g-mxmenu.g-free > small, html.mx .games-nav.g-mxmenu.g-free > div { display: none; }
+html.mx .games-nav.g-mxmenu.g-free .g-games { display: flex; flex-direction: column; gap: 12px; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game]:not([hidden]) { display: flex; align-items: center; justify-content: center; min-height: 64px; width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: 6px; font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 24px; line-height: 1.05; letter-spacing: .01em; color: #fff; background: #e6007e; box-shadow: 0 4px 0 rgba(0, 0, 0, .28); }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game] span, html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game] .g-bingo-i { display: none; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game] b { font-weight: 400; font-size: inherit; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game="objeto"]:not([hidden]) { background: #2ea043; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game="roskofrida"]:not([hidden]) { background: #ffb400; color: #2a0d2e; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game="despecho"]:not([hidden]) { background: #e6007e; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > [data-game="verdad"]:not([hidden]) { background: #12a5a8; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > .g-kar { min-height: 40px; font-size: 15px; font-family: inherit; text-transform: none; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .25); }
+html.mx .games-nav.g-mxmenu.g-free .g-games > .g-kar span { display: inline; margin-right: 6px; }
+
+/* Figura de la Lotería: seis en dos filas de tres */
+html.mx .patterns.pat-mx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+html.mx .patterns.pat-mx .pat { flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 10px 4px; margin: 0; font-size: 12px; }
+html.mx .patterns.pat-mx .pat span:last-child { font-size: 12px; line-height: 1.15; }
+
+/* Panel del animador con ganador: sin las cartas, sin «Sacar carta» ni «QR en pantalla»: solo Confirmar y Seguir jugando */
+html.mx #host-bingo.mx-gan #draws, html.mx #host-bingo.mx-gan #gen, html.mx #host-bingo.mx-gan #bigqr, html.mx #host-bingo.mx-gan #manual,
+html.mx #host-bingo.mx-gan #publico-hint, html.mx #host-bingo.mx-gan .cols > .panel + .panel { display: none !important; }
+html.mx #host-bingo.mx-gan #results-title { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; color: #ffc21a; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > .g-kar:not([hidden]) { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+html.mx .games-nav.g-mxmenu.g-free .g-games > .g-kar span { font-size: 18px; margin: 0; }
+
+/* Celular del público en juego: la carta que tiene, su espacio con borde fucsia, «¡La tienes!» y la carta para arrastrar */
+html.mx #now { position: relative; }
+html.mx #now.mx-tiene > .lc:first-child { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; box-shadow: 0 0 0 3px #e6007e, 0 0 16px rgba(230, 0, 126, .8); }
+html.mx #now .mx-latienes { position: absolute; right: 10px; bottom: 6px; font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 30px; line-height: 1; color: #ffc21a; text-shadow: 2px 2px 0 #8a0045; pointer-events: none; }
+html.mx #cards .cell.mx-tienes { outline: 4px solid #e6007e; outline-offset: -2px; box-shadow: 0 0 14px 3px rgba(230, 0, 126, .85); z-index: 2; position: relative; animation: mxTienes 1s ease-in-out infinite alternate; }
+@keyframes mxTienes { from { box-shadow: 0 0 6px 1px rgba(230, 0, 126, .6); } to { box-shadow: 0 0 18px 5px rgba(230, 0, 126, .95); } }
+.mx-ghost { opacity: .92; transform: scale(.7) rotate(-4deg); transform-origin: top left; box-shadow: 0 10px 24px rgba(0, 0, 0, .5); border-radius: 6px; }
+/* «Actualizar y marcar lo que falta» más chico */
+html.mx body.mx-uno #sync { font-size: 13px; padding: 7px 14px; min-height: 0; margin-top: 8px !important; }
+
+/* Ventana emergente del ganador */
+html.mx .mx-felic { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(20, 5, 24, .62); }
+html.mx .mx-felic-in { width: 100%; max-width: 320px; padding: 22px 16px 18px; text-align: center; border: 3px solid #e6007e; border-radius: 14px; background: linear-gradient(160deg, #4a1450, #2a0d2e); box-shadow: 0 0 26px rgba(230, 0, 126, .8); font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; }
+html.mx .mx-felic-in b { display: block; font-weight: 400; font-size: 38px; line-height: 1.05; color: #ffc21a; }
+html.mx .mx-felic-in span { display: block; margin-top: 8px; font-size: 26px; line-height: 1.05; color: #fff; }
+html.mx .mx-felic-in em { display: block; margin-top: 14px; padding: 10px 8px; font-style: normal; font-size: 22px; line-height: 1.1; color: #fff; background: #e6007e; border-radius: 6px; }
+html.mx #win-confirmed .g-mx-tit { display: none; }

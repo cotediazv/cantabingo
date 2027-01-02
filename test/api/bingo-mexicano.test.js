@@ -117,7 +117,7 @@ test('sin la temática el bingo queda idéntico: el mismo estado de siempre', as
   // Mismas claves que con la temática, salvo las de la carta, la figura y el ganador
   const mx = await jugar('mexicana');
   const extra = Object.keys(mx.st).filter((k) => !(k in st)).sort();
-  assert.deepEqual(extra, ['cartas', 'loteriaImgs', 'mxFigura', 'mxFiguras', 'mxGanador', 'mxWinAt', 'mxWinPending', 'tematica']); // + la figura y el ganador de la Lotería (orden de Cote, 2 ene)
+  assert.deepEqual(extra, ['cartas', 'loteriaImgs', 'mxCompletos', 'mxFigura', 'mxFiguras', 'mxGanador', 'mxWinAt', 'mxWinPending', 'tematica']); // + la figura y el ganador de la Lotería (orden de Cote, 2 ene)
   assert.deepEqual(Object.keys(st).filter((k) => !(k in mx.st)), []);
   await close(mx.sid);
   // Un valor que no es la temática no la pone
@@ -264,7 +264,7 @@ test('cartón de álbum: casilla vacía con letra y número, nombre y un motivo 
   for (let k = 0; k < 6; k++) assert.match(css, new RegExp(`\\.lc-alb\\.lc-m${k}::before \\{ -webkit-mask-image: url\\(img/loteria/motivos/`));
   // el celular de la sala mexicana: «Te faltan N cartas» y «¡Cartón lleno!» (los textos del bingo normal no cambian)
   const app = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'app.js'), 'utf8');
-  assert.match(app, /if \(temaMx\(st\)\) return left === 0 \? '¡Cartón lleno!' : left === 1 \? 'Te falta 1 carta' : `Te faltan \$\{left\} cartas`;/);
+  assert.match(app, /if \(temaMx\(st\)\) return left === 0 \? \(st\.patterns\[0\] === 'lleno' \? '¡Cartón lleno!' : '¡Figura completa!'\) : left === 1 \? 'Te falta 1 carta' : `Te faltan \$\{left\} cartas`;/); // con las mitades (orden de Cote, 2 ene)
   assert.match(app, /return left === 0 \? '¡Figura completa!' : left === 1 \? 'Te falta 1 número' : `Te faltan \$\{left\} números`;/);
 });
 

@@ -260,6 +260,7 @@ function mxEstado(s, visibles) {
     mxFiguras: LOTERIA.ELEGIBLES.map((id) => ({ id, name: LOTERIA.figura(id).name })), // las seis que se pueden elegir
     mxWinPending: espera.length > 0, // hay ganador detectado, todavía en los 2 s (no se muestra)
     mxWinAt: espera.length ? Math.min(...espera.map((r) => r.showAt)) : 0, // cuándo aparece
+    mxCompletos: [...new Set(espera.map((r) => r.cardNo))], // cartones que ya completaron la figura (en los 2 s): el celular de ese cartón se completa solo al tiro
     mxGanador: g ? { name: g.name || '', cardNo: g.cardNo, place: g.place || '', figura: (LOTERIA.figura(g.pattern) || f).name, confirmed: !!g.confirmed, tie: new Set(gan.map((r) => r.cardNo)).size > 1 } : null, // el ganador en pantalla (desde los 2 s)
   };
 }
