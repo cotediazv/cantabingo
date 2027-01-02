@@ -191,6 +191,9 @@ test('con navegador: los botones del panel, de /animador y de /cc pasan las pant
         // si la modalidad quedó desplegada, el primer toque la pliega: se toca hasta que la pantalla cambie
         for (let i = 0; i < 3 && (await stage()).show !== show; i++) { await b.click(); await sleep(1200); }
         assert.equal((await stage()).show, show, `${nombre}: ${how}`);
+        // «Manual» lleva al menú «Juegos» (orden de Cote, 2 ene: Lotería Enchilada): «← Escoge la forma» vuelve a los tres botones
+        const formas = pg.locator('[data-mx-formas]:visible');
+        if (how === 'manual' && await formas.count()) { await formas.first().click(); await sleep(300); }
       }
       await srv.admin.post('/api/gamevote/reset');
       live.close();
