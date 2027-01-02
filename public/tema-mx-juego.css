@@ -89,3 +89,7 @@ html.mx body[data-view="jugar"] .card-mx .grid5.head span { font-family: "Anton"
 html.mx #host-bingo h1#title, html.mx body[data-view="jugar"] .card-mx .card-top span, html.mx body[data-view="jugar"] #sync, html.mx body[data-view="jugar"] #title { font-family: "Anton", Impact, "Arial Narrow", sans-serif !important; font-weight: 400 !important; text-transform: uppercase; }
 html.mx #host-bingo h1#title { color: #ffc21a; letter-spacing: .01em; }
 html.mx #host-bingo .g-mx-tit { display: none; } /* después del ganador, los tres botones chicos, como en la lámina 11 */
+/* «Sin flores» (orden de Cote, 2 ene): sin las flores de las esquinas en los celulares (público y animador); el papel picado queda */
+html.mx body[data-view="jugar"]:not(.full):not(.obs) #mx-flores, html.mx body.anim:not(.full):not(.obs) #mx-flores { display: none !important; }
+/* Con ganador sin confirmar, en el panel del animador solo «Confirmar ganador» y «Seguir jugando» */
+html.mx #host-bingo.mx-gan .games-nav { display: none !important; }
