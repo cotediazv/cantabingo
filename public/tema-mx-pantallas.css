@@ -1,0 +1,180 @@
+/* Lotería Enchilada, sala mexicana: el tablero y el GC del video aprobado por Cote (2 ene, lámina por lámina). Solo con la clase
+   «mx» en <html> (sala con «Temática mexicana»); sin ella ninguna regla de esta hoja aplica. Medidas del video (1280×720)
+   pasadas a vh. Letra Anton en mayúsculas, blanco y amarillo #ffc21a; fucsia #e6007e. Sin «inset:» (Chrome antiguo). */
+
+/* ---------- Letra: Anton en vez de Rye / Alfa Slab en el tablero y el GC ---------- */
+html.mx.t2 body.full, html.mx.t2 body.full [class*="th-"], html.mx.t2 body.obs, html.mx.t2 body.obs [class*="th-"] {
+  --mx-titulo: Anton, "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+  --mx-slab: Anton, "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+  --t-disp: Anton, "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+}
+/* Sin flores en ninguna pantalla del tablero ni del GC; sin la red de puntos y líneas del fondo */
+html.mx body.full #mx-flores, html.mx body.obs #mx-flores { display: none; }
+html.mx body.full #neural-bg { display: none; }
+/* Tablero: luces de colores que se cruzan en el fondo y papel picado arriba y abajo */
+html.mx.t2 body.full::before { background: radial-gradient(circle at 8% 22%, rgba(230, 0, 126, .55) 0, transparent 32%), radial-gradient(circle at 80% 8%, rgba(140, 60, 230, .5) 0, transparent 30%),
+  radial-gradient(circle at 14% 88%, rgba(255, 140, 30, .35) 0, transparent 28%), radial-gradient(circle at 94% 80%, rgba(0, 166, 190, .42) 0, transparent 30%), linear-gradient(160deg, #3a1147, #240b2c 55%, #2a0f2e) !important;
+  background-size: 140% 140%, 140% 140%, 140% 140%, 140% 140%, 100% 100% !important; animation: mxLuces 24s ease-in-out infinite alternate; }
+@keyframes mxLuces { 0% { background-position: 0 0, 100% 0, 0 100%, 100% 100%, 0 0; } 100% { background-position: 60% 40%, 30% 60%, 50% 20%, 20% 30%, 0 0; } }
+html.mx body.full::after { top: 0; bottom: 0; height: auto; background: var(--mx-papel) repeat-x 0 0 / auto 5.4vh, var(--mx-papel) repeat-x 0 100% / auto 5.4vh; }
+
+/* ---------- GC: papel picado solo arriba (Lotería y sala de juegos) y la hora real arriba a la izquierda ---------- */
+html.mx.t2 body.obs:has(#gc.gc-lot)::after, html.mx.t2 body.obs:has(#gc.gc-mxw)::after, html.mx.t2 body.obs:has(#si.si-mx)::after {
+  content: ""; position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 5.6vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; pointer-events: none; }
+html.mx .mx-reloj { position: absolute; z-index: 6; left: 5.3vh; top: 8.6vh; height: 5.3vh; display: flex; align-items: stretch; pointer-events: none; }
+html.mx .mx-hora { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; min-width: 15.5vh; padding: 0 1.4vh; box-sizing: border-box; background: #0b0a10; border-left: .8vh solid #e6007e;
+  font: 400 4.2vh/1 Anton, Impact, sans-serif; color: #fff; letter-spacing: .02em; }
+/* «A continuación» sale de detrás de la hora cada cierto rato (10 s de cada 20) */
+html.mx .mx-ac { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.2vh; padding: 0 2vh; background: linear-gradient(90deg, #2a0f2e, #4a1652); white-space: nowrap;
+  font: 400 3.4vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; animation: mxAc 20s ease-in-out infinite; transform: translateX(-110%); opacity: 0; }
+html.mx .mx-ac small { font: 700 1.6vh/1 "JetBrains Mono", monospace; letter-spacing: .14em; color: #ff5cad; }
+html.mx .mx-ac em { font-style: normal; }
+html.mx .mx-ac i { font-style: normal; color: #ffc21a; }
+@keyframes mxAc { 0%, 48%, 100% { transform: translateX(-110%); opacity: 0; } 4%, 44% { transform: none; opacity: 1; } }
+
+/* ---------- GC de la Lotería en juego (láminas 4 a 7) ---------- */
+html.mx #gc.mxg .mxg-qr { position: absolute; left: 5.3vh; bottom: 26.9vh; top: auto; right: auto; z-index: 3; width: 23.9vh; height: 23.9vh; box-sizing: border-box; padding: 1.1vh; margin: 0;
+  background: #fff; border: .95vh solid #e6007e; border-radius: 0; clip-path: none; isolation: auto; }
+html.mx #gc.mxg .mxg-qr .qr { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; mix-blend-mode: normal; }
+html.mx #gc.mxg .mxg-band { position: absolute; z-index: 2; left: 5.3vh; right: 5.3vh; bottom: 4.6vh; height: 20.4vh; display: flex;
+  background: linear-gradient(90deg, #2a0f2e 0, #4a1652 60%, #2a0f2e 100%); box-shadow: 0 1vh 3vh rgba(0, 0, 0, .45); transition: right .45s ease; }
+/* con carta, el texto le deja su espacio: la franja termina antes de la carta grande */
+html.mx #gc.mxg .mxg-band.con-carta { right: 44.2vh; }
+html.mx #gc.mxg .mxg-fig { position: relative; flex: none; width: 36.4vh; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-content: center; justify-content: start; column-gap: 1.8vh; padding-left: 2.8vh; box-sizing: border-box;
+  background: #e6007e; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.8vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.8vh) 100%, 0 100%); }
+html.mx #gc.mxg .mxg-fig .gc-grid { grid-row: 1 / 3; width: 10.8vh; height: 10.8vh; box-sizing: border-box; padding: .5vh; gap: .4vh; background: #8a0045; align-self: center; }
+html.mx #gc.mxg .mxg-fig .gc-grid i { background: rgba(255, 255, 255, .16); }
+html.mx #gc.mxg .mxg-fig .gc-grid i.x { background: #ffc21a; }
+html.mx #gc.mxg .mxg-fig span { align-self: end; font: 400 1.95vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #ffc21a; letter-spacing: .04em; }
+html.mx #gc.mxg .mxg-fig b { align-self: start; max-width: 17vh; font: 400 3.6vh/1.02 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+html.mx #gc.mxg .mxg-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 2.6vh 0 2.2vh; overflow: hidden; }
+html.mx #gc.mxg .mxg-title, html.mx #gc.mxg .mxg-sub { display: block; white-space: nowrap; text-transform: uppercase; font-family: Anton, Impact, sans-serif; font-weight: 400; overflow: hidden; }
+/* «Lotería Enchilada» más ancha y menos alta; la frase en blanco (título y frase nunca del mismo color) */
+html.mx #gc.mxg .mxg-title { font-size: 10.6vh; line-height: 1; color: #ffc21a; transform: scaleY(.86); transform-origin: 50% 80%; text-shadow: .3vh .3vh 0 #8a0045; }
+html.mx #gc.mxg .mxg-sub { margin-top: -.6vh; font-size: 5.2vh; line-height: 1.05; color: #fff; }
+/* La carta grande: su borde de abajo con el de la franja, y a la misma distancia del borde derecho que la franja del izquierdo */
+html.mx #gc.gc-lot.mxg .lot { right: 5.3vh; bottom: 4.6vh; }
+html.mx #gc.gc-lot .lot-g, html.mx #gc.gc-lot .lot-c { box-shadow: 0 0 0 .7vh #e6007e, 0 1vh 2.4vh rgba(0, 0, 0, .5); }
+html.mx #gc.gc-lot .lot-c { box-shadow: 0 0 0 .35vh #e6007e, 0 .6vh 1.4vh rgba(0, 0, 0, .5); }
+
+/* ---------- GC del ganador (láminas 9 y 10): en la misma franja, con fuegos artificiales detrás ---------- */
+html.mx #gc.gc-mxw canvas.mx-fuegos { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+html.mx.t2 #gc.gc-mxw .gc-winlow.mxw, html.mx #gc.gc-mxw .gc-winlow.mxw { position: absolute; z-index: 3; left: 5.3vh; right: 5.3vh; bottom: 4.6vh; top: auto; height: 20.4vh; max-width: none; min-width: 0; width: auto; transform: none; margin: 0; padding: 0 2.6vh 0 39.2vh;
+  box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: stretch; background: linear-gradient(90deg, #2a0f2e 0, #4a1652 60%, #2a0f2e 100%); border: 0; border-radius: 0; clip-path: none; box-shadow: 0 1vh 3vh rgba(0, 0, 0, .45); animation: none; }
+html.mx.t2 #gc.gc-mxw .gc-winlow.mxw::before, html.mx.t2 #gc.gc-mxw .gc-winlow.mxw::after { content: none; }
+html.mx.t2 #gc.gc-mxw .gc-winlow.mxw .gc-winlow-tag, html.mx #gc.gc-mxw .gc-winlow.mxw .gc-winlow-tag { position: absolute; left: 0; top: 0; bottom: 0; width: 36.4vh; box-sizing: border-box; display: flex; align-items: center; padding: 0 4vh 0 2.8vh; transform: none;
+  background: #e6007e; -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.8vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.8vh) 100%, 0 100%);
+  font: 400 4.6vh/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .01em; color: #ffc21a; white-space: normal; }
+html.mx.t2 #gc.gc-mxw .gc-winlow.mxw > b, html.mx #gc.gc-mxw .gc-winlow.mxw > b { display: block; width: 100%; white-space: nowrap; overflow: hidden; font: 400 9.4vh/1.05 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; text-shadow: none; max-width: none; }
+html.mx.t2 #gc.gc-mxw .gc-winlow.mxw > small, html.mx #gc.gc-mxw .gc-winlow.mxw > small { display: block; width: 100%; white-space: nowrap; overflow: hidden; font: 400 4.6vh/1.05 Anton, Impact, sans-serif; text-transform: uppercase; color: #ffc21a; opacity: 1; }
+
+/* ---------- GC de la sala de juegos (lámina 1) ---------- */
+html.mx #si.si-mx { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: block; padding: 0; background: none; }
+html.mx #si.si-mx .si-qr { position: absolute; left: 2.6vh; bottom: 2.6vh; top: auto; right: auto; z-index: 3; width: 29.2vh; height: 29.2vh; box-sizing: border-box; margin: 0; padding: 1.2vh; background: #fff; border: 1.25vh solid #e6007e; border-radius: 0; clip-path: none; }
+html.mx #si.si-mx .si-qr .qr { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; }
+html.mx #si.si-mx .si-band { position: absolute; z-index: 2; left: 31.9vh; right: 2.6vh; bottom: 2.8vh; top: auto; height: 23.9vh; box-sizing: border-box; margin: 0; padding: 1.2vh .7vh .7vh; overflow: visible;
+  display: flex; flex-direction: column; justify-content: flex-start; gap: 1.1vh; background: linear-gradient(90deg, #2a0f2e, #4a1652 60%, #2a0f2e); border: 0; border-radius: 0; box-shadow: 0 1vh 3vh rgba(0, 0, 0, .45);
+  -webkit-clip-path: polygon(0 0, 100% 0, calc(100% - 2.6vh) 100%, 0 100%); clip-path: polygon(0 0, 100% 0, calc(100% - 2.6vh) 100%, 0 100%); }
+html.mx #si.si-mx .si-band::before, html.mx #si.si-mx .si-band::after { content: none; }
+html.mx #si.si-mx .si-title { display: block; height: 7vh; margin: 0; padding: 0; text-align: center; white-space: nowrap; overflow: visible; font: 400 5.6vh/7vh Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; letter-spacing: .01em; text-shadow: none; }
+html.mx #si.si-mx .si-title em { font-style: normal; color: #ffc21a; }
+html.mx #si.si-mx .si-games { display: flex; gap: 1.1vh; margin: 0; padding: 0 1.6vh 0 0; flex-wrap: nowrap; justify-content: stretch; }
+html.mx #si.si-mx .si-games span { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; height: 6.3vh; margin: 0; padding: 0 1.4vh; border: 0; border-radius: 0; transform: none; clip-path: none;
+  font: 400 3.9vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; white-space: nowrap; box-shadow: inset 0 -.5vh 0 rgba(0, 0, 0, .22); }
+html.mx .mxj-fu { background: #e6007e !important; }
+html.mx .mxj-ve { background: #2ea04f !important; }
+html.mx .mxj-am { background: #ffc21a !important; color: #2a0f2e !important; }
+html.mx .mxj-tu { background: #00a6a6 !important; }
+
+/* ---------- Tablero: la sala de juegos (lámina 1) ---------- */
+html.mx.t2 body.full #fb.mxs { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; display: block; padding: 0; margin: 0; }
+html.mx #fb.mxs > div, html.mx #fb.mxs .mxs-l > *, html.mx #fb.mxs .mxs-r > * { position: absolute; margin: 0; }
+html.mx #fb.mxs .mxs-l, html.mx #fb.mxs .mxs-r { position: static; }
+html.mx #fb.mxs .mxs-kick { left: 27.5vh; top: 8.8vh; width: 47.2vh; text-align: center; font: 400 4.3vh/1.2 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+html.mx #fb.mxs .mxs-kick em { font-style: normal; color: #ffc21a; }
+html.mx #fb.mxs .mxs-kick .mxs-big { font-size: 6vh; line-height: 1.12; }
+html.mx #fb.mxs .mxs-qr { left: 27.5vh; top: 27.8vh; width: 47.2vh; height: 47.2vh; box-sizing: border-box; padding: 1.6vh; background: #fff; border: .9vh solid #e6007e; }
+html.mx #fb.mxs .mxs-qr .qr { display: block; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; border-radius: 0; }
+html.mx #fb.mxs .mxs-inv { left: 79.9vh; top: 9.6vh; width: 70.4vh; text-align: center; font: 400 4.6vh/1.1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+html.mx #fb.mxs .mxs-t { left: 79.9vh; top: 14vh; width: 70.4vh; text-align: center; font: 400 10.4vh/1.05 Anton, Impact, sans-serif; text-transform: uppercase; color: #ffc21a; text-shadow: .35vh .35vh 0 #8a0045; }
+html.mx #fb.mxs .mxs-games { left: 79.9vh; top: 25.9vh; width: 70.4vh; padding-top: 1.9vh; display: flex; flex-direction: column; gap: 1.1vh; background: linear-gradient(90deg, #e6007e, #ffc21a 50%, transparent) no-repeat 0 0 / 100% .35vh; }
+html.mx #fb.mxs .mxs-games span { display: flex; align-items: center; justify-content: center; height: 8.6vh; font: 400 5.1vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; box-shadow: inset 0 -.6vh 0 rgba(0, 0, 0, .22); }
+html.mx #fb.mxs .mxs-n { left: 0; right: 0; top: 82.6vh; text-align: center; font: 400 4.2vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+html.mx #fb.mxs .mxs-n b { font-weight: 400; color: #ffc21a; }
+
+/* ---------- Tablero de la Lotería en juego (láminas 4 a 7) ---------- */
+html.mx.t2 body.full #fb.mxl { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; display: block; padding: 0; margin: 0; }
+html.mx.t2 body.full #fb.mxl::before { content: none; }
+html.mx.t2 body.full #fb.mxl .fb-top { position: absolute; left: 5vh; right: 5vh; top: 6.9vh; height: 9.2vh; margin: 0; padding: 0; display: flex; align-items: center; gap: 1.6vh; border: 0;
+  background: linear-gradient(90deg, #e6007e, #ffc21a 30%, #00a6a6 60%, #2ea04f) no-repeat 0 100% / 100% .4vh; }
+html.mx.t2 body.full #fb.mxl .fb-title { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 7.6vh/1 Anton, Impact, sans-serif !important; text-transform: uppercase; color: #ffc21a; letter-spacing: .01em; text-shadow: .3vh .3vh 0 #8a0045; white-space: nowrap; }
+html.mx.t2 body.full #fb.mxl .fb-pill { flex: none; margin: 0; padding: 0; background: none; border: 0; font: 400 4.2vh/1 Anton, Impact, sans-serif; letter-spacing: .01em; text-transform: uppercase; color: #fff; }
+html.mx.t2 body.full #fb.mxl .fb-pill b { font: inherit; color: #ffc21a; }
+html.mx.t2 body.full #fb.mxl .fb-pill .t2-emo { display: none; }
+html.mx.t2 body.full #fb.mxl .fb-pill:nth-of-type(2)::before { content: "·"; margin-right: 1.6vh; color: #fff; }
+html.mx.t2 body.full #fb.mxl .fb-pill:nth-of-type(3) { display: none; }
+/* Última carta: grande, con el mismo margen de «Última carta», hasta casi el borde de la fila de la O */
+html.mx.t2 body.full #fb.mxl .fb-left { position: absolute; left: 5vh; top: 17.5vh; width: 38.5vh; height: 57.3vh; margin: 0; padding: 0; display: block; background: none; border: 0; }
+html.mx.t2 body.full #fb.mxl .fb-left::before { position: absolute; left: 0; top: 0; display: inline-block; margin: 0; padding: .35vh 1.4vh; background: #00a6a6; font: 400 3.1vh/1.05 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .02em; color: #fff; transform: none; }
+html.mx.t2 body.full #fb.mxl .fb-ballwrap { position: absolute; left: 0; top: 4.4vh; width: 38.5vh; height: 52.8vh; margin: 0; }
+html.mx.t2 body.full #fb.mxl .fb-ballwrap .lc { display: block; width: 100%; height: 100%; box-sizing: border-box; border: .8vh solid #e6007e; border-radius: 2vh; overflow: hidden; background: #e6007e; box-shadow: 0 1vh 3vh rgba(0, 0, 0, .45); }
+html.mx.t2 body.full #fb.mxl .fb-ballwrap .lc img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.mx.t2 body.full #fb.mxl .fb-soon { position: absolute; left: 0; top: 4.4vh; width: 38.5vh; height: 52.8vh; display: flex; align-items: center; justify-content: center; text-align: center; margin: 0;
+  font: 400 7vh/1.05 Anton, Impact, sans-serif; text-transform: uppercase; color: #ffc21a; background: rgba(42, 15, 46, .7); border: .8vh solid #e6007e; border-radius: 2vh; box-sizing: border-box; }
+html.mx.t2 body.full #fb.mxl .fb-prev { display: none; }
+/* Tablero de las 54 cartas */
+html.mx.t2 body.full #fb.mxl .fb-board { position: absolute; left: 48.3vh; right: 5vh; top: 17.5vh; height: 55.3vh; margin: 0; padding: 0; display: grid; grid-template-rows: repeat(4, 1fr); gap: .8vh; background: none; border: 0; }
+html.mx.t2 body.full #fb.mxl .fb-row { display: grid; grid-template-columns: 6.7vh repeat(var(--per, 14), 1fr); gap: .6vh; margin: 0; min-height: 0; }
+html.mx.t2 body.full #fb.mxl .fb-row > b { display: flex; align-items: center; justify-content: center; font: 400 6.4vh/1 Anton, Impact, sans-serif; color: #fff; }
+html.mx.t2 body.full #fb.mxl .fb-row:nth-child(3) > b { color: #2a0f2e; }
+html.mx.t2 body.full #fb.mxl .fb-row > span { display: flex; align-items: center; justify-content: center; min-width: 0; font: 400 4.6vh/1 Anton, Impact, sans-serif; letter-spacing: 0; color: #c9a3d6; background: rgba(74, 26, 84, .82); border: .15vh solid rgba(160, 90, 170, .45); }
+html.mx.t2 body.full #fb.mxl .fb-row > span.lam img { border: .3vh solid #e6007e; border-radius: .5vh; box-sizing: border-box; }
+html.mx.t2 body.full #fb.mxl .fb-row > span.lam.last img { border-color: #ffc21a; }
+/* Abajo: la figura, «Van N de 54», las cuatro anteriores y el QR */
+html.mx.t2 body.full #fb.mxl .fb-side { position: static; display: block; margin: 0; padding: 0; background: none; border: 0; }
+html.mx.t2 body.full #fb.mxl .fb-figure { position: absolute; left: 5vh; top: 77.2vh; height: 11.1vh; margin: 0; padding: 0; display: grid; grid-template-columns: 11.1vh auto; grid-template-rows: auto auto; column-gap: 1.9vh; align-content: center; background: none; border: 0; text-align: left; }
+html.mx.t2 body.full #fb.mxl .fb-figure > span { grid-column: 2; grid-row: 1; align-self: end; font: 400 2.4vh/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #ffc21a; }
+html.mx.t2 body.full #fb.mxl .fb-figure .gc-grid { grid-column: 1; grid-row: 1 / 3; width: 11.1vh; height: 11.1vh; margin: 0; padding: .3vh; gap: .45vh; box-sizing: border-box; background: transparent; border: 0; }
+html.mx.t2 body.full #fb.mxl .fb-figure .gc-grid i { background: rgba(255, 255, 255, .12); }
+html.mx.t2 body.full #fb.mxl .fb-figure .gc-grid i.x { background: #ffc21a; }
+html.mx.t2 body.full #fb.mxl .fb-figure > b { grid-column: 2; grid-row: 2; align-self: start; max-width: 16vh; font: 400 4.3vh/.98 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+html.mx.t2 body.full #fb.mxl .fb-van { position: absolute; left: 48.3vh; top: 80.6vh; font: 400 4.2vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; white-space: nowrap; }
+html.mx.t2 body.full #fb.mxl .fb-van b { font-weight: 400; color: #ffc21a; }
+html.mx.t2 body.full #fb.mxl .fb-prevmx { position: absolute; left: 74vh; top: 75.7vh; height: 13.2vh; display: flex; gap: 1.1vh; }
+html.mx.t2 body.full #fb.mxl .fb-prevmx .lc { display: block; width: 9.4vh; height: 13.2vh; margin: 0; box-sizing: border-box; border: .4vh solid #e6007e; border-radius: .8vh; overflow: hidden; background: #e6007e; box-shadow: 0 .6vh 1.4vh rgba(0, 0, 0, .4); }
+html.mx.t2 body.full #fb.mxl .fb-prevmx .lc img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html.mx.t2 body.full #fb.mxl .fb-qr { position: absolute; left: 118.8vh; right: 5vh; top: 75.7vh; height: 13.2vh; margin: 0; padding: 0 1.6vh; box-sizing: border-box; display: flex; align-items: center; gap: 2.4vh;
+  background: rgba(42, 15, 46, .92); border: 0; border-left: .55vh solid #ffc21a; border-radius: 0; font: 400 3.3vh/1.02 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; text-align: left; }
+html.mx.t2 body.full #fb.mxl .fb-qr .qr { flex: none; width: 11.1vh; height: 11.1vh; padding: .5vh; margin: 0; box-sizing: border-box; background: #fff; border: 0; border-radius: 0; }
+html.mx.t2 body.full #fb.mxl .fb-qr span { font: inherit; color: #fff; }
+
+/* ---------- Tablero: el ganador (lámina 9): «¡Lotería Enchilada!», el nombre y el cartón ---------- */
+html.mx.t2 body.full #fb.mxl .bwin-card { gap: 1.4vh; }
+html.mx.t2 body.full #fb.mxl .bwin-title { display: block; max-width: 90vw; white-space: normal; font: 400 17vh/.98 Anton, Impact, sans-serif !important; text-transform: uppercase; color: #ffc21a; text-shadow: .5vh .5vh 0 #8a0045; padding-top: 0; }
+html.mx.t2 body.full #fb.mxl .bwin-names b { font-family: Anton, Impact, sans-serif !important; font-weight: 400; text-transform: uppercase; color: #fff; }
+html.mx.t2 body.full #fb.mxl .bwin-names small { font: 400 5.4vh/1.1 Anton, Impact, sans-serif; text-transform: uppercase; color: #ffc21a; letter-spacing: .01em; }
+html.mx.t2 body.full #fb.mxl .bwin-sub { display: inline-block; padding: .6vh 6vh; background: #e6007e; font: 400 4.6vh/1.2 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+
+/* ---------- QR en pantalla (lámina 7): tablero grande; GC al 60 %, abajo al centro, sin tapar al animador; título amarillo ---------- */
+html.mx.t2 body.full #fb.mxl .gc-big-wrap > .gc-big.fb-bigqr { background: none; border: 0; box-shadow: none; padding-top: 0; }
+html.mx.t2 body.full #fb.mxl .gc-big.fb-bigqr .gc-big-qr, html.mx #gc .gc-big.mxq .gc-big-qr { background: #fff; border: .9vh solid #e6007e; border-radius: 0; }
+html.mx.t2 #fb .gc-big.fb-bigqr .gc-big-title, html.mx #gc .gc-big.mxq .gc-big-title { font-family: Anton, Impact, sans-serif !important; font-weight: 400; text-transform: uppercase; color: #ffc21a; text-shadow: none; }
+html.mx .gc-big.fb-bigqr .gc-big-count, html.mx #gc .gc-big.mxq .gc-big-count { font-family: Anton, Impact, sans-serif; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; background: #ffc21a; color: #2a0f2e; }
+html.mx.t2 #gc .gc-big-wrap:has(> .gc-big.mxq) { top: auto; bottom: 2vh; left: 50%; right: auto; width: 100vw; height: auto; transform: translateX(-50%) scale(.6); transform-origin: 50% 100%; align-items: flex-end; }
+
+/* ---------- La figura de esta lotería (tablero y GC), pantalla completa con su fondo ---------- */
+html.mx.t2 body.full #figsplash, html.mx.t2 body.obs #figsplash { background: radial-gradient(circle at 80% 22%, rgba(140, 60, 230, .55) 0, transparent 34%), radial-gradient(circle at 22% 80%, rgba(255, 140, 30, .35) 0, transparent 30%), radial-gradient(circle at 70% 60%, rgba(0, 120, 200, .35) 0, transparent 30%), linear-gradient(160deg, #3a1147, #240b2c 60%, #2a0f2e); }
+html.mx.t2 body.full #figsplash::before, html.mx.t2 body.obs #figsplash::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5.6vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; }
+html.mx.t2 body.full #figsplash::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 5.4vh; background: var(--mx-papel) repeat-x 0 0 / auto 100%; }
+html.mx.t2 body.full #figsplash small, html.mx.t2 body.obs #figsplash small { font: 400 7.6vh/1.05 Anton, Impact, sans-serif; letter-spacing: .01em; text-transform: uppercase; color: #ffc21a; }
+html.mx.t2 body.full #figsplash .fs-grid, html.mx.t2 body.obs #figsplash .fs-grid { width: 53vh; height: 53vh; gap: 1.3vh; padding: 1.3vh; box-sizing: border-box; background: #4a1a54; border: .45vh solid #e6007e; }
+html.mx.t2 body.full #figsplash .fs-grid i, html.mx.t2 body.obs #figsplash .fs-grid i { background: rgba(255, 255, 255, .1); box-shadow: none; }
+html.mx.t2 body.full #figsplash .fs-grid i.x, html.mx.t2 body.obs #figsplash .fs-grid i.x { background: #ffc21a; box-shadow: none; }
+html.mx.t2 body.full #figsplash b, html.mx.t2 body.obs #figsplash b { font: 400 10.4vh/1 Anton, Impact, sans-serif; text-transform: uppercase; color: #fff; }
+html.mx.t2 body.full #figsplash .fs-card, html.mx.t2 body.obs #figsplash .fs-card { gap: 2.4vh; }
+
+/* Sin rayos detrás del ganador del tablero; los logos del local, sobre el papel picado de abajo */
+html.mx.t2 body.full #fb.mxl .bwin::before { content: none; }
+html.mx.t2 body.full .venue-mark.vm-full { bottom: 6.6vh; }
+/* Sin monitos en la sala de juegos y en el tablero de la Lotería (el video aprobado no los tiene: «sin monitos caminando») */
+html.mx body.full:has(#fb.mxs) .kcj-capa, html.mx body.full:has(#fb.mxl) .kcj-capa { display: none !important; }

@@ -13,14 +13,17 @@
   const AUTOS = ['rojo', 'celeste', 'verde', 'amarillo', 'morado'];
   const autoSala = () => `<img class="fb-idle-auto" alt="" src="img/conejos/auto-sala-${AUTOS[Math.floor(Math.random() * AUTOS.length)]}.png" height="300">`;
   views.qrFull = async (invita = false) => { // eslint-disable-line no-unused-vars
+    if (window.SALA_MX && window.mxSalaTablero) return window.mxSalaTablero(); // sala mexicana (Lotería Enchilada, 2 ene): su sala de juegos (mx-pantallas.js)
     const juegos = window.SALA_JUEGOS || [];
     app.innerHTML = `<div id="fb"><div class="fb-idle${juegos.length ? ' fb-invita' : ''}"><b><i>KRB Stage</i> Sala de juegos</b>
       <div class="fb-idle-qr">${qr(joinUrl())}</div>
       <small>Escanea el código QR con tu celular, pon tu nombre, apellido y participa</small>
       ${autoSala()}${juegos.length ? `<div class="fb-idle-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div>` : ''}</div></div>`;
     const games = () => { const g = $('#fb .fb-idle-games'); if (g) g.innerHTML = (window.SALA_JUEGOS || []).map((j) => `<span>${esc(j)}</span>`).join(''); }; // sala mexicana avisada después: sus juegos
-    window.addEventListener('mx', games);
-    return () => window.removeEventListener('mx', games);
+    let mxOff = null; // la sala mexicana avisada después: pasa a su sala de juegos
+    const onMx = () => { games(); if (window.SALA_MX && window.mxSalaTablero && !mxOff) window.mxSalaTablero().then((f) => { mxOff = f; }); };
+    window.addEventListener('mx', onMx);
+    return () => { window.removeEventListener('mx', onMx); if (mxOff) mxOff(); };
   };
   views.bingoFull = async () => {
     app.innerHTML = '<div id="fb"></div>';
@@ -46,10 +49,14 @@
 
     const draw = (st) => {
       if (!$('#fb')) return; // la pantalla ya pasó a otro juego (llegó un aviso atrasado)
-      $('#fb').className = `th-${st.theme}`;
+      const mxl = !!(st.tematica && window.LOTERIA); // Lotería Enchilada (2 ene): el tablero del video aprobado (tema-mx-pantallas.css)
+      $('#fb').className = `th-${st.theme}${mxl ? ' mxl' : ''}`;
       if (st.celebrate) {
         inPlay = false;
-        if (shown !== `win:${winKey(st)}`) { shown = `win:${winKey(st)}`; $('#fb').innerHTML = winScreenHTML(st); }
+        if (shown !== `win:${winKey(st)}`) {
+          shown = `win:${winKey(st)}`; $('#fb').innerHTML = winScreenHTML(st);
+          const t = $('#fb .bwin-title'); if (mxl && t) t.textContent = '¡Lotería Enchilada!'; // el ganador: «¡Lotería Enchilada!», el nombre y el cartón
+        }
         return;
       }
       if (st.bigQr) {
@@ -84,7 +91,9 @@
         for (let v = lo; v <= hi; v++) cells += `<span class="${hit.has(v) ? 'hit' : ''} ${v === current ? 'last' : ''}">${v}</span>`;
         return `<div class="fb-row"><b>${esc(st.headers[c])}</b>${cells}</div>`;
       }).join('');
-      const previous = st.drawn.slice(-6, -1).reverse().map((v) => ballHTML(st, v, 'fbprev')).join('');
+      const previous = mx ? '' : st.drawn.slice(-6, -1).reverse().map((v) => ballHTML(st, v, 'fbprev')).join('');
+      // Lotería Enchilada (2 ene): las cuatro anteriores van abajo, junto a «Van N de 54»
+      const prevMx = mx ? `<div class="fb-van">Van <b>${st.drawn.length}</b> de ${st.values}</div><div class="fb-prevmx">${st.drawn.slice(-5, -1).reverse().map((v) => ballHTML(st, v, 'fbprev')).join('')}</div>` : '';
       setKeepQr($('#fb'), `
         <header class="fb-top">
           <b class="fb-title">${esc(bingoName(st.name, st.theme, st.tematica))}</b>
@@ -95,7 +104,7 @@
         <section class="fb-left">
           ${st.drawn.length ? `<div class="fb-ballwrap ${fresh ? 'pop' : ''}">${ballHTML(st, current, 'fbball')}</div>` : `<div class="fb-soon">${window.bx('¡Ya comienza<br>el bingo!', mx)}</div>`}
           <div class="fb-prev">${previous}</div>
-        </section>
+        </section>${prevMx}
         <section class="fb-board${mx ? ' fb-mx4' : ''}"${mx ? ` style="--per:${Math.max(...window.LOTERIA.reparto().map((c) => c.length))}"` : ''}>${rows}</section>
         <aside class="fb-side">
           <div class="fb-figure${/^figura\b/i.test(pat.name) ? ' fig-sola' : ''}"><span>Figura</span><div class="gc-grid${mx ? ' grid4' : ''}">${figure}</div><b>${esc(pat.name)}</b></div>

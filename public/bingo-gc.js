@@ -34,9 +34,13 @@
   // La franja «Te invitamos a jugar en la Sala de juegos» (con el QR y los juegos), también al terminar un juego (Cote, 2 ene: «Y al
   // terminar un juego, tiene que mantenerse el GC y cambiar a la sala de juegos»): window.gcSalaFin(el) la pone dentro de la
   // pantalla del juego que terminó (en vez de dejar el GC en blanco), con el título entero (se achica si no cabe)
-  const siHTML = (theme) => `<div id="si" class="th-${theme || 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
+  // Sala mexicana (Lotería Enchilada, 2 ene; lámina 1): «Te invitamos a participar en la SALA DE JUEGOS», los cinco juegos en dos
+  // líneas (sin karaoke), el QR sin texto con borde fucsia grueso y la hora real arriba a la izquierda (mx-pantallas.js)
+  const siMx = (theme) => `<div id="si" class="th-${theme || 'frida'} si-mx">${window.mxReloj ? window.mxReloj() : ''}<div class="si-qr">${qr(joinUrl())}</div>
+      <div class="si-band"><b class="si-title">Te invitamos a participar en la <em>Sala de juegos</em></b>${window.mxJuegosGC ? window.mxJuegosGC() : ''}</div></div>`;
+  const siHTML = (theme) => (window.SALA_MX ? siMx(theme) : `<div id="si" class="th-${theme || 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
       <div class="si-band"><b class="si-title">Te invitamos a jugar en la Sala de juegos</b>
-        <div class="si-games">${window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`;
+        <div class="si-games">${window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`);
   const siFit = () => { const t = $('#si .si-title'); if (!t) return; t.style.fontSize = ''; let f = parseFloat(getComputedStyle(t).fontSize); for (let i = 0; i < 40 && t.scrollWidth > t.clientWidth + 1; i++) { f *= 0.96; t.style.fontSize = `${f.toFixed(1)}px`; } };
   window.gcSalaFin = (el) => {
     if (!el) return;
@@ -50,14 +54,14 @@
     const s = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
     if (s && window.marcaMx) window.marcaMx(s.tematica === 'mexicana'); // la sala abierta manda (sin esperar el aviso de /api/tema)
     const juegos = window.SALA_JUEGOS; // los mismos del tablero de espera (Cote, 26 dic: «como en el GC»)
-    app.innerHTML = `<div id="si" class="th-${s ? s.theme : 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
+    app.innerHTML = window.SALA_MX ? siMx(s ? s.theme : 'frida') : `<div id="si" class="th-${s ? s.theme : 'frida'}"><div class="si-qr">${qr(joinUrl())}<span>Escanea el código QR<br>con tu celular</span></div>
       <div class="si-band"><b class="si-title">Te invitamos a jugar en la Sala de juegos</b>
         <div class="si-games">${juegos.map((j) => `<span>${esc(j)}</span>`).join('')}</div></div></div>`;
     const fit = () => { const t = $('#si .si-title'); if (!t) return; t.style.fontSize = ''; let f = parseFloat(getComputedStyle(t).fontSize); for (let i = 0; i < 40 && t.scrollWidth > t.clientWidth + 1; i++) { f *= 0.96; t.style.fontSize = `${f.toFixed(1)}px`; } };
     // Sala mexicana (Cote, 1 ene: «¿Y no debería ya estar así?»): si el aviso de la sala mexicana llega después de dibujar (o
     // se abre otra sala con el GC ya abierto), se ponen sus juegos y se vuelve a ajustar el título, que con la letra mexicana es
     // más ancho (nunca cortado: se achica la letra). También cuando terminan de cargar las letras.
-    const games = () => { const g = $('#si .si-games'); if (!g) return; const html = window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join(''); if (g.innerHTML !== html) g.innerHTML = html; fit(); requestAnimationFrame(fit); };
+    const games = () => { const si = $('#si'); if (si && !!window.SALA_MX !== si.classList.contains('si-mx')) { si.outerHTML = siHTML(si.className.replace(/.*th-(\w+).*/, '$1')); fit(); return; } const g = $('#si .si-games'); if (!g || window.SALA_MX) return; const html = window.SALA_JUEGOS.map((j) => `<span>${esc(j)}</span>`).join(''); if (g.innerHTML !== html) g.innerHTML = html; fit(); requestAnimationFrame(fit); };
     const onFonts = () => fit();
     fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onFonts);
@@ -65,7 +69,7 @@
     // se abrió otra sala con el GC ya en la invitación (el escenario sigue en «invita»): se mira su temática al instante
     const offAviso = window.onAviso ? window.onAviso(async () => {
       const n = ((await api('GET', '/api/current').catch(() => ({}))).sessions || [])[0];
-      if (n && window.marcaMx && $('#si')) { window.marcaMx(n.tematica === 'mexicana'); const si = $('#si'); si.className = `th-${n.theme || 'frida'}`; }
+      if (n && window.marcaMx && $('#si')) { window.marcaMx(n.tematica === 'mexicana'); const si = $('#si'); si.className = `th-${n.theme || 'frida'}${window.SALA_MX ? ' si-mx' : ''}`; }
     }) : null;
     return () => { if (offAviso) offAviso(); removeEventListener('resize', fit); window.removeEventListener('tema', fit); window.removeEventListener('mx', games); if (document.fonts && document.fonts.removeEventListener) document.fonts.removeEventListener('loadingdone', onFonts); document.body.classList.remove('obs', 'gc-screen'); };
   };
@@ -235,11 +239,19 @@
           if (low) {
             const seen = new Set();
             const w = st.results.filter((r) => r.validated && !seen.has(r.cardNo) && seen.add(r.cardNo));
-            $('#gc').className = `th-${st.theme}`;
-            $('#gc').innerHTML = `<div class="gc-winlow ${w.length > 1 ? 'many' : ''} ${st.winConfirmed ? '' : 'hold'}"><span class="gc-winlow-tag">${window.bx('¡Bingo!', mx)} · ${w.length > 1 ? 'Ganadores' : 'Ganador'}</span>
+            $('#gc').className = `th-${st.theme}${mx ? ' gc-mxw' : ''}`;
+            // Lotería Enchilada (2 ene; láminas 9 y 10): en la misma franja, «Lotería Enchilada», el nombre y «¡Ganador! · Cartón #N ·
+            // figura», con fuegos artificiales sobre la cámara y detrás del GC (mx-pantallas.js), a velocidad normal
+            if (mx) {
+              $('#gc').innerHTML = `${window.mxReloj ? window.mxReloj() : ''}<canvas class="mx-fuegos"></canvas><div class="gc-winlow mxw ${w.length > 1 ? 'many' : ''}"><span class="gc-winlow-tag">${esc(window.LOTERIA.NOMBRE)}</span>
+                <b>${w.slice(0, 4).map((r) => esc(r.name || 'Participante')).join(' · ')}</b>
+                <small>${w.length > 1 ? `¡Ganadores! · ${esc(pat.name)}` : `¡Ganador! · Cartón #${st.startNumber + w[0].cardNo - 1} · ${esc(pat.name)}`}</small></div>`;
+              if (window.mxFuegos) window.mxFuegos($('#gc canvas.mx-fuegos'));
+              if (window.mxLlena) { const llena = () => { window.mxLlena($('#gc .mxw > b'), true); window.mxLlena($('#gc .mxw > small')); }; llena(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(llena); }
+            } else $('#gc').innerHTML = `<div class="gc-winlow ${w.length > 1 ? 'many' : ''} ${st.winConfirmed ? '' : 'hold'}"><span class="gc-winlow-tag">${window.bx('¡Bingo!', mx)} · ${w.length > 1 ? 'Ganadores' : 'Ganador'}</span>
               <b${mx ? '' : ` style="--n:${w.slice(0, 4).map((r) => r.name || 'Participante').join(' · ').length}"`}>${w.slice(0, 4).map((r) => esc(r.name || 'Participante')).join(' · ')}</b>
               <small>${w.length > 1 ? esc(bingoName(st.name, st.theme, st.tematica)) : `Cartón #${st.startNumber + w[0].cardNo - 1}${w[0].place ? ` · ${esc(w[0].place)}` : ''} · ${esc(pat.name)}`}</small></div>`;
-            if (mx) { // Lotería: con la letra mexicana, más ancha, el nombre se achica hasta caber entero (nunca cortado). Sin --n, para
+            if (mx && !$('#gc .mxw')) { // Lotería: con la letra mexicana, más ancha, el nombre se achica hasta caber entero (nunca cortado). Sin --n, para
               // que fitNames (app.js), que mide contra el ancho del cartel y no contra su columna, no le devuelva la letra grande
               const fitWin = () => { const b = $('#gc .gc-winlow > b'); if (!b) return; b.style.fontSize = ''; let f = parseFloat(getComputedStyle(b).fontSize); const lim = innerWidth - innerHeight * 0.05; for (let i = 0; i < 40 && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > lim + 1) && f > 9; i++) { f *= 0.96; b.style.fontSize = `${f.toFixed(1)}px`; } };
               fitWin(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWin);
@@ -259,7 +271,7 @@
         // Se dibuja una sola vez; después solo se actualiza el contador, para que el cartel no salte
         if (!bigShown || !$('.gc-big-count')) {
           bigShown = true;
-          $('#gc').innerHTML = `<div class="gc-big-wrap"><div class="gc-big"><b class="gc-big-title">${esc(mx ? salaLot(st) : st.name)}</b>
+          $('#gc').innerHTML = `<div class="gc-big-wrap"><div class="gc-big${mx ? ' mxq' : ''}"><b class="gc-big-title">${esc(mx ? salaLot(st) : st.name)}</b>
             <div class="gc-big-qr">${qr(joinUrl())}</div>
             <span class="gc-big-text">Escanea el código QR con tu celular, pon tu nombre, apellido y participa</span>
             <span class="gc-big-count"></span></div></div>`;
@@ -268,7 +280,16 @@
         return;
       }
       bigShown = false;
-      const html = `
+      // Lotería Enchilada (2 ene; láminas 4 a 7): la franja del video aprobado. El cuadro de la figura en fucsia; antes de la
+      // primera carta, «Escanea el código QR con tu celular y participa» en una línea; con carta, «Completa el cartón» y el texto le
+      // deja su espacio a la carta (nunca queda debajo). El QR, con borde fucsia, arriba de la franja. Las letras llenan la franja.
+      const htmlMx = () => `${window.mxReloj ? window.mxReloj() : ''}
+        <div class="gc-qr mxg-qr">${qr(joinUrl())}</div>
+        <div class="mxg-band${st.drawn.length ? ' con-carta' : ''}">
+          <div class="mxg-fig"><div class="gc-grid grid4">${figure}</div><span>Figura</span><b>${esc(pat.name)}</b></div>
+          <div class="mxg-txt"><b class="mxg-title">${esc(bingoName(st.name, st.theme, st.tematica))}</b><span class="mxg-sub">${st.drawn.length ? 'Completa el cartón' : 'Escanea el código QR con tu celular y participa'}</span></div>
+        </div>`;
+      const html = mx ? htmlMx() : `
         <header class="gc-top"><b class="gc-title">${esc(bingoName(st.name, st.theme, st.tematica))}</b>${st.gc.top ? `<span class="gc-sub">${esc(st.gc.top)}</span>` : ''}</header>
         <div class="gc-bunting">${bunting}</div>
         <div class="gc-people"><span class="t2-emo">👥</span> <b>${st.players}</b> ${st.players === 1 ? 'participante' : 'participantes'}</div>
@@ -288,6 +309,8 @@
         lotKeep($('#gc'), html, lot.el);
         lot.el.classList.toggle('lot-sin', !st.drawn.length);
         lotCartas(lot, st, fresh);
+        $('#gc').classList.add('mxg');
+        if (window.mxLlena) { const llena = () => { window.mxLlena($('#gc .mxg-title')); window.mxLlena($('#gc .mxg-sub')); }; llena(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(llena); }
       } else {
         if (lot) { lotQuieto(lot); lot = null; }
         setKeepQr($('#gc'), html); // sin volver a cargar el QR (no se va a blanco con cada bolita)
