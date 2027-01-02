@@ -73,3 +73,18 @@ html.mx .mx-inv li.mx-j4 { background: #12a5a8; }
 .mx-qrpop-in p { margin: 6px 0 12px; font-size: 15px; line-height: 1.2; color: #fff; }
 .mx-qrpop-in .qr { display: block; width: 100%; max-width: 290px; height: auto; margin: 0 auto; padding: 8px; background: #fff; border: 4px solid #e6007e; box-sizing: border-box; }
 .mx-qrpop-x { position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; font-size: 18px; line-height: 34px; cursor: pointer; }
+
+/* LETRA en los celulares de la sala mexicana (orden de Cote, 2 ene): Anton en mayúsculas, blanco y amarillo #ffc21a; reemplaza
+   Rye / Alfa Slab en los títulos. El título y el subtítulo nunca del mismo color. */
+html.mx body[data-view="jugar"], html.mx body[data-view="anfitrion"], html.mx body[data-view="figura"], html.mx body[data-view="juegos"], html.mx body[data-view="ronda"] {
+  --mx-titulo: "Anton", Impact, "Arial Narrow", sans-serif; --t-disp: "Anton", Impact, "Arial Narrow", sans-serif;
+}
+html.mx body[data-view="anfitrion"] h1, html.mx body[data-view="figura"] h1, html.mx body[data-view="ronda"] h1, html.mx body[data-view="juegos"] h1 { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; color: #ffc21a; letter-spacing: .01em; }
+html.mx body[data-view="anfitrion"] h2, html.mx body[data-view="figura"] h2, html.mx body[data-view="ronda"] h2 { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; color: #fff; letter-spacing: .01em; }
+html.mx body[data-view="jugar"] .pvote-head b, html.mx body[data-view="jugar"] .bingo-banner, html.mx body[data-view="jugar"] #title { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+html.mx body[data-view="jugar"] .card-mx .card-top span { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .02em; }
+html.mx body[data-view="jugar"] .card-mx .card-top span.left { color: #e6007e; }
+html.mx body[data-view="jugar"] #sync { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .03em; }
+html.mx body[data-view="jugar"] .card-mx .grid5.head span { font-family: "Anton", Impact, "Arial Narrow", sans-serif; font-weight: 400; }
+html.mx #host-bingo h1#title, html.mx body[data-view="jugar"] .card-mx .card-top span, html.mx body[data-view="jugar"] #sync, html.mx body[data-view="jugar"] #title { font-family: "Anton", Impact, "Arial Narrow", sans-serif !important; font-weight: 400 !important; text-transform: uppercase; }
+html.mx #host-bingo h1#title { color: #ffc21a; letter-spacing: .01em; }
